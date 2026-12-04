@@ -1,3 +1,4 @@
+import SacredSpacesScreen from '../screens/SacredSpacesScreen';
 import BibleLibraryScreen from '../screens/BibleLibraryScreen';
 import BookCompanionScreen from '../screens/BookCompanionScreen';
 import ResearchScreen from '../screens/ResearchScreen';
@@ -62,6 +63,7 @@ const HomeStackNavigator = () => {
     >
       <Stack.Screen name="HomeTab" component={SanctuaryHome} />
       <Stack.Screen name="BibleLibrary" component={BibleLibraryScreen} options={{headerShown:true,title:"Scripture Library"}} />
+      <Stack.Screen name="SacredSpaces" component={SacredSpacesScreen} options={{headerShown:true,title:"Sacred Spaces"}} />
       <Stack.Screen name="BookCompanion" component={BookCompanionScreen} options={{headerShown:true,title:"From Adam to Christ"}} />
       <Stack.Screen name="Daily" component={HomeScreen} options={{headerShown:true,title:"Daily resources"}} />
       <Stack.Screen name="Journey" component={StudyPathScreen} options={{headerShown:true,title:"The Journey"}} />

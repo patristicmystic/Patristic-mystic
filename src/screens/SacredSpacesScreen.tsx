@@ -1,0 +1,291 @@
+
+import React,{useState} from 'react';
+import {View,Text,Pressable} from 'react-native';
+import Svg,{Rect,Circle,Path,Text as SvgText} from 'react-native-svg';
+import {Page,S} from './MinistryScreens';
+
+type Station={
+ name:string;x:number;y:number;
+ history:string;refs:string;theology:string
+};
+
+type Space={
+ title:string;era:string;intro:string;
+ zones:{x:number;y:number;w:number;h:number;label:string}[];
+ stops:Station[]
+};
+
+const spaces:Space[]=[
+{
+ title:'Garden of Eden',era:'Genesis 2–3',
+ intro:'Explore the biblical garden and its relationship to later sanctuary imagery.',
+ zones:[
+ {x:15,y:15,w:330,h:225,label:'EDEN'},
+ {x:95,y:55,w:170,h:145,label:'GARDEN'}
+ ],
+ stops:[
+ {name:'Entrance',x:180,y:218,
+ history:'Cherubim guard the way to the tree of life after humanity is expelled.',
+ refs:'Genesis 3:22–24',
+ theology:'Christian typology relates restored access to life to Christ and the new creation.'},
+ {name:'River',x:65,y:130,
+ history:'A river flows from Eden to water the garden.',
+ refs:'Genesis 2:10–14; Ezekiel 47',
+ theology:'Compare the life-giving river in Revelation 22.'},
+ {name:'Human vocation',x:120,y:155,
+ history:'The human is placed in the garden to work and keep it.',
+ refs:'Genesis 2:15; Numbers 3:7–8',
+ theology:'The verbal parallels invite a priestly reading of humanity’s vocation.'},
+ {name:'Tree of life',x:180,y:100,
+ history:'The tree of life stands in the garden.',
+ refs:'Genesis 2:9; Revelation 22:2',
+ theology:'Christian tradition associates life and immortality with participation in Christ.'}
+ ]},
+{
+ title:'Moses’ Tabernacle',era:'Exodus 25–40',
+ intro:'A portable sanctuary ordered around divine presence, sacrifice and priestly service.',
+ zones:[
+ {x:20,y:15,w:320,h:225,label:'COURTYARD'},
+ {x:100,y:30,w:160,h:125,label:'HOLY PLACE'},
+ {x:100,y:30,w:160,h:45,label:'MOST HOLY'}
+ ],
+ stops:[
+ {name:'Entrance',x:180,y:225,
+ history:'The courtyard entrance provided access to the enclosure.',
+ refs:'Exodus 27:9–19',
+ theology:'Hebrews develops access to God through Christ.'},
+ {name:'Bronze altar',x:180,y:195,
+ history:'The altar was used for sacrificial offerings.',
+ refs:'Exodus 27:1–8; Leviticus 1',
+ theology:'Compare Christ’s self-offering in Hebrews 9–10.'},
+ {name:'Laver',x:180,y:166,
+ history:'Priests washed before sanctuary service.',
+ refs:'Exodus 30:17–21',
+ theology:'Christian readers may compare cleansing and baptism without equating the rites.'},
+ {name:'Menorah',x:130,y:130,
+ history:'The lampstand provided light within the sanctuary.',
+ refs:'Exodus 25:31–40',
+ theology:'Light imagery recurs in John 8:12 and Revelation 1.'},
+ {name:'Bread of the Presence',x:230,y:130,
+ history:'Bread was placed before the Lord according to priestly instructions.',
+ refs:'Exodus 25:23–30; Leviticus 24:5–9',
+ theology:'Compare Christian readings of sacred bread and John 6.'},
+ {name:'Altar of incense',x:180,y:92,
+ history:'Incense was offered before the veil.',
+ refs:'Exodus 30:1–10',
+ theology:'Psalm 141:2, LXX 140:2, associates incense with prayer.'},
+ {name:'Veil',x:245,y:74,
+ history:'The veil separated the inner sanctuary.',
+ refs:'Exodus 26:31–35',
+ theology:'Hebrews 10:19–22 connects access with the flesh of Christ.'},
+ {name:'Ark of the Covenant',x:180,y:49,
+ history:'The ark stood within the innermost sanctuary.',
+ refs:'Exodus 25:10–22; Leviticus 16',
+ theology:'The mercy seat and divine presence inform Christian readings of atonement.'}
+ ]},
+{
+ title:'Solomon’s Temple',era:'First Temple period',
+ intro:'The Jerusalem sanctuary described in Kings and Chronicles.',
+ zones:[
+ {x:20,y:15,w:320,h:225,label:'TEMPLE COURT'},
+ {x:100,y:30,w:160,h:135,label:'SANCTUARY'},
+ {x:100,y:30,w:160,h:55,label:'INNER SANCTUARY'}
+ ],
+ stops:[
+ {name:'Temple porch',x:180,y:180,
+ history:'The porch stood before the main temple hall.',
+ refs:'1 Kings 6:3',
+ theology:'The movement toward the sanctuary invites reflection on divine presence.'},
+ {name:'Bronze sea',x:70,y:180,
+ history:'A large bronze basin stood in the temple court.',
+ refs:'1 Kings 7:23–26',
+ theology:'Compare purification imagery while preserving its historical context.'},
+ {name:'Sacrificial altar',x:180,y:215,
+ history:'Sacrifice formed a central part of temple worship.',
+ refs:'2 Chronicles 4:1; 7:1–7',
+ theology:'Hebrews interprets Christ’s offering as definitive.'},
+ {name:'Holy place',x:180,y:125,
+ history:'The main hall contained sacred furnishings.',
+ refs:'1 Kings 6–7',
+ theology:'Paul describes the believing community as God’s temple.'},
+ {name:'Holy of Holies',x:180,y:50,
+ history:'The inner sanctuary housed the ark.',
+ refs:'1 Kings 8:6–11',
+ theology:'The temple dedication emphasizes that God cannot be contained by a building.'}
+ ]},
+{
+ title:'Second Temple',era:'Herodian period',
+ intro:'A schematic introduction to the sanctuary complex known in the time of Jesus.',
+ zones:[
+ {x:15,y:15,w:330,h:225,label:'OUTER COURT'},
+ {x:65,y:30,w:230,h:180,label:'INNER COURTS'},
+ {x:105,y:35,w:150,h:65,label:'TEMPLE'}
+ ],
+ stops:[
+ {name:'Outer court',x:35,y:170,
+ history:'The outer precinct accommodated a wider population than the inner sanctuary.',
+ refs:'Josephus, Jewish War 5.5',
+ theology:'Compare the Gospel accounts of Jesus teaching in the temple.'},
+ {name:'Court of Women',x:180,y:187,
+ history:'An inner court accessible to ritually qualified Jewish men and women.',
+ refs:'Mishnah Middot 2',
+ theology:'Read Luke 2:22–38 in its temple setting.'},
+ {name:'Court of Israel',x:180,y:155,
+ history:'A more restricted court within the sanctuary complex.',
+ refs:'Mishnah Middot 2.6',
+ theology:'Consider the historical distinctions of sacred access.'},
+ {name:'Court of Priests',x:180,y:125,
+ history:'Priestly service and sacrifice took place in the inner precinct.',
+ refs:'Mishnah Middot 3; 5.1',
+ theology:'Compare Hebrews 7–10 on priesthood.'},
+ {name:'Temple sanctuary',x:180,y:78,
+ history:'The sanctuary contained sacred furnishings and the innermost chamber.',
+ refs:'Josephus, Jewish War 5.5.5',
+ theology:'John 2:19–21 identifies Jesus’ body with the temple.'},
+ {name:'Holy of Holies',x:180,y:45,
+ history:'Josephus describes the inner chamber as empty of furnishings.',
+ refs:'Josephus, Jewish War 5.5.5',
+ theology:'Distinguish Second Temple history from the earlier ark traditions.'}
+ ]},
+{
+ title:'Orthodox Sanctuary',era:'Christian liturgical tradition',
+ intro:'A generic sanctuary study using the requested St Paul icon arrangement. Not a surveyed parish reconstruction.',
+ zones:[
+ {x:35,y:15,w:290,h:75,label:'SANCTUARY'},
+ {x:35,y:105,w:290,h:100,label:'NAVE'},
+ {x:95,y:205,w:170,h:40,label:'NARTHEX'}
+ ],
+ stops:[
+ {name:'Narthex',x:180,y:224,
+ history:'The entrance area precedes the nave.',
+ refs:'Orthodox church architecture',
+ theology:'Entry invites preparation for worship.'},
+ {name:'Nave',x:180,y:155,
+ history:'The congregation gathers here for liturgical worship.',
+ refs:'1 Corinthians 12:12–27',
+ theology:'The gathered Church is the body of Christ.'},
+ {name:'St Paul icon',x:60,y:100,
+ history:'Patronal icon in this proposed arrangement.',
+ refs:'Acts 9; Galatians 2:20',
+ theology:'Paul’s teaching emphasizes life in Christ.'},
+ {name:'Theotokos icon',x:120,y:100,
+ history:'Mary traditionally appears to the left of the Royal Doors.',
+ refs:'Luke 1:26–38',
+ theology:'Her motherhood witnesses to the incarnation.'},
+ {name:'Royal Doors',x:180,y:100,
+ history:'Central doors in the iconostasis.',
+ refs:'Orthodox liturgical tradition',
+ theology:'They mark the relationship between nave and sanctuary.'},
+ {name:'Christ icon',x:240,y:100,
+ history:'Christ traditionally appears to the right of the Royal Doors.',
+ refs:'Colossians 1:15',
+ theology:'Christ is the image of the invisible God.'},
+ {name:'John the Baptist',x:300,y:100,
+ history:'A traditional icon beside Christ in many Greek iconostases.',
+ refs:'John 1:29–34',
+ theology:'John bears witness to Christ.'},
+ {name:'Holy Table',x:180,y:50,
+ history:'The central altar table of the sanctuary.',
+ refs:'1 Corinthians 10:16–17; 11:23–26',
+ theology:'The Eucharist expresses communion in Christ.'}
+ ]}
+];
+
+export default function SacredSpacesScreen(){
+ const [space,setSpace]=useState(0);
+ const [station,setStation]=useState(0);
+ const current=spaces[space];
+ const stop=current.stops[station];
+
+ return <Page>
+  <Text style={S.eyebrow}>PATRISTIC MYSTIC · TEMPLE THEOLOGY</Text>
+  <Text style={S.title}>Sacred Spaces</Text>
+  <Text style={S.muted}>From Eden to the dwelling of God</Text>
+
+  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+   {spaces.map((item,i)=>
+    <Pressable key={item.title}
+     accessibilityRole="button"
+     style={[S.card,space===i&&{borderColor:'#dbb578'}]}
+     onPress={()=>{setSpace(i);setStation(0);}}>
+     <Text style={S.body}>{item.title}</Text>
+    </Pressable>)}
+  </View>
+
+  <View style={S.card}>
+   <Text style={S.eyebrow}>{current.era}</Text>
+   <Text style={S.title}>{current.title}</Text>
+   <Text style={S.body}>{current.intro}</Text>
+
+   <Svg width="100%" height={270} viewBox="0 0 360 260">
+    {current.zones.map((z,i)=><React.Fragment key={i}>
+     <Rect x={z.x} y={z.y} width={z.w} height={z.h}
+      rx={5} fill={['#28241d','#403321','#655033'][i]}
+      stroke="#a78b56"/>
+     <SvgText x={z.x+7} y={z.y+12}
+      fontSize={8} fill="#e5c78c">{z.label}</SvgText>
+    </React.Fragment>)}
+
+    <Path d="M180 247 V20"
+     stroke="#dbb578" strokeOpacity={0.25}
+     strokeDasharray="4 5"/>
+
+    {current.stops.map((point,i)=>
+     <React.Fragment key={point.name}>
+      <Circle cx={point.x} cy={point.y} r={12}
+       fill={station===i?'#e5c78c':'#302820'}
+       stroke="#e5c78c"
+       onPress={()=>setStation(i)}/>
+      <SvgText x={point.x} y={point.y+4}
+       textAnchor="middle" fontSize={11}
+       fill={station===i?'#151310':'#e5c78c'}
+       onPress={()=>setStation(i)}>{i+1}</SvgText>
+     </React.Fragment>)}
+   </Svg>
+
+   <Text style={S.muted}>
+    Educational diagram, not to scale.
+    Select a numbered station to explore.
+   </Text>
+  </View>
+
+  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+   {current.stops.map((item,i)=>
+    <Pressable key={item.name}
+     accessibilityRole="button"
+     style={[S.card,station===i&&{borderColor:'#dbb578'}]}
+     onPress={()=>setStation(i)}>
+     <Text style={S.body}>{i+1}. {item.name}</Text>
+    </Pressable>)}
+  </View>
+
+  <View style={S.card}>
+   <Text style={S.eyebrow}>STATION {station+1} OF {current.stops.length}</Text>
+   <Text style={S.title}>{stop.name}</Text>
+   <Text style={S.eyebrow}>HISTORICAL CONTEXT</Text>
+   <Text style={S.body}>{stop.history}</Text>
+   <Text style={S.eyebrow}>READING REFERENCES</Text>
+   <Text selectable style={S.body}>{stop.refs}</Text>
+   <Text style={S.eyebrow}>CHRISTIAN THEOLOGICAL CONNECTION</Text>
+   <Text style={S.body}>{stop.theology}</Text>
+  </View>
+
+  <View style={{flexDirection:'row',justifyContent:'space-between'}}>
+   <Pressable disabled={station===0}
+    style={[S.card,{opacity:station===0?.4:1}]}
+    onPress={()=>setStation(station-1)}>
+    <Text style={S.body}>‹ Previous</Text>
+   </Pressable>
+   <Pressable disabled={station===current.stops.length-1}
+    style={[S.card,{opacity:station===current.stops.length-1?.4:1}]}
+    onPress={()=>setStation(station+1)}>
+    <Text style={S.body}>Next ›</Text>
+   </Pressable>
+  </View>
+
+  <Text style={S.muted}>
+   Historical descriptions and Christian typology are
+   distinguished throughout this educational tour.
+  </Text>
+ </Page>;
+}
