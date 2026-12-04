@@ -6,11 +6,6 @@
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/images/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#211913"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -31,6 +26,15 @@
     "web": {
       "favicon": "./assets/images/icon.png"
     },
-    "plugins": []
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#211913"
+        }
+      ]
+    ]
   }
 }
