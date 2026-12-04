@@ -1,3 +1,4 @@
+import TVTStudio from './TVTStudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import React,{useState} from 'react';
@@ -62,6 +63,8 @@ export default function BibleLibraryScreen(){
  const [query,setQuery]=useState('');
  const [selecting,setSelecting]=useState(true);
  const [size,setSize]=useState(20);
+ const [authorStudio,setAuthorStudio]=useState(false);
+
  const {width}=useWindowDimensions();
  const [parallel,setParallel]=useState(false);
  const [word,setWord]=useState('');
@@ -143,9 +146,26 @@ export default function BibleLibraryScreen(){
    setQuery('');
  }
 
+ 
+ if(authorStudio)return <TVTStudio
+  books={Object.keys(library['Greek NT']).map(code=>({
+   code,label:title(code),
+   chapters:Object.keys(library['Greek NT'][code])
+  }))}
+  onClose={()=>setAuthorStudio(false)}/>;
+
  return <Page key={edition+book+chapter}>
   <Text style={S.eyebrow}>PATRISTIC MYSTIC · SCRIPTURE</Text>
   <Text style={S.title}>The Sacred Scriptures</Text>
+ <Pressable style={[S.card,{borderColor:'#dbb578'}]}
+  onPress={()=>setAuthorStudio(true)}>
+  <Text style={S.eyebrow}>TORN VEIL TRANSLATION</Text>
+  <Text style={S.heading}>TVT Author Studio ›</Text>
+  <Text style={S.muted}>
+   New Testament translation and revision workspace
+  </Text>
+ </Pressable>
+
   <View style={S.card}>
    <Text style={S.eyebrow}>SCRIPTURE RESEARCH</Text>
    <TextInput style={S.input} value={word}
