@@ -1,3 +1,4 @@
+import {useWindowDimensions} from 'react-native';
 
 import React,{useState,useMemo,useEffect} from 'react';
 import {
@@ -7,6 +8,7 @@ import {
 import {useAppearance} from '../theme/Appearance';
 
 type Work={
+ collection?:string;
  id:string;
  author:string;
  title:string;
@@ -27,6 +29,18 @@ export default function AncientLibraryScreen(
  {route}:any
 ){
  const {colors:c}=useAppearance();
+ const {width,fontScale}=useWindowDimensions();
+
+ const usableWidth=Math.min(width,1050)-40;
+
+ const columns=fontScale>1.2?1:
+  width>=850?3:
+  width>=420?2:1;
+
+ const cardWidth=(
+  usableWidth-(columns-1)*12
+ )/columns;
+ 
 
  const [input,setInput]=useState(
   String(route?.params?.query||'')
@@ -34,6 +48,9 @@ export default function AncientLibraryScreen(
 
  const [query,setQuery]=useState(input);
  const [author,setAuthor]=useState('All');
+ const [collectionType,setCollectionType]=
+  useState('All');
+ 
  const [selected,setSelected]=useState<Work|null>(null);
  const [page,setPage]=useState(0);
  const [font,setFont]=useState(19);
@@ -52,9 +69,13 @@ export default function AncientLibraryScreen(
 
  const q=query.trim().toLowerCase();
 
- const collection=library.filter(
-  w=>author==='All'||w.author===author
+ 
+ const collection=library.filter(w=>
+  (author==='All'||w.author===author)&&
+  (collectionType==='All'||
+   (w.collection||'Christian')===collectionType)
  );
+ 
 
  const matches=useMemo(()=>{
   if(!q)return [];
@@ -89,7 +110,7 @@ export default function AncientLibraryScreen(
   }
 
   return found;
- },[q,author]);
+ },[q,author,collectionType]);
 
  const serif=Platform.OS==='ios'?'Georgia':'serif';
 
@@ -127,7 +148,7 @@ export default function AncientLibraryScreen(
     flex:1,backgroundColor:c.background
    }}
    contentContainerStyle={{
-    padding:22,paddingBottom:45,gap:18,
+    padding:22,paddingBottom:130,gap:18,
     width:'100%',maxWidth:790,
     alignSelf:'center'
    }}>
@@ -141,7 +162,7 @@ export default function AncientLibraryScreen(
    }}>{selected.author.toUpperCase()}</Text>
 
    <Text style={{
-    color:c.text,fontSize:32,fontFamily:serif
+    color:c.text,fontSize:28,fontFamily:serif
    }}>{selected.title}</Text>
 
    <Text style={{
@@ -206,7 +227,7 @@ export default function AncientLibraryScreen(
   style={{flex:1,backgroundColor:c.background}}
   keyboardShouldPersistTaps="handled"
   contentContainerStyle={{
-   padding:20,paddingBottom:45,gap:16,
+   padding:20,paddingBottom:130,gap:16,
    width:'100%',maxWidth:1050,
    alignSelf:'center'
   }}>
@@ -216,11 +237,11 @@ export default function AncientLibraryScreen(
   }}>PATRISTIC MYSTIC</Text>
 
   <Text style={{
-   color:c.text,fontSize:36,fontFamily:serif
+   color:c.text,fontSize:30,fontFamily:serif
   }}>Ancient Library</Text>
 
   <Text style={{color:c.muted,lineHeight:23}}>
-   Read the voices of early Christianity.
+   Explore ancient Christian and Jewish literature.
    Authentic historical texts, available offline.
   </Text>
 
@@ -250,11 +271,41 @@ export default function AncientLibraryScreen(
    })}
   </View>
 
+  
   <View style={{
    flexDirection:'row',
    flexWrap:'wrap',gap:8
   }}>
-   {['All',...authors].map(a=>
+   {['All','Christian','Jewish'].map(x=>
+    <Pressable key={x}
+     accessibilityRole="button"
+     onPress={()=>{
+      setCollectionType(x);
+      setAuthor('All');
+      setLimit(25);
+     }}
+     style={{
+      padding:13,borderRadius:20,
+      backgroundColor:
+       collectionType===x?c.gold:c.panel
+     }}>
+     <Text style={{
+      color:collectionType===x?c.inverse:c.text,
+      fontSize:14
+     }}>{x}</Text>
+    </Pressable>
+   )}
+  </View>
+
+  <View style={{
+   flexDirection:'row',
+   flexWrap:'wrap',gap:8
+  }}>
+   {['All',...authors.filter(a=>
+   library.some(w=>w.author===a&&
+    (collectionType==='All'||
+     w.collection===collectionType))
+   )].map(a=>
     <Pressable key={a}
      accessibilityRole="button"
      accessibilityState={{
@@ -322,8 +373,8 @@ export default function AncientLibraryScreen(
      onPress={()=>open(work)}
      style={[
       surface,{
-       flexGrow:1,flexBasis:155,
-       minHeight:190
+       width:cardWidth,minWidth:0,
+       minHeight:160
       }
      ]}>
      <Text style={{
@@ -333,8 +384,8 @@ export default function AncientLibraryScreen(
       color:c.gold,fontSize:12
      }}>{work.author}</Text>
      <Text style={{
-      color:c.text,fontSize:23,
-      fontFamily:serif
+      color:c.text,fontSize:21,
+      lineHeight:29,fontFamily:serif
      }}>{work.title}</Text>
      <Text style={{color:c.muted,fontSize:12}}>
       Read original work ›
