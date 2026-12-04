@@ -1,0 +1,82 @@
+[
+  {
+    "id": "adoption",
+    "pillar": "Sonship",
+    "title": "Adoption and inheritance",
+    "scripture": "Romans 8:14–17; Galatians 4:4–7",
+    "greek": "υἱοθεσία · huiothesia · adoption",
+    "father": "Athanasius, Discourses Against the Arians I.39",
+    "summary": "Paul links adoption to the Spirit and inheritance. The Son’s natural sonship is distinct from our adoption by grace.",
+    "question": "How does Paul distinguish slavery from sonship?"
+  },
+  {
+    "id": "image",
+    "pillar": "Sonship",
+    "title": "The image of God",
+    "scripture": "Genesis 1:26–28; Colossians 1:15–20",
+    "greek": "εἰκών · eikōn · image",
+    "father": "Irenaeus, Against Heresies V.6.1",
+    "summary": "Study the image in creation alongside Christ as the image of the invisible God.",
+    "question": "What is the relationship between Christ and human vocation?"
+  },
+  {
+    "id": "glory",
+    "pillar": "Union with God",
+    "title": "Glory and transformation",
+    "scripture": "2 Corinthians 3:7–18; John 17:20–26",
+    "greek": "δόξα · doxa · glory",
+    "father": "Athanasius, Discourses Against the Arians III.22–25",
+    "summary": "Compare the two passages in their distinct contexts before making theological connections.",
+    "question": "How does Paul describe transformation by the Spirit?"
+  },
+  {
+    "id": "participation",
+    "pillar": "Union with God",
+    "title": "Participation in divine life",
+    "scripture": "2 Peter 1:3–11; John 15:1–11",
+    "greek": "κοινωνός · koinōnos · participant",
+    "father": "Athanasius, On the Incarnation 54.3",
+    "summary": "Divine participation is not identity with God by essence. Read the passages alongside their calls to virtuous life.",
+    "question": "How is participation expressed in daily life?"
+  },
+  {
+    "id": "ignatius",
+    "pillar": "Church Fathers",
+    "title": "Ignatius and temple imagery",
+    "scripture": "Ephesians 2:19–22; 1 Corinthians 3:16–17",
+    "greek": "ναός · naos · sanctuary",
+    "father": "Ignatius, Letter to the Ephesians 9",
+    "summary": "Compare the corporate temple imagery in Scripture with Ignatius’s exhortation to the community.",
+    "question": "What does the imagery say about communal holiness?"
+  },
+  {
+    "id": "irenaeus",
+    "pillar": "Church Fathers",
+    "title": "Adam and recapitulation",
+    "scripture": "Romans 5:12–21; 1 Corinthians 15:45–49",
+    "greek": "ἀνακεφαλαιόω · anakephalaioō · sum up (Ephesians 1:10)",
+    "father": "Irenaeus, Against Heresies III.18.1; III.19.1",
+    "summary": "Read the Adam–Christ contrast and Irenaeus’s account of Christ’s restorative work. The Greek term is a related cross-reference, not a word in the listed Romans passage.",
+    "question": "How does Christ’s obedience answer Adam’s disobedience?"
+  },
+  {
+    "id": "discernment",
+    "pillar": "Living Spirit",
+    "title": "Spiritual gifts and discernment",
+    "scripture": "1 Corinthians 14:29–33; 1 Thessalonians 5:19–22",
+    "greek": "δοκιμάζω · dokimazō · test, examine",
+    "father": "Didache 11–13",
+    "summary": "The apostolic texts affirm spiritual gifts while insisting on discernment. Experiences need not be accepted uncritically.",
+    "question": "How can spiritual gifts and communal accountability coexist?"
+  },
+  {
+    "id": "veil",
+    "pillar": "Living Temple",
+    "title": "Access through the veil",
+    "scripture": "Hebrews 9:11–14; 10:19–25",
+    "greek": "καταπέτασμα · katapetasma · curtain, veil",
+    "father": "John Chrysostom, Homilies on Hebrews 19",
+    "summary": "Hebrews connects access to God with Christ’s priesthood and communal perseverance.",
+    "question": "What follows from the invitation to draw near?"
+  }
+]

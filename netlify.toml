@@ -1,0 +1,6 @@
+[build]
+  command = "echo no site build"
+  publish = "netlify/public"
+
+[functions]
+  directory = "netlify/functions"

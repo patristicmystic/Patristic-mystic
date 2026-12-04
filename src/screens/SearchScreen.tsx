@@ -1,0 +1,7 @@
+import React,{useState} from 'react';
+import {Text,TextInput} from 'react-native';
+import {Page,Card,S} from './MinistryScreens';
+import SaintService from '@services/SaintService';
+import LexiconService from '@services/LexiconService';
+import ScriptureService from '@services/ScriptureService';
+export default function SearchScreen({navigation}:any){const [q,setQ]=useState('');const term=q.trim();const saints=term?SaintService.searchSaintsByName(term):[];const words=term?LexiconService.searchTerms(term,20):[];const verses=term?ScriptureService.searchScriptures(term):[];return <Page><Text style={S.title}>Search the library</Text><TextInput style={S.input} placeholder="Search saints, Greek terms or Scripture" placeholderTextColor="#c4b49b" value={q} onChangeText={setQ}/><Text style={S.muted}>Searches the bundled sample collection, not a complete Bible or patristic corpus.</Text>{saints.map(x=><Card key={x.id} title={x.name} body={x.biography.slice(0,140)} onPress={()=>navigation.navigate('SaintDetail',{saintId:x.id})}/>)}{words.map(x=><Card key={x.id} title={x.greek} body={x.englishMeaning} onPress={()=>navigation.navigate('LexiconDetail',{termId:x.id})}/>)}{verses.map(x=><Card key={x.id} title={x.passage} body={x.theosisTheme} onPress={()=>navigation.navigate('ScriptureDetail',{scriptureId:x.id})}/>)}{term&&!saints.length&&!words.length&&!verses.length&&<Text style={S.muted}>No matching records.</Text>}</Page>}

@@ -1,0 +1,7 @@
+import React,{useState,useCallback} from 'react';
+import {Text,View} from 'react-native';
+import {useFocusEffect} from '@react-navigation/native';
+import {Page,Button,S} from './MinistryScreens';
+import {api,useAuth} from '../auth/Auth';
+import records from '../data/research.json';
+export default function BookmarksScreen({navigation}:any){const {session}=useAuth();const [ids,setIds]=useState<string[]>([]),[status,setStatus]=useState('');useFocusEffect(useCallback(()=>{let live=true;setIds([]);setStatus('');if(session)api('/rest/v1/research_bookmarks?select=record_id','GET',undefined,session.access_token).then(rows=>{if(live)setIds(rows.map((r:any)=>r.record_id))}).catch(e=>{if(live)setStatus(String(e))});return()=>{live=false}},[session]));return <Page><Text style={S.title}>Saved Research</Text>{!session?<Button label="Sign in" onPress={()=>navigation.navigate('AccountTab')}/>:<>{records.filter(r=>ids.includes(r.id)).map(r=><View key={r.id} style={S.card}><Text style={S.heading}>{r.title}</Text><Text style={S.body}>{r.scripture}</Text><Button label="Study lesson" onPress={()=>navigation.navigate('Journey',{id:r.id})}/><Button label="Remove bookmark" onPress={async()=>{try{await api('/rest/v1/research_bookmarks?record_id=eq.'+r.id,'DELETE',undefined,session.access_token);setIds(old=>old.filter(x=>x!==r.id))}catch(e){setStatus(String(e))}}}/></View>)}{!ids.length&&<Text style={S.muted}>No saved research yet.</Text>}</>}<Text style={S.muted}>{status}</Text></Page>}

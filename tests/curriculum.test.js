@@ -1,0 +1,4 @@
+const test=require('node:test');const assert=require('node:assert/strict');const paths=require('../src/data/studyPaths.json');const fs=require('node:fs');
+test('ten unique lessons with required content',()=>{assert.equal(paths.length,10);assert.equal(new Set(paths.map(x=>x.id)).size,10);for(const x of paths)for(const k of ['id','pillar','title','reading','father','summary','question'])assert.ok(x[k]);});
+test('two lessons per pillar',()=>{for(const p of ['Sonship','Union with God','Church Fathers','Living Spirit','Living Temple'])assert.equal(paths.filter(x=>x.pillar===p).length,2)});
+test('migration covers all curriculum IDs',()=>{const sql=fs.readFileSync('supabase/v4_migration.sql','utf8');for(const x of paths)assert.ok(sql.includes("'"+x.id+"'"));assert.ok(sql.includes('primary key(user_id,lesson_id)'));});

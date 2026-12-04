@@ -1,0 +1,355 @@
+import profiles from '../data/fatherProfiles.json';
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { useDispatch, useSelector } from 'react-redux';
+import { useAuth } from '../auth/Auth';
+import type { RootState, AppDispatch } from '@store/index';
+import { addMessage, clearThread, ChatMessage } from '@store/slices/chatSlice';
+import { sendMessageToFathers } from '@services/patristic-ai-service';
+
+type Message = ChatMessage;
+const EMPTY: Message[] = [];
+
+export default function ChatWithFathersScreen() {
+  const dispatch = useDispatch<AppDispatch>();
+  const {session}=useAuth();
+  const sessionRef=useRef(session);
+  sessionRef.current=session;
+  const [profile,setProfile]=useState('paul');
+  const [errorText,setErrorText]=useState('');
+  const thread = `${session?.user.id ?? "guest"}:${profile}`;
+  const messages = useSelector((state: RootState) => session ? state.chat.threads[thread] ?? EMPTY : EMPTY);
+  const inFlight = useRef(false);
+  const mounted = useRef(true);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;}},[]);
+  useEffect(()=>{setInputText("");setErrorText("");},[session?.user.id]);
+  const [inputText, setInputText] = useState('');
+  const [loading, setLoading] = useState(false);
+  const scrollViewRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    scrollViewRef.current?.scrollToEnd({ animated: true });
+  }, [messages]);
+
+  const handleSendMessage = async () => {
+    if (!inputText.trim() || inFlight.current || !session) return;
+    inFlight.current=true;
+    const token=session.access_token; setErrorText('');
+
+    // Add user message
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: inputText,
+      timestamp: new Date().toISOString(),
+    };
+
+    // Commit the exchange only after a successful response. Failed drafts remain editable.
+    setLoading(true);
+
+    try {
+      // Call Claude API with patristic context
+      const response = await sendMessageToFathers(userMessage.content, messages, profile, token);
+
+      // Add father's response
+      const fatherMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'father',
+        content: response.text,
+        timestamp: new Date().toISOString(),
+        source: response.sources,
+      };
+
+      if(mounted.current && sessionRef.current?.access_token===token) {
+        dispatch(addMessage({thread,message:userMessage}));
+        dispatch(addMessage({thread,message:fatherMessage}));
+        setInputText("");
+      }
+    } catch (error) {
+      if(mounted.current && sessionRef.current?.access_token===token) setErrorText(error instanceof Error ? error.message : 'Unable to answer.');
+    } finally {
+      inFlight.current=false;
+      if(mounted.current) setLoading(false);
+    }
+  };
+
+  const handleClearChat = () => {
+    dispatch(clearThread(thread));
+  };
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.container}
+    >
+      <View style={styles.header}>
+        <Text style={styles.title}>Chat with the Fathers</Text>
+        <Text style={styles.subtitle}>
+          AI historical study · separate conversations per figure, kept for this session
+        </Text>
+        {messages.length > 0 && (
+          <TouchableOpacity disabled={loading} onPress={handleClearChat} style={styles.clearButton}>
+            <Text style={styles.clearButtonText}>Clear this conversation</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <ScrollView horizontal style={{maxHeight:62,flexGrow:0}} contentContainerStyle={{padding:8,gap:8}} showsHorizontalScrollIndicator={false}>{profiles.map(p=><TouchableOpacity accessibilityRole="button" accessibilityState={{selected:profile===p.id}} key={p.id} disabled={loading} onPress={()=>{if(profile!==p.id){setErrorText('');setInputText('');setProfile(p.id);}}} style={{padding:12,borderRadius:14,backgroundColor:profile===p.id?'#dbb578':'#302820'}}><Text style={{color:profile===p.id?'#171410':'#f0e4d1'}}>{p.name}</Text></TouchableOpacity>)}</ScrollView>
+      <Text style={{padding:10,color:'#dbb578'}}>Study perspective: {profiles.find(p=>p.id===profile)?.name} · historical reconstruction</Text>
+      <ScrollView
+        ref={scrollViewRef}
+        style={styles.messagesContainer}
+        contentContainerStyle={styles.messagesContent}
+      >
+        {messages.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyText}>☦️</Text>
+            <Text style={styles.emptyTitle}>Begin Your Inquiry</Text>
+            <Text style={styles.emptyDescription}>
+              Ask the AI study assistant about patristic theology, the nature of God,
+              theosis, prayer, the liturgy, or the early Christian tradition.
+            </Text>
+            <Text style={styles.exampleLabel}>Try asking:</Text>
+            <Text style={styles.example}>
+              • "What is theosis in the patristic tradition?"
+            </Text>
+            <Text style={styles.example}>
+              • "How did St. Athanasius understand deification?"
+            </Text>
+            <Text style={styles.example}>
+              • "What is the role of the Holy Spirit in theosis?"
+            </Text>
+          </View>
+        ) : (
+          messages.map((msg, index) => (
+            <View
+              key={msg.id}
+              style={[styles.messageWrapper, msg.role === 'user' && styles.userWrapper]}
+            >
+              <View
+                style={[
+                  styles.messageBubble,
+                  msg.role === 'user' ? styles.userMessage : styles.fatherMessage,
+                ]}
+              >
+                <Text style={[styles.messageText, msg.role === 'user' && styles.userText]}>
+                  {msg.content}
+                </Text>
+                {msg.source && (
+                  <Text style={styles.sourceText}>
+                    {'\n'}— {msg.source}
+                  </Text>
+                )}
+              </View>
+            </View>
+          ))
+        )}
+        {loading && (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#6B4423" />
+            <Text style={styles.loadingText}>Researching your question…</Text>
+          </View>
+        )}
+      </ScrollView>
+
+      {!session&&<Text style={{padding:12,color:'#f0e4d1'}}>Sign in through Account to use AI research.</Text>}
+      {!!errorText&&<Text style={{padding:12,color:'#eea49b'}}>{errorText}</Text>}
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={styles.input}
+          placeholder="Ask about sonship, union or the Fathers..."
+          placeholderTextColor="#999"
+          value={inputText}
+          onChangeText={setInputText}
+          multiline
+          maxLength={2000}
+          editable={!loading && !!session}
+        />
+        <TouchableOpacity
+          style={[styles.sendButton, loading && styles.sendButtonDisabled]}
+          onPress={handleSendMessage}
+          disabled={loading || !inputText.trim() || !session}
+        >
+          <Text style={styles.sendButtonText}>Send</Text>
+        </TouchableOpacity>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#171410',
+  },
+  header: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
+    backgroundColor: '#29231d',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E8DDD8',
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#f0e4d1',
+    marginBottom: 4,
+  },
+  subtitle: {
+    fontSize: 13,
+    color: '#c4b49b',
+    marginBottom: 8,
+  },
+  clearButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    backgroundColor: '#FFE8E0',
+    borderRadius: 6,
+    alignSelf: 'flex-start',
+  },
+  clearButtonText: {
+    fontSize: 12,
+    color: '#C85A28',
+    fontWeight: '600',
+  },
+  messagesContainer: {
+    flex: 1,
+  },
+  messagesContent: {
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  emptyState: {
+    paddingHorizontal: 24,
+    paddingVertical: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: 48,
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#f0e4d1',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  emptyDescription: {
+    fontSize: 14,
+    color: '#c4b49b',
+    textAlign: 'center',
+    marginBottom: 16,
+    lineHeight: 20,
+  },
+  exampleLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#6B4423',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  example: {
+    fontSize: 13,
+    color: '#c4b49b',
+    marginVertical: 4,
+    lineHeight: 18,
+  },
+  messageWrapper: {
+    marginBottom: 12,
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+  },
+  userWrapper: {
+    justifyContent: 'flex-end',
+  },
+  messageBubble: {
+    maxWidth: '85%',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  fatherMessage: {
+    backgroundColor: '#302820',
+    borderLeftWidth: 3,
+    borderLeftColor: '#6B4423',
+  },
+  userMessage: {
+    backgroundColor: '#423524',
+    borderRightWidth: 3,
+    borderRightColor: '#6B4423',
+  },
+  messageText: {
+    fontSize: 14,
+    color: '#f0e4d1',
+    lineHeight: 20,
+  },
+  userText: {
+    color: '#f0e4d1',
+  },
+  sourceText: {
+    fontSize: 11,
+    color: '#999',
+    fontStyle: 'italic',
+    marginTop: 6,
+  },
+  loadingContainer: {
+    alignItems: 'center',
+    paddingVertical: 24,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 13,
+    color: '#c4b49b',
+    fontStyle: 'italic',
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    backgroundColor: '#29231d',
+    borderTopWidth: 1,
+    borderTopColor: '#E8DDD8',
+    gap: 8,
+  },
+  input: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: '#211d19',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E8DDD8',
+    fontSize: 14,
+    color: '#f0e4d1',
+    maxHeight: 100,
+  },
+  sendButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: '#6B4423',
+    borderRadius: 8,
+    justifyContent: 'center',
+  },
+  sendButtonDisabled: {
+    backgroundColor: '#D4C4B9',
+    opacity: 0.6,
+  },
+  sendButtonText: {
+    color: '#FFF',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+});

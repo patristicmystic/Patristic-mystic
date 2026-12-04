@@ -1,0 +1,4 @@
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const rows=require('../src/data/research.json');const paths=require('../src/data/studyPaths.json');
+test('research IDs are unique and link to actual lessons',()=>{assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);for(const r of rows)assert.ok(paths.some(p=>p.id===r.id));});
+test('research records contain study components',()=>{for(const r of rows)for(const k of ['title','pillar','scripture','greek','father','summary','question'])assert.ok(r[k].trim());});
+test('migration covers all research IDs and protects client writes',()=>{const s=fs.readFileSync('supabase/v5_migration.sql','utf8');for(const r of rows)assert.ok(s.includes("'"+r.id+"'"));assert.match(s,/research insert own.*with check\(auth.uid\(\)=user_id\)/);assert.match(s,/revoke all on public.ministry_admins from anon,authenticated/);});
