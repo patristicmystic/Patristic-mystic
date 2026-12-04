@@ -1,3 +1,5 @@
+import BiblePassagePicker from '../components/BiblePassagePicker';
+import GreekStudyVerse from '../components/GreekStudyVerse';
 import {Platform as ReadingPlatform} from 'react-native';
 import TVTStudio from './TVTStudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -63,7 +65,7 @@ export default function BibleLibraryScreen({route}:any){
  const [book,setBook]=useState(Object.keys(library.Brenton)[0]);
  const [chapter,setChapter]=useState('1');
  const [query,setQuery]=useState('');
- const [selecting,setSelecting]=useState(true);
+ const [selecting,setSelecting]=useState(false);
  const [size,setSize]=useState(20);
  const [authorStudio,setAuthorStudio]=useState(false);
 
@@ -283,29 +285,7 @@ const ed=typeof requested.edition==='string'&&
    <Text style={S.muted}>Choose book and chapter</Text>
   </Pressable>
 
-  {selecting&&<>
-   <TextInput style={S.input} value={query}
-    onChangeText={setQuery}
-    placeholder="Find a biblical book"
-    placeholderTextColor="#b8a88f"/>
-   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-    {Object.keys(books).filter(b=>
-      (title(b)+' '+b).toLowerCase().includes(query.toLowerCase())
-    ).map(b=>
-     <Pressable key={b} style={[S.card,b===book&&{borderColor:'#dbb578'}]}
-      onPress={()=>{setBook(b);setChapter(Object.keys(books[b])[0]);}}>
-      <Text style={S.body}>{title(b)}</Text>
-     </Pressable>)}
-   </View>
-   <Text style={S.eyebrow}>CHAPTER</Text>
-   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-    {chapters.map(c=>
-     <Pressable key={c} style={[S.card,c===chapter&&{borderColor:'#dbb578'}]}
-      onPress={()=>{setChapter(c);setSelecting(false);}}>
-      <Text style={S.body}>{c}</Text>
-     </Pressable>)}
-   </View>
-  </>}
+  {selecting&&<BiblePassagePicker edition={edition} book={book} chapter={chapter} onClose={()=>setSelecting(false)} onSelect={(nextBook:string,nextChapter:string)=>{setBook(nextBook as any);setChapter((typeof chapter==="number"?Number(nextChapter):nextChapter) as any);setSelecting(false);}} />}
 
   <View style={{flexDirection:'row',gap:12}}>
    <Pressable style={S.card} onPress={()=>setSize(Math.max(16,size-2))}>
@@ -330,11 +310,11 @@ const ed=typeof requested.edition==='string'&&
      const marked=saved.some(x=>refKey(x)===refKey(r));
      return <View key={number+i}
       style={{flexDirection:'row',gap:10,alignItems:'flex-start'}}>
-      <Text selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
+      <GreekStudyVerse TextComponent={Text} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
        color:'#f0e4d1',fontSize:size,lineHeight:size*1.72}}>
        <Text style={{color:'#dbb578',fontSize:13}}>{number}  </Text>
        {text}
-      </Text>
+      </GreekStudyVerse>
       <Pressable accessibilityRole="button"
        accessibilityLabel={marked?'Remove bookmark':'Bookmark verse '+number}
        disabled={!ready||busy} onPress={()=>void toggleBookmark(r)}

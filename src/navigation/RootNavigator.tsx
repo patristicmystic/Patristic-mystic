@@ -1,3 +1,4 @@
+import BibleSvg,{Path as BiblePath} from 'react-native-svg';
 import AncientLibraryScreen from '../screens/AncientLibraryScreen';
 import ResearchLibraryScreen from '../screens/ResearchLibraryScreen';
 import {NavigationGlassBackdrop} from '../theme/Appearance';
@@ -71,7 +72,7 @@ const HomeStackNavigator = () => {
       <Stack.Screen name="BibleLibrary" component={BibleLibraryScreen} options={{headerShown:true,title:"Scripture Library"}} />
       <Stack.Screen name="SacredSpaces" component={SacredSpacesScreen} options={{headerShown:true,title:"Sacred Spaces"}} />
       <Stack.Screen name="PersonalSanctuary" component={PersonalSanctuaryScreen} options={{headerShown:true,title:"My Sanctuary"}} />
-      <Stack.Screen name="ResearchLibrary" component={ResearchLibraryScreen} options={{headerShown:true,title:"Research Library"}} />
+      <Stack.Screen name="ResearchLibrary" component={ResearchLibraryScreen} options={{headerShown:true,title:"Research Library",headerTransparent:false,headerBackTitle:"Home"}} />
       <Stack.Screen name="AncientLibrary" component={AncientLibraryScreen} options={{headerShown:true,title:"Ancient Library",headerTransparent:false,headerBackTitle:"Home"}} />
       <Stack.Screen name="BookCompanion" component={BookCompanionScreen} options={{headerShown:true,title:"From Adam to Christ"}} />
       <Stack.Screen name="Daily" component={HomeScreen} options={{headerShown:true,title:"Daily resources"}} />
@@ -178,6 +179,30 @@ export const RootNavigator = () => {
       />
 
       {/* Lexicon Tab */}
+      
+      <Tab.Screen
+       name="BibleTab"
+       component={BibleLibraryScreen}
+       options={{
+        title:'Bible',
+        tabBarLabel:'Bible',
+        tabBarIcon:({color,size})=>(
+         <BibleSvg
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="none">
+          <BiblePath
+           d="M4 3h6c1.1 0 2 .9 2 2v16c0-1.1-.9-2-2-2H4V3ZM20 3h-6c-1.1 0-2 .9-2 2v16c0-1.1.9-2 2-2h6V3Z"
+           stroke={color}
+           strokeWidth={1.5}
+           strokeLinejoin="round"
+          />
+         </BibleSvg>
+        )
+       }}
+      />
+
       <Tab.Screen
         name="Lexicon"
         component={LexiconStackNavigator}

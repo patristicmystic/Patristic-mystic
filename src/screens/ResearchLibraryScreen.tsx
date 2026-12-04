@@ -1,6 +1,6 @@
 import {searchScripture,bibleBookName} from '../data/scriptureSearch';
 
-import React,{useState,useMemo} from 'react';
+import React,{useState,useMemo,useEffect} from 'react';
 import {
  View,Text,TextInput,Pressable,
  ScrollView,Platform,Linking
@@ -19,6 +19,17 @@ type AncientWork={
 
 const ancientWorks:AncientWork[]=
  require('../data/ancient-library.json');
+
+
+type BiblicalArticle={
+ id:string;
+ name:string;
+ definitions:{
+  source:string;
+  text:string;
+ }[];
+ refs:string[];
+};
 
 type Entry={
  lemma?:string;
@@ -233,7 +244,7 @@ function norm(s:string){
 }
 
 export default function ResearchLibraryScreen(
- {navigation}:any
+ {navigation,route}:any
 ){
  const {colors:c}=useAppearance();
 
@@ -242,6 +253,18 @@ export default function ResearchLibraryScreen(
  const [category,setCategory]=useState('All');
  const [limit,setLimit]=useState(20);
  const [expanded,setExpanded]=useState('');
+
+
+ useEffect(()=>{
+  const word=route?.params?.wordStudyQuery;
+
+  if(typeof word==='string'&&word){
+   setInput(word);
+   setQuery(word);
+   setCategory('All');
+   setLimit(20);
+  }
+ },[route?.params]);
 
  const index=useMemo(()=>[
   ...Object.entries(greek),
@@ -344,7 +367,7 @@ export default function ResearchLibraryScreen(
  const results=
   category==='Greek'?greekResults:
   category==='Hebrew'?hebrewResults:
-  (category==='Theology'||category==='Christian'||category==='Jewish'||category==='Scripture')?[]:
+  (category==='Theology'||category==='Christian'||category==='Jewish'||category==='Scripture'||category==='Biblical')?[]:
   Array.from({
    length:Math.max(
     greekResults.length,hebrewResults.length
@@ -401,9 +424,37 @@ export default function ResearchLibraryScreen(
   [query]
  );
 
+
+ const biblicalMatches=useMemo(()=>{
+  if(!q)return [];
+
+  const records:BiblicalArticle[]=
+   require('../data/biblicalEncyclopedia.json');
+
+  const rank=(e:BiblicalArticle)=>{
+   const name=norm(e.name);
+
+   if(name===q)return 0;
+   if(name.startsWith(q))return 1;
+   if(name.includes(q))return 2;
+   return 3;
+  };
+
+  return records.filter(e=>
+   norm(e.name).includes(q)||
+   e.definitions.some(d=>
+    norm(d.text).includes(q)
+   )
+  ).sort((a,b)=>
+   rank(a)-rank(b)||
+   a.name.localeCompare(b.name)
+  );
+ },[q]);
+
  const counts:Record<string,number>={
-  All:allResults.length+allArticles.length+ancientMatches.length+scriptureMatches.count,
+  All:biblicalMatches.length+allResults.length+allArticles.length+ancientMatches.length+scriptureMatches.count,
   Scripture:scriptureMatches.count,
+  Biblical:biblicalMatches.length,
   Christian:christianMatches.length,
   Jewish:jewishMatches.length,
   Greek:greekResults.length,
@@ -434,9 +485,14 @@ export default function ResearchLibraryScreen(
  }
 
  function search(){
-  setQuery(input.trim());
+  const value=input.trim();
+  setQuery(value);
   setLimit(20);
   setExpanded('');
+
+  const isReference=/^.+\s+\d+(?::\d+)?$/.test(value);
+
+  setCategory(isReference?'Scripture':'All');
  }
 
  return <ScrollView
@@ -478,7 +534,7 @@ export default function ResearchLibraryScreen(
   <View style={{
    flexDirection:'row',flexWrap:'wrap',gap:8
   }}>
-   {['All','Scripture','Greek','Hebrew','Theology','Christian','Jewish'].map(x=>
+   {['All','Scripture','Greek','Hebrew','Theology','Biblical','Christian','Jewish'].map(x=>
     <Pressable key={x}
      accessibilityRole="button"
      accessibilityState={{selected:x===category}}
@@ -575,11 +631,137 @@ export default function ResearchLibraryScreen(
     </Text>
    </View>}
 
-{q&&category!=='Christian'&&category!=='Jewish'&&category!=='Scripture'&&<Text style={{color:c.muted}}>
+{q&&category!=='Christian'&&category!=='Jewish'&&category!=='Scripture'&&category!=='Biblical'&&<Text style={{color:c.muted}}>
    {results.length} dictionary matches
   </Text>}
 
   
+
+
+  {q&&(category==='All'||category==='Biblical')&&
+   <View style={{gap:12}}>
+
+    <Text style={{
+     color:c.text,
+     fontSize:25,
+     lineHeight:33,
+     fontFamily:serif
+    }}>Biblical Encyclopedia</Text>
+
+    <Text style={{color:c.muted}}>
+     {biblicalMatches.length.toLocaleString()}
+     {' matching articles'}
+    </Text>
+
+    {biblicalMatches.slice(
+     0,category==='All'?3:limit
+    ).map(article=>{
+     const opened=expanded==='biblical:'+article.id;
+
+     return <View
+      key={article.id}
+      style={surface}>
+
+      <Text style={{
+       color:c.gold,
+       fontSize:11,
+       letterSpacing:1
+      }}>BIBLICAL REFERENCE</Text>
+
+      <Text selectable style={{
+       color:c.text,
+       fontSize:24,
+       lineHeight:32,
+       fontFamily:serif
+      }}>{article.name}</Text>
+
+      {(opened
+       ?article.definitions
+       :article.definitions.slice(0,1)
+      ).map((d,i)=>
+       <View key={i} style={{gap:8}}>
+
+        <Text style={{
+         color:c.gold,fontSize:13
+        }}>
+         {d.source==='EAS'
+          ?"Easton's Bible Dictionary, 1897"
+          :d.source==='SMI'
+          ?"Smith's Bible Dictionary, 1863"
+          :d.source}
+        </Text>
+
+        <Text selectable style={{
+         color:c.text,
+         fontSize:16,
+         lineHeight:25
+        }}>
+         {opened||d.text.length<=400
+          ?d.text
+          :d.text.slice(0,400)+'…'}
+        </Text>
+       </View>
+      )}
+
+      {opened&&article.refs.length>0&&
+       <View style={{gap:8}}>
+        <Text style={{
+         color:c.gold,fontSize:12
+        }}>SCRIPTURE REFERENCES</Text>
+
+        <Text selectable style={{
+         color:c.text,lineHeight:24
+        }}>{article.refs.join(' · ')}</Text>
+       </View>
+      }
+
+      {button(
+       opened?'Close article':'Read full article',
+       ()=>setExpanded(
+        opened?'':'biblical:'+article.id
+       )
+      )}
+
+     </View>;
+    })}
+
+    {!biblicalMatches.length&&
+     <Text style={{
+      color:c.muted,lineHeight:22
+     }}>No matching dictionary articles.</Text>
+    }
+
+    {category==='All'&&biblicalMatches.length>3&&
+     button('View biblical encyclopedia results',()=>{
+      setCategory('Biblical');
+      setLimit(20);
+     })
+    }
+
+    {category==='Biblical'&&
+     biblicalMatches.length>limit&&
+     button('Show more articles',()=>
+      setLimit(limit+20)
+     )
+    }
+
+    <Text style={{
+     color:c.muted,fontSize:12,lineHeight:19
+    }}>
+     Historical reference dictionaries, not modern
+     archaeological or critical scholarship.
+     Digitized by NEUU from CCEL sources,
+     CC BY 4.0. Reformatted for Patristic Mystic.
+    </Text>
+
+    {button('Encyclopedia source and license',()=>
+     void Linking.openURL(
+      'https://github.com/neuu-org/bible-dictionary-dataset'
+     ).catch(()=>{})
+    )}
+
+   </View>
+  }
 
   {q&&(category==='All'||category==='Scripture')&&
    <View style={{gap:12}}>
@@ -792,7 +974,7 @@ export default function ResearchLibraryScreen(
    'Load more results',()=>setLimit(limit+20)
   )}
 
-  {q&&!articles.length&&!results.length&&!ancientMatches.length&&!scriptureMatches.count&&
+  {q&&!articles.length&&!results.length&&!ancientMatches.length&&!scriptureMatches.count&&!biblicalMatches.length&&
    <Text style={{color:c.muted}}>
     No matching entries in this category. Try another category, spelling or Strong's number. This subject may need further scholarly indexing.
    </Text>}

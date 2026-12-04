@@ -1,0 +1,16 @@
+Easton's Bible Dictionary (1897)
+Smith's Bible Dictionary (1863)
+Digitized dataset by NEUU, from CCEL sources.
+Dataset license: CC BY 4.0.
+Changes: merged alphabetical files, reformatted entries.
+https://github.com/neuu-org/bible-dictionary-dataset
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Copyright (c) 2026 NEUU
+
+Source dictionaries are public domain:
+- Easton's Bible Dictionary (Matthew George Easton, 1897)
+- Smith's Bible Dictionary (William Smith, 1863)
+
+Full license: https://creativecommons.org/licenses/by/4.0/legalcode

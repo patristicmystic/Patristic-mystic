@@ -1,0 +1,5 @@
+Maurice A. Robinson, Westcott-Hort Greek NT.
+Public domain.
+https://github.com/byztxt/greektext-westcott-hort
+Converted to normalized verse-tag records.
+Variant or incompletely parsed verses excluded.
