@@ -1,0 +1,240 @@
+
+import React,{useState,useEffect} from 'react';
+import {View,Text,TextInput,Pressable} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {Page,S} from './MinistryScreens';
+
+const storageKey='pm.personal.journal.v1';
+
+const categories=[
+ 'Prayer',
+ 'Spiritual Encounter',
+ 'Scripture Study',
+ 'Theological Reflection',
+ 'Thanksgiving'
+];
+
+type Entry={
+ id:string;
+ category:string;
+ title:string;
+ body:string;
+ created:string;
+ updated:string;
+};
+
+export default function PersonalSanctuaryScreen(){
+ const [entries,setEntries]=useState<Entry[]>([]);
+ const [category,setCategory]=useState(categories[0]);
+ const [title,setTitle]=useState('');
+ const [body,setBody]=useState('');
+ const [editing,setEditing]=useState<string|null>(null);
+ const [query,setQuery]=useState('');
+ const [filter,setFilter]=useState('All');
+ const [notice,setNotice]=useState('');
+ const [ready,setReady]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [deleting,setDeleting]=useState<string|null>(null);
+ const [backup,setBackup]=useState(false);
+
+ useEffect(()=>{
+  AsyncStorage.getItem(storageKey).then(raw=>{
+   const data=raw?JSON.parse(raw):[];
+   if(!Array.isArray(data))throw new Error('Invalid journal');
+   setEntries(data);
+   setReady(true);
+  }).catch(()=>setNotice(
+   'Unable to load journals. Saving is disabled to protect existing entries.'
+  ));
+ },[]);
+
+ async function persist(next:Entry[]){
+  if(!ready||busy)return false;
+  setBusy(true);
+  try{
+   await AsyncStorage.setItem(storageKey,JSON.stringify(next));
+   setEntries(next);
+   return true;
+  }catch{
+   setNotice('Unable to save. Your existing entries were retained.');
+   return false;
+  }finally{
+   setBusy(false);
+  }
+ }
+
+ function reset(){
+  setTitle('');
+  setBody('');
+  setEditing(null);
+ }
+
+ async function save(){
+  if(!ready||busy)return;
+  if(!title.trim()||!body.trim()){
+   setNotice('Enter a title and journal reflection.');
+   return;
+  }
+  const now=new Date().toISOString();
+  const existing=entries.find(x=>x.id===editing);
+  const item:Entry={
+   id:existing?.id||Date.now().toString()+Math.random().toString(36).slice(2),
+   category,title:title.trim(),body:body.trim(),
+   created:existing?.created||now,updated:now
+  };
+  const next=[item,...entries.filter(x=>x.id!==item.id)];
+  if(await persist(next)){
+   reset();
+   setNotice('Journal entry saved on this device.');
+  }
+ }
+
+ async function remove(id:string){
+  if(await persist(entries.filter(x=>x.id!==id))){
+   if(editing===id)reset();
+   setDeleting(null);
+   setNotice('Journal entry deleted.');
+  }
+ }
+
+ const filtered=entries.filter(e=>
+  (filter==='All'||filter===e.category)&&
+  (e.title+' '+e.body).toLowerCase()
+    .includes(query.toLowerCase())
+ );
+
+ return <Page>
+  <Text style={S.eyebrow}>PATRISTIC MYSTIC</Text>
+  <Text style={S.title}>My Sanctuary</Text>
+  <Text style={S.body}>
+   A personal space for prayer, reflection,
+   Scripture and spiritual formation.
+  </Text>
+
+  <View style={S.card}>
+   <Text style={S.heading}>Your Journal</Text>
+   <Text style={S.title}>{entries.length}</Text>
+   <Text style={S.muted}>Saved reflections</Text>
+  </View>
+
+  <View style={S.card}>
+   <Text style={S.heading}>
+    {editing?'Edit Reflection':'New Reflection'}
+   </Text>
+
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+    {categories.map(c=>
+     <Pressable key={c}
+      style={[S.card,c===category&&{borderColor:'#dbb578'}]}
+      onPress={()=>setCategory(c)}>
+      <Text style={S.body}>{c}</Text>
+     </Pressable>)}
+   </View>
+
+   <TextInput style={S.input}
+    editable={!busy} value={title}
+    onChangeText={setTitle}
+    placeholder="Give your reflection a title"
+    placeholderTextColor="#b8a88f"/>
+
+   <TextInput style={[S.input,{
+    minHeight:200,textAlignVertical:'top'
+   }]} multiline editable={!busy}
+    value={body} onChangeText={setBody}
+    placeholder="Write your prayer, study or reflection..."
+    placeholderTextColor="#b8a88f"/>
+
+   <Pressable disabled={!ready||busy}
+    style={[S.button,{opacity:ready&&!busy?1:.5}]}
+    onPress={()=>void save()}>
+    <Text style={S.buttonText}>Save Reflection</Text>
+   </Pressable>
+
+   {editing&&<Pressable style={S.card}
+    onPress={reset}>
+    <Text style={S.body}>Cancel editing</Text>
+   </Pressable>}
+  </View>
+
+  <Text style={S.heading}>Previous Reflections</Text>
+
+  <TextInput style={S.input}
+   value={query} onChangeText={setQuery}
+   placeholder="Search your journal"
+   placeholderTextColor="#b8a88f"/>
+
+  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+   {['All',...categories].map(c=>
+    <Pressable key={c}
+     style={[S.card,filter===c&&{borderColor:'#dbb578'}]}
+     onPress={()=>setFilter(c)}>
+     <Text style={S.body}>{c}</Text>
+    </Pressable>)}
+  </View>
+
+  {filtered.map(e=>
+   <View key={e.id} style={S.card}>
+    <Text style={S.eyebrow}>{e.category}</Text>
+    <Text style={S.heading}>{e.title}</Text>
+    <Text style={S.muted}>
+     {new Date(e.created).toLocaleDateString()}
+    </Text>
+    <Text selectable style={S.body}>{e.body}</Text>
+
+    <Pressable disabled={busy} style={S.card}
+     onPress={()=>{
+      if(title.trim()||body.trim()){
+       setNotice('Save or clear your current draft before editing another entry.');
+       return;
+      }
+      setEditing(e.id);
+      setCategory(e.category);
+      setTitle(e.title);
+      setBody(e.body);
+      setNotice('Entry opened in editor above.');
+     }}>
+     <Text style={S.body}>Edit reflection</Text>
+    </Pressable>
+
+    <Pressable disabled={busy} style={S.card}
+     onPress={()=>setDeleting(e.id)}>
+     <Text style={S.muted}>Delete reflection</Text>
+    </Pressable>
+
+    {deleting===e.id&&<>
+     <Text style={S.body}>Permanently delete this entry?</Text>
+     <Pressable disabled={busy} style={S.card}
+      onPress={()=>void remove(e.id)}>
+      <Text style={{color:'#e7a49b'}}>Confirm deletion</Text>
+     </Pressable>
+     <Pressable style={S.card}
+      onPress={()=>setDeleting(null)}>
+      <Text style={S.body}>Keep entry</Text>
+     </Pressable>
+    </>}
+   </View>)}
+
+  <Pressable style={S.card}
+   onPress={()=>setBackup(!backup)}>
+   <Text style={S.heading}>
+    {backup?'Hide':'Export'} journal backup
+   </Text>
+   <Text style={S.muted}>
+    Copy your entries into a secure personal backup.
+   </Text>
+  </Pressable>
+
+  {backup&&<Text selectable style={S.body}>
+   {JSON.stringify(entries,null,2)}
+  </Text>}
+
+  <Text style={S.body}>{notice}</Text>
+
+  <Text style={S.muted}>
+   Journals are stored locally and are not encrypted.
+   They are not synchronized between devices.
+   Do not enter confidential information in this
+   development preview.
+  </Text>
+ </Page>;
+}

@@ -22,6 +22,62 @@ import { sendMessageToFathers } from '@services/patristic-ai-service';
 type Message = ChatMessage;
 const EMPTY: Message[] = [];
 
+
+const scriptureTargets: Record<string,[string,string]> = {
+ 'Romans 8':['ROM','8'],
+ 'Galatians 4':['GAL','4'],
+ '2 Corinthians 3':['2CO','3'],
+ 'John 1':['JHN','1'],
+ 'John 15–17':['JHN','15'],
+ 'First John':['1JN','1'],
+ 'First Peter':['1PE','1'],
+ 'Second Peter':['2PE','1'],
+ 'The Annunciation':['LUK','1'],
+ 'The Incarnation':['LUK','2'],
+ 'Mary at Cana':['JHN','2']
+};
+
+function openStudyReading(navigation:any,title:string,url:string){
+ if(!url.includes('biblegateway.com')){
+  void Linking.openURL(url).catch(
+   ()=>Alert.alert('Unable to open reading')
+  );
+  return;
+ }
+
+ const target=scriptureTargets[title];
+
+ if(!target){
+  Alert.alert('Scripture reference unavailable');
+  return;
+ }
+
+ const params={
+  studyReference:{book:target[0],chapter:target[1]}
+ };
+
+ for(let n=navigation;n;n=n.getParent?.()){
+  const names=n.getState?.()?.routeNames||[];
+
+  if(names.includes('BibleLibrary')){
+   n.navigate('BibleLibrary',params);
+   return;
+  }
+
+  const home=names.includes('HomeTab')?'HomeTab':
+   names.includes('Home')?'Home':null;
+
+  if(home){
+   n.navigate(home,{
+    screen:'BibleLibrary',params
+   });
+   return;
+  }
+ }
+
+ Alert.alert('Unable to open Scripture Library');
+}
+
 const readingLinks: Record<string,string[][]> = {"paul": [["Romans 8", "https://www.biblegateway.com/passage/?version=KJV&search=Romans+8"], ["Galatians 4", "https://www.biblegateway.com/passage/?version=KJV&search=Galatians+4"], ["2 Corinthians 3", "https://www.biblegateway.com/passage/?version=KJV&search=2+Corinthians+3"]], "john": [["John 1", "https://www.biblegateway.com/passage/?version=KJV&search=John+1"], ["John 15\u201317", "https://www.biblegateway.com/passage/?version=KJV&search=John+15-17"], ["First John", "https://www.biblegateway.com/passage/?version=KJV&search=1+John"]], "peter": [["First Peter", "https://www.biblegateway.com/passage/?version=KJV&search=1+Peter"], ["Second Peter", "https://www.biblegateway.com/passage/?version=KJV&search=2+Peter"]], "mary": [["The Annunciation", "https://www.biblegateway.com/passage/?version=KJV&search=Luke+1"], ["The Incarnation", "https://www.biblegateway.com/passage/?version=KJV&search=Luke+2"], ["Mary at Cana", "https://www.biblegateway.com/passage/?version=KJV&search=John+2"]], "ignatius": [["Letter to the Ephesians", "https://www.newadvent.org/fathers/0104.htm"]], "irenaeus": [["Against Heresies", "https://www.newadvent.org/fathers/0103.htm"], ["Union with God \u2014 Book V.1", "https://www.newadvent.org/fathers/0103501.htm"]], "athanasius": [["On the Incarnation", "https://www.newadvent.org/fathers/2802.htm"]], "basil": [["On the Holy Spirit", "https://www.newadvent.org/fathers/3203.htm"]], "gregory": [["The Life of Moses", "https://voicesofthefathers.org/library/life-of-moses"]], "cyril": [["Commentary on John", "https://adfonteslibrary.org/cyril"]], "isaac": [["Mystic Treatises", "https://www.atour.com/library/religion/20120113a.html"]], "ephrem": [["Hymns on Paradise \u2014 selections", "https://katholikon.org/ephrem-the-syrian/hymns-on-paradise"]], "maximus": [["Ambigua \u2014 edition reference", "https://books.google.com/books/about/On_Difficulties_in_the_Church_Fathers_Am.html?id=jDEZngEACAAJ"]], "chrysostom": [["Homilies on Romans", "https://www.newadvent.org/fathers/2102.htm"]]};
 const historicalBackground: Record<string,string[]> = {"paul": ["First century", "Apostolic witness to Christ, adoption, resurrection and life in the Spirit."], "john": ["First century", "The Johannine tradition explores the Logos, divine life, love and abiding in Christ."], "peter": ["First century", "Apostolic witness to Christ, holiness, hope and faithful endurance."], "mary": ["First century", "Mother of Jesus and biblical witness to the incarnation and faithful discipleship."], "ignatius": ["Early second century", "Bishop of Antioch whose letters emphasize Christ, unity and martyrdom."], "irenaeus": ["Second century", "Bishop of Lyons who defended apostolic faith and humanity's restoration in Christ."], "athanasius": ["Fourth century", "Bishop of Alexandria and defender of the eternal divinity of the Son."], "basil": ["Fourth century", "Cappadocian theologian of the Holy Spirit, prayer and communal Christian life."], "gregory": ["Fourth century", "Cappadocian theologian of divine likeness and continual spiritual growth."], "cyril": ["Fifth century", "Alexandrian theologian of the incarnation and participation in Christ."], "isaac": ["Seventh century", "East Syriac ascetical writer known for prayer, contemplation and divine mercy."], "ephrem": ["Fourth century", "Syriac poet and theologian of Paradise, incarnation and sacred symbolism."], "maximus": ["Seventh century", "Theologian of the Logos, human freedom and participation in divine life."], "chrysostom": ["Fourth to fifth century", "Preacher and biblical interpreter known for his pastoral and ethical teaching."]};
 const portraitSources: Record<string,string> = {"paul": "https://commons.wikimedia.org/wiki/File:Rublev_Saint_Paul.jpg", "mary": "https://commons.wikimedia.org/wiki/File:Virgin_of_Vladimir.jpg", "chrysostom": "https://commons.wikimedia.org/wiki/File:Johnchrysostom.jpg", "john": "https://commons.wikimedia.org/wiki/File:John_Evangelist.jpg", "peter": "https://commons.wikimedia.org/wiki/File:St_Peter_Icon_Sinai_7th_century.jpg", "ignatius": "https://commons.wikimedia.org/wiki/File:Ignatius_of_Antioch.jpg", "irenaeus": "https://commons.wikimedia.org/wiki/File:Saint_Irenaeus.jpg", "athanasius": "https://commons.wikimedia.org/wiki/File:Athanasius_I.jpg", "basil": "https://commons.wikimedia.org/wiki/File:Basil_of_Caesarea.jpg", "gregory": "https://commons.wikimedia.org/wiki/File:Gregory_of_Nyssa.jpg", "cyril": "https://commons.wikimedia.org/wiki/File:Cyril_of_Alexandria.jpg", "isaac": "https://commons.wikimedia.org/wiki/File:Isaac_Sirin.jpg", "ephrem": "https://commons.wikimedia.org/wiki/File:Ephrem.jpg", "maximus": "https://commons.wikimedia.org/wiki/File:Athonite_Fresco_Icon_of_Saint_Maximos_the_Confessor.jpg"};
@@ -203,9 +259,7 @@ PRIMARY SOURCES
 {(readingLinks[profile] || []).map(([title,url])=>(
   <TouchableOpacity key={url}
     accessibilityRole="link"
-    onPress={()=>Linking.openURL(url).catch(
-      ()=>Alert.alert("Unable to open reading")
-    )}
+    onPress={()=>openStudyReading(navigation,title,url)}
     style={{padding:15,marginTop:10,
       borderRadius:14,borderWidth:1,
       borderColor:'#534735',
@@ -215,7 +269,7 @@ PRIMARY SOURCES
       {title} ↗
     </Text>
     <Text style={{color:'#b8a88f',fontSize:12,
-      marginTop:5}}>Open external source</Text>
+      marginTop:5}}>{url.includes('biblegateway.com')?'Read in Scripture Library':'Open external source'}</Text>
   </TouchableOpacity>
 ))}
 

@@ -56,7 +56,7 @@ const normalize=(t:string)=>t.normalize('NFD')
  .replace(/ς/g,'σ');
 const title=(b:string)=>names[b.toLowerCase()]||b;
 
-export default function BibleLibraryScreen(){
+export default function BibleLibraryScreen({route}:any){
  const [edition,setEdition]=useState('Brenton');
  const [book,setBook]=useState(Object.keys(library.Brenton)[0]);
  const [chapter,setChapter]=useState('1');
@@ -120,6 +120,47 @@ export default function BibleLibraryScreen(){
   finally{setBusy(false);}
  }
 
+
+ 
+ const requested=route?.params?.studyReference;
+
+ React.useEffect(()=>{
+  if(!requested)return;
+
+  const ed='KJV Reference';
+  const aliases:Record<string,string[]> = {
+   JHN:['JHN','JOH','JOHN'],
+   LUK:['LUK','LUKE'],
+   ROM:['ROM','ROMANS'],
+   GAL:['GAL','GALATIANS'],
+   '2CO':['2CO','2COR'],
+   '1JN':['1JN','1JO'],
+   '1PE':['1PE','1PET'],
+   '2PE':['2PE','2PET']
+  };
+
+  const codes=aliases[requested.book]||[requested.book];
+
+  const match=Object.keys(library[ed]).find(
+   k=>codes.includes(k.toUpperCase())
+  );
+
+  if(!match||!library[ed][match][requested.chapter]){
+   setNotice('Requested chapter unavailable.');
+   return;
+  }
+
+  setEdition(ed);
+  setBook(match);
+  setChapter(requested.chapter);
+  setSelecting(false);
+  setAuthorStudio(false);
+  setResults([]);
+  setSearched(false);
+  setShowSaved(false);
+  setQuery('');
+  setNotice('');
+ },[requested]);
 
  const books=library[edition];
  const chapters=Object.keys(books[book]||{});
