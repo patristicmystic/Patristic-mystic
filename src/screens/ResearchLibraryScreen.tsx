@@ -1,3 +1,4 @@
+import {searchScripture,bibleBookName} from '../data/scriptureSearch';
 
 import React,{useState,useMemo} from 'react';
 import {
@@ -5,6 +6,19 @@ import {
  ScrollView,Platform,Linking
 } from 'react-native';
 import {useAppearance} from '../theme/Appearance';
+
+
+type AncientWork={
+ id:string;
+ author:string;
+ title:string;
+ edition:string;
+ collection?:string;
+ pages:string[];
+};
+
+const ancientWorks:AncientWork[]=
+ require('../data/ancient-library.json');
 
 type Entry={
  lemma?:string;
@@ -195,6 +209,11 @@ topics.push(
  'JHN','17']
 );
 
+
+// ENCYCLOPEDIA_EXPANSION_1
+topics.push(...[["Justification", "God's declaration or establishment of righteousness. Christian traditions differ in their explanations of justification and its relationship to transformation.", "Romans 3:21–26; Romans 4; Galatians 2:16", "ROM", "3"], ["Sanctification", "Being set apart for God and transformed in holiness through the Holy Spirit.", "John 17:17–19; Romans 6:22; 1 Thessalonians 4:3", "JHN", "17"], ["Redemption", "Deliverance from bondage through God's saving action in Christ.", "Romans 3:24; Ephesians 1:7; Exodus 6:6", "EPH", "1"], ["Reconciliation", "The restoration of relationship between humanity and God through Christ.", "Romans 5:10–11; 2 Corinthians 5:18–21", "2CO", "5"], ["Repentance", "A turning from sin toward God involving a changed mind and direction of life.", "Mark 1:15; Acts 2:38; Ezekiel 18:30–32", "ACT", "2"], ["Forgiveness", "The remission of sins and release from guilt or indebtedness.", "Matthew 6:12–15; Ephesians 1:7; Psalm 102 LXX", "EPH", "1"], ["Resurrection", "God's raising of the dead. Christ's resurrection is foundational to Christian salvation and hope.", "1 Corinthians 15; Romans 6:4–11", "1CO", "15"], ["Immortality", "Freedom from death. Paul describes immortality as something mortal humanity puts on in resurrection.", "1 Corinthians 15:53–54; 1 Timothy 6:16", "1CO", "15"], ["New Creation", "The renewal of humanity and creation through Christ, anticipating the restoration of all things.", "2 Corinthians 5:17; Galatians 6:15; Revelation 21", "2CO", "5"], ["Image of God", "Humanity's creation according to God's image. The New Testament identifies Christ as God's image and speaks of renewal according to that image.", "Genesis 1:26–27; Colossians 1:15; 3:10", "GEN", "1"], ["Priesthood", "The ministry of priestly service before God. Hebrews presents Christ as high priest, while 1 Peter describes believers as a holy priesthood.", "Exodus 19:6; Hebrews 4:14–16; 1 Peter 2:5–9", "1PE", "2"], ["Sacrifice", "An offering presented to God. The New Testament connects sacrifice with Christ's self-offering and the worship of believers.", "Leviticus 1; Romans 12:1; Hebrews 10", "HEB", "10"], ["Tabernacle", "The portable sanctuary of Israel, associated with worship and God's presence among his people.", "Exodus 25–40; Hebrews 8–9", "EXO", "25"], ["Holy of Holies", "The innermost sanctuary associated with God's presence and the high priest's annual entrance.", "Leviticus 16; Hebrews 9:1–12", "HEB", "9"], ["Veil", "The sanctuary curtain separating sacred spaces. Hebrews uses veil imagery in its description of access to God through Christ.", "Exodus 26:31–33; Matthew 27:51; Hebrews 10:19–22", "HEB", "10"], ["Divine Presence", "God's presence among his people, expressed through sanctuary imagery, the incarnation and the indwelling Spirit.", "Exodus 33:14–17; John 1:14; 14:23", "JHN", "14"], ["Kingdom of God", "God's reign, proclaimed by Jesus and associated with salvation, righteousness and the fulfillment of God's purposes.", "Mark 1:14–15; Matthew 6:10; Romans 14:17", "MRK", "1"], ["Messiah", "The anointed one. The New Testament identifies Jesus as the Christ, fulfilling Israel's messianic hope.", "Psalm 2; John 1:41; Luke 4:18–21", "JHN", "1"], ["Wisdom", "Biblical wisdom concerns knowledge, discernment and righteous living. Paul identifies Christ with the wisdom of God.", "Proverbs 8; 1 Corinthians 1:24–30; James 3:13–18", "1CO", "1"], ["Mystery", "In Pauline usage, a divine purpose formerly hidden and now revealed through Christ.", "Ephesians 3:3–9; Colossians 1:26–27", "COL", "1"], ["Revelation", "God's disclosure of truth and purpose. Biblical revelation includes God's saving acts, prophetic speech and the revelation of Jesus Christ.", "Galatians 1:12; Ephesians 1:17; Revelation 1:1", "EPH", "1"], ["Prayer", "Communion with God expressed through petition, thanksgiving, confession, worship and intercession.", "Matthew 6:5–13; Romans 8:26; Philippians 4:6", "MAT", "6"], ["Discernment", "The practice of testing and distinguishing what is true, good and from God.", "Romans 12:2; 1 Corinthians 12:10; 1 John 4:1", "1JN", "4"], ["Spiritual Gifts", "Gifts of grace given by the Spirit for the service and building up of Christ's body.", "Romans 12:3–8; 1 Corinthians 12–14", "1CO", "12"], ["Transformation", "The renewal of the human person through the Spirit, including transformation into Christ's image.", "Romans 12:2; 2 Corinthians 3:18", "2CO", "3"], ["Glorification", "The fulfillment of God's saving work in which believers share in Christ's glory, including resurrection.", "Romans 8:17–30; Philippians 3:20–21", "ROM", "8"]]);
+Object.assign(subjectLinks,{"Justification": {"aliases": ["righteousness", "dikaiosyne"], "ids": ["G1344", "G1343", "H6666"]}, "Sanctification": {"aliases": ["holiness", "hagiasmos"], "ids": ["G38", "G37", "H6942"]}, "Redemption": {"aliases": ["ransom", "apolytrosis"], "ids": ["G629", "G3085", "H1350"]}, "Reconciliation": {"aliases": ["reconcile", "katallage"], "ids": ["G2643", "G2644"]}, "Repentance": {"aliases": ["metanoia", "conversion"], "ids": ["G3341", "G3340", "H7725"]}, "Forgiveness": {"aliases": ["remission", "aphesis"], "ids": ["G859", "G863", "H5545"]}, "Resurrection": {"aliases": ["anastasis", "rising from death"], "ids": ["G386", "G1453", "H6965"]}, "Immortality": {"aliases": ["deathlessness", "athanasia"], "ids": ["G110", "G861"]}, "New Creation": {"aliases": ["renewal", "new humanity"], "ids": ["G2937", "G2537", "H1254"]}, "Image of God": {"aliases": ["imago dei", "eikon", "tselem"], "ids": ["G1504", "H6754", "H1823"]}, "Priesthood": {"aliases": ["priest", "hierateuma", "kohen"], "ids": ["G2406", "G2409", "H3548"]}, "Sacrifice": {"aliases": ["offering", "thysia", "zevach"], "ids": ["G2378", "G4376", "H2077"]}, "Tabernacle": {"aliases": ["mishkan", "skene", "tent of meeting"], "ids": ["G4633", "H4908", "H168"]}, "Holy of Holies": {"aliases": ["most holy place", "inner sanctuary"], "ids": ["G39", "H6944"]}, "Veil": {"aliases": ["curtain", "katapetasma", "parokhet"], "ids": ["G2665", "H6532"]}, "Divine Presence": {"aliases": ["presence of god", "indwelling", "shekinah"], "ids": ["G2730", "G4637", "H7931"]}, "Kingdom of God": {"aliases": ["kingdom", "basileia", "reign"], "ids": ["G932", "H4438"]}, "Messiah": {"aliases": ["christ", "anointed one", "mashiach"], "ids": ["G5547", "G3323", "H4899"]}, "Wisdom": {"aliases": ["sophia", "chokmah", "divine wisdom"], "ids": ["G4678", "H2451"]}, "Mystery": {"aliases": ["mysterion", "hidden wisdom"], "ids": ["G3466", "H7328"]}, "Revelation": {"aliases": ["apokalypsis", "unveiling"], "ids": ["G602", "G601", "H1540"]}, "Prayer": {"aliases": ["proseuche", "tefillah", "intercession"], "ids": ["G4335", "G4336", "H8605"]}, "Discernment": {"aliases": ["testing spirits", "diakrisis"], "ids": ["G1253", "G1381", "H995"]}, "Spiritual Gifts": {"aliases": ["charismata", "gifts of the spirit"], "ids": ["G5486", "G4152"]}, "Transformation": {"aliases": ["metamorphosis", "transfiguration"], "ids": ["G3339", "G342"]}, "Glorification": {"aliases": ["glorified", "sharing glory"], "ids": ["G1392", "G1391"]}});
+
 const aliases:Record<string,string>={
  logos:'G3056',
  charis:'G5485',
@@ -291,9 +310,31 @@ export default function ResearchLibraryScreen(
   x=>x.id.startsWith('H')
  );
 
+
+ function rankArticle(t:string[]){
+  const title=norm(t[0]);
+
+  if(title===q)return 0;
+
+  const subject=subjectLinks[t[0]];
+
+  if(subject?.aliases.some(a=>norm(a)===q))
+   return 1;
+
+  if(title.startsWith(q))return 2;
+
+  if(title.includes(q))return 3;
+
+  if(subjectNames.has(t[0]))return 4;
+
+  return 5;
+ }
+
  const allArticles=topics.filter(t=>
   !q||subjectNames.has(t[0])||
   norm(t.join(' ')).includes(q)
+ ).sort((a,b)=>
+  q?rankArticle(a)-rankArticle(b):0
  );
 
  const articles=
@@ -303,7 +344,7 @@ export default function ResearchLibraryScreen(
  const results=
   category==='Greek'?greekResults:
   category==='Hebrew'?hebrewResults:
-  category==='Theology'?[]:
+  (category==='Theology'||category==='Christian'||category==='Jewish'||category==='Scripture')?[]:
   Array.from({
    length:Math.max(
     greekResults.length,hebrewResults.length
@@ -312,8 +353,59 @@ export default function ResearchLibraryScreen(
    greekResults[i],hebrewResults[i]
   ]).flat().filter(Boolean);
 
+
+ const ancientMatches=useMemo(()=>{
+  if(!q)return [];
+
+  const matches:{
+   work:AncientWork;
+   page:number;
+   excerpt:string;
+  }[]=[];
+
+  for(const work of ancientWorks){
+   const titleMatch=norm(
+    work.author+' '+work.title
+   ).includes(q);
+
+   work.pages.forEach((text,i)=>{
+    const at=norm(text).indexOf(q);
+
+    if(at>=0||(titleMatch&&i===0)){
+     const start=Math.max(0,at-70);
+
+     matches.push({
+      work,page:i,
+      excerpt:text.slice(
+       start,start+240
+      ).replace(/\s+/g,' ')
+     });
+    }
+   });
+  }
+
+  return matches;
+ },[q]);
+
+ const christianMatches=ancientMatches.filter(
+  x=>(x.work.collection||'Christian')==='Christian'
+ );
+
+ const jewishMatches=ancientMatches.filter(
+  x=>x.work.collection==='Jewish'
+ );
+
+
+ const scriptureMatches=useMemo(
+  ()=>searchScripture(query),
+  [query]
+ );
+
  const counts:Record<string,number>={
-  All:allResults.length+allArticles.length,
+  All:allResults.length+allArticles.length+ancientMatches.length+scriptureMatches.count,
+  Scripture:scriptureMatches.count,
+  Christian:christianMatches.length,
+  Jewish:jewishMatches.length,
   Greek:greekResults.length,
   Hebrew:hebrewResults.length,
   Theology:allArticles.length
@@ -350,7 +442,7 @@ export default function ResearchLibraryScreen(
  return <ScrollView
   style={{flex:1,backgroundColor:c.background}}
   contentContainerStyle={{
-   padding:20,paddingBottom:40,gap:16,
+   padding:20,paddingBottom:130,gap:16,
    width:'100%',maxWidth:1050,alignSelf:'center'
   }}
   keyboardShouldPersistTaps="handled">
@@ -386,7 +478,7 @@ export default function ResearchLibraryScreen(
   <View style={{
    flexDirection:'row',flexWrap:'wrap',gap:8
   }}>
-   {['All','Greek','Hebrew','Theology'].map(x=>
+   {['All','Scripture','Greek','Hebrew','Theology','Christian','Jewish'].map(x=>
     <Pressable key={x}
      accessibilityRole="button"
      accessibilityState={{selected:x===category}}
@@ -434,7 +526,7 @@ export default function ResearchLibraryScreen(
    navigation.navigate('AncientLibrary',{query:''})
   )}
 
-  {(q||category==='Theology'?articles:articles.slice(0,4)).map(t=>
+  {(q||category==='Theology'?articles.slice(0,limit):articles.slice(0,4)).map(t=>
    <View key={t[0]} style={surface}>
     <Text style={{
      color:c.gold,fontSize:11,letterSpacing:1
@@ -461,7 +553,14 @@ export default function ResearchLibraryScreen(
   )}
 
   
-  {q&&matchedSubjects.length>0&&
+  
+   {category==='Theology'&&articles.length>limit&&
+    button('Show more theology articles',()=>
+     setLimit(limit+20)
+    )
+   }
+
+   {q&&matchedSubjects.length>0&&
    <View style={surface}>
     <Text style={{color:c.gold,fontSize:12}}>
      CONNECTED RESEARCH
@@ -476,9 +575,173 @@ export default function ResearchLibraryScreen(
     </Text>
    </View>}
 
-{q&&<Text style={{color:c.muted}}>
+{q&&category!=='Christian'&&category!=='Jewish'&&category!=='Scripture'&&<Text style={{color:c.muted}}>
    {results.length} dictionary matches
   </Text>}
+
+  
+
+  {q&&(category==='All'||category==='Scripture')&&
+   <View style={{gap:12}}>
+    <Text style={{
+     color:c.text,fontSize:25,
+     lineHeight:33,fontFamily:serif
+    }}>Scripture</Text>
+
+    <Text style={{color:c.muted}}>
+     {scriptureMatches.count.toLocaleString()}
+     {' matching verses'}
+    </Text>
+
+    {scriptureMatches.hits.slice(
+     0,category==='All'?4:limit
+    ).map(hit=>
+     <View key={[
+      hit.edition,hit.book,
+      hit.chapter,hit.verse
+     ].join('-')} style={surface}>
+
+      <Text style={{
+       color:c.gold,fontSize:12
+      }}>{hit.edition}</Text>
+
+      <Text style={{
+       color:c.text,fontSize:23,
+       lineHeight:31,fontFamily:serif
+      }}>
+       {bibleBookName(hit.book)}
+       {' '+hit.chapter+':'+hit.verse}
+      </Text>
+
+      <Text selectable style={{
+       color:c.text,fontSize:17,lineHeight:28
+      }}>{hit.text}</Text>
+
+      {button('Open Scripture chapter',()=>
+       navigation.navigate('BibleLibrary',{
+        edition:hit.edition,
+        studyReference:{
+         book:hit.book,
+         chapter:hit.chapter,
+         verse:hit.verse,
+         edition:hit.edition
+        }
+       })
+      )}
+     </View>
+    )}
+
+    {scriptureMatches.count===0&&
+     <Text style={{color:c.muted,lineHeight:22}}>
+      No literal Scripture matches.
+      Try another word or a reference,
+      such as Romans 8:15.
+     </Text>
+    }
+
+    {category==='All'&&scriptureMatches.count>0&&
+     button('View Scripture results',()=>{
+      setCategory('Scripture');
+      setLimit(20);
+     })
+    }
+
+    {category==='Scripture'&&
+     scriptureMatches.hits.length>limit&&
+     button('Show more verses',()=>
+      setLimit(limit+20)
+     )
+    }
+
+    {category==='Scripture'&&
+     scriptureMatches.count>scriptureMatches.hits.length&&
+     <Text style={{color:c.muted,fontSize:13}}>
+      Results are limited to 60 verses per edition.
+      Refine your search for more specific passages.
+     </Text>
+    }
+   </View>
+  }
+
+  {q&&[
+   {name:'Christian',items:christianMatches},
+   {name:'Jewish',items:jewishMatches}
+  ].filter(group=>
+   category==='All'||category===group.name
+  ).map(group=>
+   <View key={group.name} style={{gap:12}}>
+
+    <Text style={{
+     color:c.text,fontSize:25,fontFamily:serif
+    }}>
+     {group.name==='Christian'
+      ?'Church Fathers'
+      :'Ancient Jewish writings'}
+    </Text>
+
+    <Text style={{color:c.muted}}>
+     {group.items.length} matching reading pages
+    </Text>
+
+    {group.items.slice(
+     0,category==='All'?3:limit
+    ).map((match,i)=>
+     <Pressable
+      key={match.work.id+'-'+match.page+'-'+i}
+      accessibilityRole="button"
+      style={surface}
+      onPress={()=>navigation.navigate(
+       'AncientLibrary',{
+        workId:match.work.id,
+        readingPage:match.page,
+        collection:group.name,
+        query:query
+       }
+      )}>
+
+      <Text style={{
+       color:c.gold,fontSize:12
+      }}>{match.work.author}</Text>
+
+      <Text style={{
+       color:c.text,
+       fontFamily:serif,
+       fontSize:22,lineHeight:29
+      }}>{match.work.title}</Text>
+
+      <Text style={{
+       color:c.text,lineHeight:24
+      }}>{match.excerpt}</Text>
+
+      <Text style={{
+       color:c.muted,fontSize:12
+      }}>{match.work.edition}</Text>
+
+      <Text style={{color:c.gold}}>
+       Read passage ›
+      </Text>
+     </Pressable>
+    )}
+
+    {!group.items.length&&
+     <Text style={{color:c.muted}}>
+      No literal matches in this collection.
+     </Text>
+    }
+
+    {group.items.length>0&&button(
+     'Browse all '+group.name+' results',
+     ()=>navigation.navigate(
+      'AncientLibrary',{
+       query:query,
+       collection:group.name,
+       workId:null,
+       readingPage:0
+      }
+     )
+    )}
+   </View>
+  )}
 
   {results.slice(0,limit).map(({id,e})=>
    <Pressable key={id} style={surface}
@@ -529,7 +792,7 @@ export default function ResearchLibraryScreen(
    'Load more results',()=>setLimit(limit+20)
   )}
 
-  {q&&!articles.length&&!results.length&&
+  {q&&!articles.length&&!results.length&&!ancientMatches.length&&!scriptureMatches.count&&
    <Text style={{color:c.muted}}>
     No matching entries in this category. Try another category, spelling or Strong's number. This subject may need further scholarly indexing.
    </Text>}

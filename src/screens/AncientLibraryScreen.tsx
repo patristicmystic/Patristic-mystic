@@ -67,6 +67,44 @@ export default function AncientLibraryScreen(
   }
  },[route?.params?.query]);
 
+
+ useEffect(()=>{
+  const params=route?.params;
+  if(!params)return;
+
+  if(params.collection){
+   setCollectionType(params.collection);
+   setAuthor('All');
+  }
+
+  if(!params.workId){
+   setSelected(null);
+   return;
+  }
+
+  const work=library.find(
+   w=>w.id===params.workId
+  );
+
+  if(!work)return;
+
+  const requested=Number(params.readingPage)||0;
+
+  setSelected(work);
+
+  setPage(Math.max(
+   0,Math.min(
+    Math.floor(requested),
+    work.pages.length-1
+   )
+  ));
+ },[
+  route?.params?.workId,
+  route?.params?.readingPage,
+  route?.params?.collection,
+  route?.params?.query
+ ]);
+
  const q=query.trim().toLowerCase();
 
  
