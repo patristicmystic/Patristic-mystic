@@ -6,7 +6,27 @@ import StudyPathScreen from '../screens/StudyPathScreen';
 // src/navigation/RootNavigator.tsx
 
 import React from 'react';
-import { Text } from 'react-native';
+
+import Svg, { Path } from 'react-native-svg';
+
+const iconPaths: Record<string,string> = {
+  Home: 'M3 21H21 M6 21V3H18V21 M6 3L14 6V19L6 21 M11 12H12',
+  Calendar: 'M4 5H20V21H4Z M4 10H20 M8 2V7 M16 2V7 M8 14H10 M14 14H16 M8 17H10',
+  Lexicon: 'M12 5V21 M12 5C8 2 5 3 2 4V19C6 18 9 18 12 21C15 18 18 18 22 19V4C19 3 16 2 12 5Z',
+  Liturgy: 'M3 21H21 M5 21V11L12 5L19 11V21 M12 1V5 M9 3H15 M9 21V15H15V21',
+  ChatWithFathers: 'M3 3H17V14H8L3 18Z M17 8H21V19L17 16H11',
+  AccountTab: 'M12 12A4 4 0 1 0 12 4A4 4 0 1 0 12 12 M4 22V19C4 13 20 13 20 19V22'
+};
+
+function SacredIcon({name,color,size}: {name:string;color:string;size:number}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d={iconPaths[name]} fill="none" stroke={color}
+        strokeWidth={1.65} strokeLinecap="round" strokeLinejoin="round"/>
+    </Svg>
+  );
+}
+
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -94,7 +114,7 @@ export const RootNavigator = () => {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.gold,
-        tabBarInactiveTintColor: '#999',
+        tabBarInactiveTintColor: '#b0a18b',
         tabBarStyle: {
           backgroundColor: palette.panel,
           borderTopColor: palette.border,
@@ -116,7 +136,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Home',
           tabBarIcon: ({ color, size }) => (
-            <Text style={{ fontSize: size, color }}>⌂</Text>
+            <SacredIcon name="Home" color={color} size={size}/>
           ),
         }}
       />
@@ -128,7 +148,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Calendar',
           tabBarIcon: ({ color, size }) => (
-            <Text style={{ fontSize: size, color }}>▦</Text>
+            <SacredIcon name="Calendar" color={color} size={size}/>
           ),
         }}
       />
@@ -140,7 +160,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Ελληνικά',
           tabBarIcon: ({ color, size }) => (
-            <Text style={{ fontSize: size, color }}>Α</Text>
+            <SacredIcon name="Lexicon" color={color} size={size}/>
           ),
         }}
       />
@@ -152,7 +172,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Hours',
           tabBarIcon: ({ color, size }) => (
-            <Text style={{ fontSize: size, color }}>✝</Text>
+            <SacredIcon name="Liturgy" color={color} size={size}/>
           ),
         }}
       />
@@ -164,7 +184,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Fathers',
           tabBarIcon: ({ color, size }) => (
-            <Text style={{ fontSize: size, color }}>◇</Text>
+            <SacredIcon name="ChatWithFathers" color={color} size={size}/>
           ),
         }}
       />
@@ -176,7 +196,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Account',
           tabBarIcon: ({ color, size }) => (
-            <Text style={{ fontSize: size, color }}>◉</Text>
+            <SacredIcon name="AccountTab" color={color} size={size}/>
           ),
         }}
       />
