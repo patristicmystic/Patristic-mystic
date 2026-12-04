@@ -1,6 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import React,{useState} from 'react';
-import {View,Text,TextInput,Pressable} from 'react-native';
+import {View,Text,TextInput,Pressable,useWindowDimensions} from 'react-native';
 import {Page,S} from './MinistryScreens';
 import corpus from '../data/scriptureLibrary.json';
 
@@ -19,6 +20,39 @@ act:'Acts',acts:'Acts',rom:'Romans',gal:'Galatians',
 eph:'Ephesians',heb:'Hebrews',rev:'Revelation'
 };
 
+
+Object.assign(names,{
+  rut:'Ruth','1sa':'1 Samuel','2sa':'2 Samuel',
+  '1ki':'1 Kings','2ki':'2 Kings',
+  '1ch':'1 Chronicles','2ch':'2 Chronicles',
+  ezr:'Ezra',neh:'Nehemiah',est:'Esther',
+  job:'Job',ecc:'Ecclesiastes',sng:'Song of Songs',
+  lam:'Lamentations',bar:'Baruch',ezk:'Ezekiel',
+  dan:'Daniel',hos:'Hosea',jol:'Joel',amo:'Amos',
+  oba:'Obadiah',jon:'Jonah',mic:'Micah',
+  nam:'Nahum',hab:'Habakkuk',zep:'Zephaniah',
+  hag:'Haggai',zec:'Zechariah',mal:'Malachi',
+  '1ma':'1 Maccabees','2ma':'2 Maccabees',
+  '3ma':'3 Maccabees','4ma':'4 Maccabees',
+  '1es':'1 Esdras','2es':'2 Esdras',
+  man:'Prayer of Manasseh',oda:'Odes',
+  ps2:'Psalm 151',sus:'Susanna',
+  bel:'Bel and the Dragon',dag:'Greek Daniel',
+  esg:'Greek Esther',s3y:'Song of the Three',
+  '1co':'1 Corinthians','2co':'2 Corinthians',
+  php:'Philippians',col:'Colossians',
+  '1th':'1 Thessalonians','2th':'2 Thessalonians',
+  '1ti':'1 Timothy','2ti':'2 Timothy',
+  tit:'Titus',phm:'Philemon',jas:'James',
+  '1pe':'1 Peter','2pe':'2 Peter',
+  '1jn':'1 John','2jn':'2 John','3jn':'3 John',
+  jud:'Jude',jer:'Jeremiah',jdg:'Judges'
+});
+const bookmarkKey='pm.scripture.bookmarks.v1';
+type VerseRef={edition:string;book:string;chapter:string;number:string;text:string};
+const normalize=(t:string)=>t.normalize('NFD')
+ .replace(/[\u0300-\u036f]/g,'').toLowerCase()
+ .replace(/ς/g,'σ');
 const title=(b:string)=>names[b.toLowerCase()]||b;
 
 export default function BibleLibraryScreen(){
@@ -28,14 +62,80 @@ export default function BibleLibraryScreen(){
  const [query,setQuery]=useState('');
  const [selecting,setSelecting]=useState(true);
  const [size,setSize]=useState(20);
+ const {width}=useWindowDimensions();
+ const [parallel,setParallel]=useState(false);
+ const [word,setWord]=useState('');
+ const [results,setResults]=useState<VerseRef[]>([]);
+ const [searched,setSearched]=useState(false);
+ const [saved,setSaved]=useState<VerseRef[]>([]);
+ const [ready,setReady]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [showSaved,setShowSaved]=useState(false);
+ const [notice,setNotice]=useState('');
+
+ React.useEffect(()=>{
+  AsyncStorage.getItem(bookmarkKey).then(value=>{
+   setSaved(value?JSON.parse(value):[]);
+   setReady(true);
+  }).catch(()=>setNotice('Unable to load bookmarks.'));
+ },[]);
+
+ function searchText(){
+  const term=normalize(word.trim());
+  if(!term)return;
+  const found:VerseRef[]=[];
+  outer: for(const [b,chs] of Object.entries(library[edition])){
+   for(const [c,rows] of Object.entries(chs)){
+    for(const [number,text] of rows){
+     if(normalize(text).includes(term)){
+      found.push({edition,book:b,chapter:c,number,text});
+      if(found.length>=60)break outer;
+     }
+    }
+   }
+  }
+  setResults(found);setSearched(true);
+ }
+
+ function openVerse(r:VerseRef){
+  setEdition(r.edition);setBook(r.book);
+  setChapter(r.chapter);setSelecting(false);
+  setResults([]);setSearched(false);setShowSaved(false);
+ }
+
+ const refKey=(r:VerseRef)=>[r.edition,r.book,r.chapter,r.number].join(':');
+
+ async function toggleBookmark(r:VerseRef){
+  if(!ready||busy)return;
+  setBusy(true);
+  const next=saved.some(x=>refKey(x)===refKey(r))
+   ?saved.filter(x=>refKey(x)!==refKey(r)):[...saved,r];
+  try{
+   await AsyncStorage.setItem(bookmarkKey,JSON.stringify(next));
+   setSaved(next);setNotice('Bookmarks updated.');
+  }catch{setNotice('Unable to save bookmark.');}
+  finally{setBusy(false);}
+ }
+
 
  const books=library[edition];
  const chapters=Object.keys(books[book]||{});
  const verses=books[book]?.[chapter]||[];
  const index=chapters.indexOf(chapter);
+ const other=edition==='Brenton'?'Greek LXX':
+  edition==='Greek LXX'?'Brenton':
+  edition==='Greek NT'?'KJV Reference':
+  library['Greek LXX'][book]?'Greek LXX':'Greek NT';
+
+ const otherBook=Object.keys(library[other]).find(
+  b=>b.toLowerCase()===book.toLowerCase()
+ );
+ const comparison=otherBook
+  ?library[other][otherBook]?.[chapter]||[]:[];
+
 
  function changeEdition(e:string){
-   setEdition(e);
+   setEdition(e);setResults([]);setSearched(false);
    const b=Object.keys(library[e])[0];
    setBook(b);
    setChapter(Object.keys(library[e][b])[0]);
@@ -46,6 +146,49 @@ export default function BibleLibraryScreen(){
  return <Page key={edition+book+chapter}>
   <Text style={S.eyebrow}>PATRISTIC MYSTIC · SCRIPTURE</Text>
   <Text style={S.title}>The Sacred Scriptures</Text>
+  <View style={S.card}>
+   <Text style={S.eyebrow}>SCRIPTURE RESEARCH</Text>
+   <TextInput style={S.input} value={word}
+    onChangeText={setWord}
+    onSubmitEditing={searchText}
+    placeholder="Search the selected edition"
+    placeholderTextColor="#b8a88f"/>
+   <Pressable style={S.button} onPress={searchText}>
+    <Text style={S.buttonText}>Search Scripture</Text>
+   </Pressable>
+   <Pressable style={S.card}
+    onPress={()=>setParallel(!parallel)}>
+    <Text style={S.body}>
+     {parallel?'Hide comparison':'Compare Greek and English'}
+    </Text>
+   </Pressable>
+   <Pressable style={S.card}
+    onPress={()=>setShowSaved(!showSaved)}>
+    <Text style={S.body}>Saved verses ({saved.length})</Text>
+   </Pressable>
+   {showSaved&&saved.map(r=>
+    <Pressable key={refKey(r)} style={S.card}
+     onPress={()=>openVerse(r)}>
+     <Text style={S.heading}>
+      {title(r.book)} {r.chapter}:{r.number}
+     </Text>
+     <Text style={S.muted}>{r.edition}</Text>
+     <Text style={S.body}>{r.text}</Text>
+    </Pressable>)}
+   {searched&&<Text style={S.muted}>
+    {results.length} results{results.length===60?' (first 60)':''}
+   </Text>}
+   {searched&&results.map((r,i)=>
+    <Pressable key={refKey(r)+i} style={S.card}
+     onPress={()=>openVerse(r)}>
+     <Text style={S.heading}>
+      {title(r.book)} {r.chapter}:{r.number}
+     </Text>
+     <Text style={S.body}>{r.text}</Text>
+    </Pressable>)}
+   {notice!==''&&<Text style={S.muted}>{notice}</Text>}
+  </View>
+
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
    {Object.keys(library).map(e=>
     <Pressable key={e} accessibilityRole="button"
@@ -93,15 +236,49 @@ export default function BibleLibraryScreen(){
    </Pressable>
   </View>
 
-  <View style={S.card}>
-   <Text style={S.title}>{title(book)} {chapter}</Text>
-   {verses.map(([number,text],i)=>
-    <Text key={number+i} selectable
-     style={{fontFamily:'serif',color:'#f0e4d1',
-      fontSize:size,lineHeight:size*1.65,marginVertical:5}}>
-     <Text style={{color:'#dbb578',fontSize:13}}>{number}  </Text>
-     {text}
-    </Text>)}
+
+  {parallel&&<Text style={S.muted}>
+   Chapter comparison. Verse numbering and textual
+   divisions may differ between editions.
+  </Text>}
+  <View style={{flexDirection:parallel&&width>=760?'row':'column',gap:12}}>
+   <View style={[S.card,{flex:1}]}>
+    <Text style={S.eyebrow}>{edition}</Text>
+    <Text style={S.title}>{title(book)} {chapter}</Text>
+    {verses.map(([number,text],i)=>{
+     const r={edition,book,chapter,number,text};
+     const marked=saved.some(x=>refKey(x)===refKey(r));
+     return <View key={number+i}
+      style={{flexDirection:'row',gap:10,alignItems:'flex-start'}}>
+      <Text selectable style={{flex:1,fontFamily:'serif',
+       color:'#f0e4d1',fontSize:size,lineHeight:size*1.65}}>
+       <Text style={{color:'#dbb578',fontSize:13}}>{number}  </Text>
+       {text}
+      </Text>
+      <Pressable accessibilityRole="button"
+       accessibilityLabel={marked?'Remove bookmark':'Bookmark verse '+number}
+       disabled={!ready||busy} onPress={()=>void toggleBookmark(r)}
+       style={{padding:10}}>
+       <Text style={{color:'#dbb578',fontSize:20}}>
+        {marked?'★':'☆'}
+       </Text>
+      </Pressable>
+     </View>
+    })}
+   </View>
+   {parallel&&<View style={[S.card,{flex:1}]}>
+    <Text style={S.eyebrow}>{other}</Text>
+    <Text style={S.title}>{title(book)} {chapter}</Text>
+    {comparison.length===0&&<Text style={S.muted}>
+     No matching chapter identifier in this edition.
+    </Text>}
+    {comparison.map(([number,text],i)=>
+     <Text key={number+i} selectable style={{fontFamily:'serif',
+      color:'#f0e4d1',fontSize:size,lineHeight:size*1.65}}>
+      <Text style={{color:'#dbb578',fontSize:13}}>{number}  </Text>
+      {text}
+     </Text>)}
+   </View>}
   </View>
 
   <View style={{flexDirection:'row',justifyContent:'space-between'}}>
