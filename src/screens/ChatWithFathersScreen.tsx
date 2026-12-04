@@ -20,7 +20,25 @@ import { sendMessageToFathers } from '@services/patristic-ai-service';
 type Message = ChatMessage;
 const EMPTY: Message[] = [];
 
-export default function ChatWithFathersScreen() {
+const studyLibrary: Record<string,string[]> = {
+  paul: ["Sonship and adoption","Romans 8; Galatians 4; 2 Corinthians 3"],
+  john: ["Abiding and divine life","John 1; John 15–17; 1 John"],
+  peter: ["Holiness and participation","1 Peter; 2 Peter"],
+  mary: ["Incarnation and discipleship","Luke 1–2; John 2; John 19"],
+  ignatius: ["Unity and incarnation","Letters to the Ephesians and Smyrnaeans"],
+  irenaeus: ["Recapitulation and restoration","Against Heresies, Books III–V"],
+  athanasius: ["Incarnation and theosis","On the Incarnation"],
+  basil: ["Life in the Holy Spirit","On the Holy Spirit"],
+  gregory: ["Growth into divine likeness","The Life of Moses"],
+  cyril: ["Union with Christ","Commentary on John"],
+  isaac: ["Mercy and contemplation","Ascetical Homilies"],
+  ephrem: ["Paradise and sacred symbolism","Hymns on Paradise"],
+  maximus: ["The Logos and participation","Ambigua"],
+  chrysostom: ["Scripture and spiritual formation","Homilies on Romans"]
+};
+
+
+export default function ChatWithFathersScreen({navigation}:any) {
   const dispatch = useDispatch<AppDispatch>();
   const {session}=useAuth();
   const sessionRef=useRef(session);
@@ -89,7 +107,7 @@ export default function ChatWithFathersScreen() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
       style={styles.container}
     >
       <View style={styles.header}>
@@ -113,23 +131,46 @@ export default function ChatWithFathersScreen() {
       >
         {messages.length === 0 ? (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>☦️</Text>
-            <Text style={styles.emptyTitle}>Begin Your Inquiry</Text>
-            <Text style={styles.emptyDescription}>
-              Ask the AI study assistant about patristic theology, the nature of God,
-              theosis, prayer, the liturgy, or the early Christian tradition.
-            </Text>
-            <Text style={styles.exampleLabel}>Try asking:</Text>
-            <Text style={styles.example}>
-              • "What is theosis in the patristic tradition?"
-            </Text>
-            <Text style={styles.example}>
-              • "How did St. Athanasius understand deification?"
-            </Text>
-            <Text style={styles.example}>
-              • "What is the role of the Holy Spirit in theosis?"
-            </Text>
-          </View>
+            
+<View style={{width:72,height:72,borderRadius:36,
+borderWidth:1,borderColor:'#c5a36a',
+alignItems:'center',justifyContent:'center',
+marginBottom:20}}>
+<Text style={{fontSize:32,color:'#dbb578'}}>✦</Text>
+</View>
+<Text style={{fontSize:12,letterSpacing:3,
+color:'#dbb578',marginBottom:12}}>
+HISTORICAL STUDY
+</Text>
+<Text style={{fontSize:26,color:'#dbb578',
+fontFamily:'Georgia',textAlign:'center'}}>
+{profiles.find(p=>p.id===profile)?.name}
+</Text>
+<Text style={{fontSize:17,color:'#dbb578',
+marginVertical:15,textAlign:'center'}}>
+{studyLibrary[profile]?.[0]}
+</Text>
+<Text style={{color:'#f0e4d1',textAlign:'center',
+lineHeight:24}}>
+{profiles.find(p=>p.id===profile)?.style}
+</Text>
+<View style={{width:'100%',padding:20,
+marginTop:24,borderRadius:22,borderWidth:1,
+borderColor:'#534735',backgroundColor:'#24211d'}}>
+<Text style={{color:'#dbb578',fontWeight:'600',
+letterSpacing:2,marginBottom:12}}>
+PRIMARY SOURCES
+</Text>
+<Text style={{color:'#f0e4d1',fontSize:16,lineHeight:25}}>
+{studyLibrary[profile]?.[1]}
+</Text>
+</View>
+<Text style={{color:'#b8a88f',marginTop:22,
+textAlign:'center',lineHeight:22}}>
+Explore these historical writings without an account.
+Interactive AI research requires a configured account service.
+</Text>
+</View>
         ) : (
           messages.map((msg, index) => (
             <View
@@ -162,7 +203,20 @@ export default function ChatWithFathersScreen() {
         )}
       </ScrollView>
 
-      {!session&&<Text style={{padding:12,color:'#f0e4d1'}}>Sign in through Account to use AI research.</Text>}
+      {!session&&(
+  <TouchableOpacity
+    accessibilityRole="button"
+    onPress={()=>navigation.navigate('AccountTab')}
+    style={{margin:12,padding:16,borderRadius:18,
+      backgroundColor:'#302820',
+      borderWidth:1,borderColor:'#dbb578'}}>
+    <Text style={{color:'#dbb578',fontSize:16,
+      fontWeight:'600'}}>Sign in to your Sanctuary ›</Text>
+    <Text style={{color:'#c4b49b',marginTop:5}}>
+      Access AI research and personal conversations.
+    </Text>
+  </TouchableOpacity>
+)}
       {!!errorText&&<Text style={{padding:12,color:'#eea49b'}}>{errorText}</Text>}
       <View style={styles.inputContainer}>
         <TextInput
