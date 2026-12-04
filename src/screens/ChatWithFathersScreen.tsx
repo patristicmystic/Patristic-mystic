@@ -1,3 +1,7 @@
+import {resolveFatherPortrait} from '../components/FatherPortraits';
+import {openFatherWork} from '../data/FatherReading';
+import {useState as useGalleryState} from 'react';
+import FathersGallery,{FathersProfileFrame} from '../components/FathersGallery';
 import { Linking, Alert } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
 import React, { useState, useRef, useEffect } from 'react';
@@ -28,8 +32,12 @@ const scriptureTargets: Record<string,[string,string]> = {
 };
 
 function openStudyReading(navigation:any,title:string,url:string){
+ if(!/biblegateway|bible\.com|biblehub/i.test(String(url))){
+  return openFatherWork(navigation,title,url);
+ }
+
  if(!url.includes('biblegateway.com')){
-  void Linking.openURL(url).catch(
+  void ((target:string)=>openFatherWork(navigation,'',target))(url).catch(
    ()=>Alert.alert('Unable to open reading')
   );
   return;
@@ -91,6 +99,8 @@ const studyLibrary: Record<string,string[]> = {
 
 
 export default function ChatWithFathersScreen({navigation}:any) {
+ const [showFatherGallery,setShowFatherGallery]=useGalleryState(true);
+
   const dispatch = useDispatch<AppDispatch>();
   const {session}=useAuth();
   const sessionRef=useRef(session);
@@ -157,7 +167,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
     dispatch(clearThread(thread));
   };
 
-  return (
+  return showFatherGallery ? <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{setProfile(id as any);setShowFatherGallery(false);}} /> : <FathersProfileFrame profiles={profiles} profile={profile} onBack={()=>setShowFatherGallery(true)}>{((
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
       style={styles.container}
@@ -185,8 +195,8 @@ export default function ChatWithFathersScreen({navigation}:any) {
           <View style={styles.emptyState}>
             
 
-{portraits[profile] ? (
-  <Image source={portraits[profile]}
+{resolveFatherPortrait(profile,profile,portraits) ? (
+  <Image source={resolveFatherPortrait(profile,profile,portraits)}
     resizeMode="contain"
     style={{width:150,height:205,borderRadius:18,
       marginBottom:16,backgroundColor:'#24211d'}}/>
@@ -203,9 +213,9 @@ export default function ChatWithFathersScreen({navigation}:any) {
 marginBottom:14}}>
 {historicalBackground[profile]?.[0]}
 </Text>
-{portraits[profile]&&(
+{resolveFatherPortrait(profile,profile,portraits)&&(
  <TouchableOpacity accessibilityRole="link"
-  onPress={()=>Linking.openURL(portraitSources[profile]).catch(
+  onPress={()=>((target:string)=>openFatherWork(navigation,'',target))(portraitSources[profile]).catch(
    ()=>Alert.alert("Unable to open artwork source")
   )}>
   <Text style={{fontSize:12,color:'#c5a36a',
@@ -337,7 +347,7 @@ Interactive AI research requires a configured account service.
         </TouchableOpacity>
       </View>}
     </KeyboardAvoidingView>
-  );
+  ))}</FathersProfileFrame>;
 }
 
 const styles = StyleSheet.create({

@@ -1,3 +1,4 @@
+import {Alert as SourceAlert} from 'react-native';
 import {useWindowDimensions} from 'react-native';
 
 import React,{useState,useMemo,useEffect} from 'react';
@@ -253,10 +254,8 @@ export default function AncientLibraryScreen(
     they are not original chapter numbers.
    </Text>
 
-   {button('View original edition',()=>
-    void Linking.openURL(
-     selected.source
-    ).catch(()=>{})
+   {button('Edition information',()=>
+    SourceAlert.alert('Edition source',selected.source)
    )}
   </ScrollView>;
  }
