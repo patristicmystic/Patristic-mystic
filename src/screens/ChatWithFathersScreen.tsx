@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/Auth';
@@ -20,6 +21,8 @@ import { sendMessageToFathers } from '@services/patristic-ai-service';
 type Message = ChatMessage;
 const EMPTY: Message[] = [];
 
+const historicalBackground: Record<string,string[]> = {"paul": ["First century", "Apostolic witness to Christ, adoption, resurrection and life in the Spirit."], "john": ["First century", "The Johannine tradition explores the Logos, divine life, love and abiding in Christ."], "peter": ["First century", "Apostolic witness to Christ, holiness, hope and faithful endurance."], "mary": ["First century", "Mother of Jesus and biblical witness to the incarnation and faithful discipleship."], "ignatius": ["Early second century", "Bishop of Antioch whose letters emphasize Christ, unity and martyrdom."], "irenaeus": ["Second century", "Bishop of Lyons who defended apostolic faith and humanity's restoration in Christ."], "athanasius": ["Fourth century", "Bishop of Alexandria and defender of the eternal divinity of the Son."], "basil": ["Fourth century", "Cappadocian theologian of the Holy Spirit, prayer and communal Christian life."], "gregory": ["Fourth century", "Cappadocian theologian of divine likeness and continual spiritual growth."], "cyril": ["Fifth century", "Alexandrian theologian of the incarnation and participation in Christ."], "isaac": ["Seventh century", "East Syriac ascetical writer known for prayer, contemplation and divine mercy."], "ephrem": ["Fourth century", "Syriac poet and theologian of Paradise, incarnation and sacred symbolism."], "maximus": ["Seventh century", "Theologian of the Logos, human freedom and participation in divine life."], "chrysostom": ["Fourth to fifth century", "Preacher and biblical interpreter known for his pastoral and ethical teaching."]};
+const portraits: Record<string,number> = {paul: require("../../assets/images/fathers/paul.jpg"),mary: require("../../assets/images/fathers/mary.jpg"),chrysostom: require("../../assets/images/fathers/chrysostom.jpg")};
 const studyLibrary: Record<string,string[]> = {
   paul: ["Sonship and adoption","Romans 8; Galatians 4; 2 Corinthians 3"],
   john: ["Abiding and divine life","John 1; John 15–17; 1 John"],
@@ -132,12 +135,30 @@ export default function ChatWithFathersScreen({navigation}:any) {
         {messages.length === 0 ? (
           <View style={styles.emptyState}>
             
-<View style={{width:72,height:72,borderRadius:36,
-borderWidth:1,borderColor:'#c5a36a',
-alignItems:'center',justifyContent:'center',
-marginBottom:20}}>
-<Text style={{fontSize:32,color:'#dbb578'}}>✦</Text>
-</View>
+
+{portraits[profile] ? (
+  <Image source={portraits[profile]}
+    resizeMode="contain"
+    style={{width:150,height:205,borderRadius:18,
+      marginBottom:16,backgroundColor:'#24211d'}}/>
+) : (
+  <View style={{width:80,height:80,borderRadius:40,
+    borderWidth:1,borderColor:'#dbb578',
+    alignItems:'center',justifyContent:'center',marginBottom:16}}>
+    <Text style={{fontSize:30,color:'#dbb578'}}>
+      {profiles.find(p=>p.id===profile)?.name.charAt(0)}
+    </Text>
+  </View>
+)}
+<Text style={{color:'#c5a36a',letterSpacing:2,
+marginBottom:14}}>
+{historicalBackground[profile]?.[0]}
+</Text>
+<Text style={{color:'#f0e4d1',fontSize:15,
+lineHeight:23,textAlign:'center',marginBottom:18}}>
+{historicalBackground[profile]?.[1]}
+</Text>
+
 <Text style={{fontSize:12,letterSpacing:3,
 color:'#dbb578',marginBottom:12}}>
 HISTORICAL STUDY
