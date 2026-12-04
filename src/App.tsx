@@ -17,7 +17,7 @@ import RootNavigator from '@navigation/RootNavigator';
 // Loading screen
 const LoadingScreen = () => (
   <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: lightTheme.colors.background }}>
-    <StatusBar barStyle="dark-content" backgroundColor={lightTheme.colors.background} />
+    <StatusBar barStyle="dark-content" />
   </View>
 );
 
@@ -59,7 +59,7 @@ export default function App() {
           <NavigationContainer theme={{...DefaultTheme,colors:{...DefaultTheme.colors,primary:"#8c652e",background:"#211913",card:"#30251c",text:"#f0e4d1",border:"#59462f"}}}>
             <StatusBar 
               barStyle="light-content" 
-              backgroundColor="#211913" 
+               
             />
             <AuthProvider><SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:'#211913'}}><RootNavigator /></SafeAreaView></AuthProvider>
           </NavigationContainer>

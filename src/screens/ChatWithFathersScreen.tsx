@@ -35,7 +35,7 @@ export default function ChatWithFathersScreen() {
   useEffect(()=>{setInputText("");setErrorText("");},[session?.user.id]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
     scrollViewRef.current?.scrollToEnd({ animated: true });
