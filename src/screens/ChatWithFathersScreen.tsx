@@ -1,3 +1,4 @@
+import { Linking, Alert } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
 import React, { useState, useRef, useEffect } from 'react';
 import {
@@ -21,6 +22,7 @@ import { sendMessageToFathers } from '@services/patristic-ai-service';
 type Message = ChatMessage;
 const EMPTY: Message[] = [];
 
+const readingLinks: Record<string,string[][]> = {"paul": [["Romans 8", "https://www.biblegateway.com/passage/?version=KJV&search=Romans+8"], ["Galatians 4", "https://www.biblegateway.com/passage/?version=KJV&search=Galatians+4"], ["2 Corinthians 3", "https://www.biblegateway.com/passage/?version=KJV&search=2+Corinthians+3"]], "john": [["John 1", "https://www.biblegateway.com/passage/?version=KJV&search=John+1"], ["John 15\u201317", "https://www.biblegateway.com/passage/?version=KJV&search=John+15-17"], ["First John", "https://www.biblegateway.com/passage/?version=KJV&search=1+John"]], "peter": [["First Peter", "https://www.biblegateway.com/passage/?version=KJV&search=1+Peter"], ["Second Peter", "https://www.biblegateway.com/passage/?version=KJV&search=2+Peter"]], "mary": [["The Annunciation", "https://www.biblegateway.com/passage/?version=KJV&search=Luke+1"], ["The Incarnation", "https://www.biblegateway.com/passage/?version=KJV&search=Luke+2"], ["Mary at Cana", "https://www.biblegateway.com/passage/?version=KJV&search=John+2"]], "ignatius": [["Letter to the Ephesians", "https://www.newadvent.org/fathers/0104.htm"]], "irenaeus": [["Against Heresies", "https://www.newadvent.org/fathers/0103.htm"], ["Union with God \u2014 Book V.1", "https://www.newadvent.org/fathers/0103501.htm"]], "athanasius": [["On the Incarnation", "https://www.newadvent.org/fathers/2802.htm"]], "basil": [["On the Holy Spirit", "https://www.newadvent.org/fathers/3203.htm"]], "gregory": [["The Life of Moses", "https://voicesofthefathers.org/library/life-of-moses"]], "cyril": [["Commentary on John", "https://adfonteslibrary.org/cyril"]], "isaac": [["Mystic Treatises", "https://www.atour.com/library/religion/20120113a.html"]], "ephrem": [["Hymns on Paradise \u2014 selections", "https://katholikon.org/ephrem-the-syrian/hymns-on-paradise"]], "maximus": [["Ambigua \u2014 edition reference", "https://books.google.com/books/about/On_Difficulties_in_the_Church_Fathers_Am.html?id=jDEZngEACAAJ"]], "chrysostom": [["Homilies on Romans", "https://www.newadvent.org/fathers/2102.htm"]]};
 const historicalBackground: Record<string,string[]> = {"paul": ["First century", "Apostolic witness to Christ, adoption, resurrection and life in the Spirit."], "john": ["First century", "The Johannine tradition explores the Logos, divine life, love and abiding in Christ."], "peter": ["First century", "Apostolic witness to Christ, holiness, hope and faithful endurance."], "mary": ["First century", "Mother of Jesus and biblical witness to the incarnation and faithful discipleship."], "ignatius": ["Early second century", "Bishop of Antioch whose letters emphasize Christ, unity and martyrdom."], "irenaeus": ["Second century", "Bishop of Lyons who defended apostolic faith and humanity's restoration in Christ."], "athanasius": ["Fourth century", "Bishop of Alexandria and defender of the eternal divinity of the Son."], "basil": ["Fourth century", "Cappadocian theologian of the Holy Spirit, prayer and communal Christian life."], "gregory": ["Fourth century", "Cappadocian theologian of divine likeness and continual spiritual growth."], "cyril": ["Fifth century", "Alexandrian theologian of the incarnation and participation in Christ."], "isaac": ["Seventh century", "East Syriac ascetical writer known for prayer, contemplation and divine mercy."], "ephrem": ["Fourth century", "Syriac poet and theologian of Paradise, incarnation and sacred symbolism."], "maximus": ["Seventh century", "Theologian of the Logos, human freedom and participation in divine life."], "chrysostom": ["Fourth to fifth century", "Preacher and biblical interpreter known for his pastoral and ethical teaching."]};
 const portraits: Record<string,number> = {paul: require("../../assets/images/fathers/paul.jpg"),mary: require("../../assets/images/fathers/mary.jpg"),chrysostom: require("../../assets/images/fathers/chrysostom.jpg")};
 const studyLibrary: Record<string,string[]> = {
@@ -185,6 +187,25 @@ PRIMARY SOURCES
 <Text style={{color:'#f0e4d1',fontSize:16,lineHeight:25}}>
 {studyLibrary[profile]?.[1]}
 </Text>
+{(readingLinks[profile] || []).map(([title,url])=>(
+  <TouchableOpacity key={url}
+    accessibilityRole="link"
+    onPress={()=>Linking.openURL(url).catch(
+      ()=>Alert.alert("Unable to open reading")
+    )}
+    style={{padding:15,marginTop:10,
+      borderRadius:14,borderWidth:1,
+      borderColor:'#534735',
+      backgroundColor:'#302820'}}>
+    <Text style={{color:'#dbb578',
+      fontWeight:'600',fontSize:15}}>
+      {title} ↗
+    </Text>
+    <Text style={{color:'#b8a88f',fontSize:12,
+      marginTop:5}}>Open external source</Text>
+  </TouchableOpacity>
+))}
+
 </View>
 <Text style={{color:'#b8a88f',marginTop:22,
 textAlign:'center',lineHeight:22}}>
@@ -239,7 +260,7 @@ Interactive AI research requires a configured account service.
   </TouchableOpacity>
 )}
       {!!errorText&&<Text style={{padding:12,color:'#eea49b'}}>{errorText}</Text>}
-      <View style={styles.inputContainer}>
+      {session && <View style={styles.inputContainer}>
         <TextInput
           style={styles.input}
           placeholder="Ask about sonship, union or the Fathers..."
@@ -257,7 +278,7 @@ Interactive AI research requires a configured account service.
         >
           <Text style={styles.sendButtonText}>Send</Text>
         </TouchableOpacity>
-      </View>
+      </View>}
     </KeyboardAvoidingView>
   );
 }
@@ -306,8 +327,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   emptyState: {
-    paddingHorizontal: 24,
-    paddingVertical: 40,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
     justifyContent: 'center',
     alignItems: 'center',
   },
