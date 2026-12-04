@@ -1,3 +1,5 @@
+import DashboardSvg,{Path as DashboardPath} from 'react-native-svg';
+import {useFocusEffect as useDashboardFocus} from '@react-navigation/native';
 
 import React,{createContext,useContext,useState,useEffect} from 'react';
 import * as RN from 'react-native';
@@ -224,9 +226,41 @@ export function AppearancePicker(){
  </RN.View>;
 }
 
+
+type ReadingProgress={
+ edition:string;
+ book:string;
+ chapter:string;
+ label:string;
+};
+
+const widgetPaths:Record<string,string>={
+ scripture:'M12 5V21 M12 5C8 2 4 3 2 4V20C6 18 9 19 12 21 M12 5C16 2 20 3 22 4V20C18 18 15 19 12 21',
+ fathers:'M3 3H16V14H8L3 18Z M19 7H22V19L18 16H12',
+ temple:'M3 21H21 M6 21V11L12 5L18 11V21 M12 1V7 M9 3H15 M10 21V15H14V21',
+ journal:'M5 3H20V21H5Z M2 7H8 M2 12H8 M2 17H8 M11 8H16 M11 12H16',
+ reading:'M5 3H19V21L12 16L5 21Z'
+};
+
 export function DashboardWidgets({navigation}:any){
  const {colors:c}=useAppearance();
- const {width}=RN.useWindowDimensions();
+
+ const [last,setLast]=useState<ReadingProgress|null>(null);
+ const [availableWidth,setAvailableWidth]=useState(0);
+
+ useDashboardFocus(React.useCallback(()=>{
+  let active=true;
+
+  AsyncStorage.getItem('pm.reading.progress.v1')
+   .then(raw=>{
+    if(!active)return;
+    const data=raw?JSON.parse(raw):null;
+    setLast(data?.book&&data?.chapter&&data?.edition?data:null);
+   })
+   .catch(()=>{});
+
+  return ()=>{active=false;};
+ },[]));
 
  const readings=[
   ['John 17','JHN','17'],
@@ -235,49 +269,131 @@ export function DashboardWidgets({navigation}:any){
   ['2 Corinthians 3','2CO','3']
  ];
 
+ const date=new Date();
  const today=readings[
-  Math.floor(Date.now()/86400000)%readings.length
+  Math.floor(Date.UTC(date.getFullYear(),
+   date.getMonth(),date.getDate())/86400000)%readings.length
  ];
 
  const widgets=[
-  {label:'DAILY SCRIPTURE',title:today[0],
-   detail:'Read and compare',
+  {icon:'scripture',label:'DAILY SCRIPTURE',
+   title:today[0],detail:'Read and compare',
    open:()=>navigation.navigate('BibleLibrary',{
     studyReference:{book:today[1],chapter:today[2]}
    })},
-  {label:'ANCIENT CHURCH',title:'The Fathers',
-   detail:'Explore the witnesses',
+  {icon:'fathers',label:'ANCIENT CHURCH',
+   title:'The Fathers',detail:'Explore the witnesses',
    open:()=>navigation.getParent()?.navigate('ChatWithFathers')},
-  {label:'SACRED SPACES',title:'Living Temple',
-   detail:'Explore the sanctuary',
+  {icon:'temple',label:'SACRED SPACES',
+   title:'Living Temple',detail:'Explore the sanctuary',
    open:()=>navigation.navigate('SacredSpaces')},
-  {label:'PERSONAL SANCTUARY',title:'My Journal',
-   detail:'Prayer and reflection',
+  {icon:'journal',label:'MY SANCTUARY',
+   title:'Journal',detail:'Prayer and reflection',
    open:()=>navigation.navigate('PersonalSanctuary')}
  ];
 
- return <RN.View style={{gap:12}}>
-  <RN.Text style={{fontSize:12,color:c.gold,
-   letterSpacing:2}}>YOUR SANCTUARY</RN.Text>
+ function Icon({name}:{name:string}){
+  return <DashboardSvg width={29} height={29}
+   viewBox="0 0 24 24">
+   <DashboardPath d={widgetPaths[name]}
+    stroke={c.gold} strokeWidth={1.5}
+    strokeLinecap="round" strokeLinejoin="round"
+    fill="none"/>
+  </DashboardSvg>;
+ }
+
+ return <RN.View style={{gap:14}}
+  onLayout={e=>setAvailableWidth(e.nativeEvent.layout.width)}>
+
+  <RN.Text style={{color:c.gold,fontSize:11,
+   fontWeight:'600',letterSpacing:2}}>
+   YOUR SANCTUARY
+  </RN.Text>
+
+  <RN.Pressable accessibilityRole="button"
+   accessibilityLabel="Continue reading Scripture"
+   onPress={()=>navigation.navigate('BibleLibrary',{
+    studyReference:last
+     ?{edition:last.edition,book:last.book.toUpperCase(),
+       chapter:last.chapter}
+     :{book:today[1],chapter:today[2]}
+   })}
+   style={{borderRadius:26,borderWidth:1,
+    borderColor:c.border,padding:20,gap:12,
+    overflow:'hidden'}}>
+   <GlassBackdrop/>
+
+   <RN.View style={{flexDirection:'row',
+    alignItems:'center',gap:14}}>
+    <Icon name="reading"/>
+    <RN.View style={{flex:1,gap:5}}>
+     <RN.Text style={{color:c.gold,fontSize:11,
+      letterSpacing:1.6}}>
+      CONTINUE READING
+     </RN.Text>
+     <RN.Text style={{color:c.text,fontSize:24,
+      fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif'}}>
+      {last?.label||today[0]}
+     </RN.Text>
+     <RN.Text style={{color:c.muted,fontSize:13}}>
+      {last?.edition||'Begin your Scripture study'}
+     </RN.Text>
+    </RN.View>
+    <RN.Text style={{color:c.gold,fontSize:24}}>›</RN.Text>
+   </RN.View>
+  </RN.Pressable>
 
   <RN.View style={{flexDirection:'row',
    flexWrap:'wrap',justifyContent:'space-between',
    rowGap:12}}>
    {widgets.map(w=>
     <RN.Pressable key={w.label}
-     accessibilityRole="button" onPress={w.open}
-     style={{width:width>=900?'23.5%':'48%',
-      minHeight:140,borderRadius:26,borderWidth:1,
-      borderColor:c.border,backgroundColor:c.panel,
-      padding:16,gap:9,justifyContent:'center'}}>
+     accessibilityRole="button"
+     accessibilityLabel={w.title}
+     onPress={w.open}
+     style={{width:availableWidth>=920?'23.5%':'48%',
+      minHeight:164,borderRadius:26,
+      borderWidth:1,borderColor:c.border,
+      overflow:'hidden',padding:17,gap:10}}>
+     <GlassBackdrop/>
+     <Icon name={w.icon}/>
      <RN.Text style={{color:c.gold,fontSize:10,
-      letterSpacing:1.2}}>{w.label}</RN.Text>
+      fontWeight:'600',letterSpacing:1.1}}>
+      {w.label}
+     </RN.Text>
      <RN.Text style={{color:c.text,fontSize:21,
-      fontFamily:'serif'}}>{w.title}</RN.Text>
+      fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif'}}>
+      {w.title}
+     </RN.Text>
      <RN.Text style={{color:c.muted,fontSize:12}}>
       {w.detail} ›
      </RN.Text>
     </RN.Pressable>)}
   </RN.View>
+ </RN.View>;
+}
+
+
+
+export function NavigationGlassBackdrop(){
+ const {dark,colors:c}=useAppearance();
+
+ const style={
+  position:'absolute' as const,
+  top:0,bottom:0,left:0,right:0,
+  borderRadius:26
+ };
+
+ return <RN.View pointerEvents="none" style={style}>
+  {RN.Platform.OS==='ios' &&
+   isLiquidGlassAvailable() &&
+   isGlassEffectAPIAvailable()
+   ? <GlassView
+       glassEffectStyle="clear"
+       colorScheme={dark?'dark':'light'}
+       style={style}/>
+   : <RN.View style={[
+       style,{backgroundColor:c.panel}
+      ]}/>}
  </RN.View>;
 }

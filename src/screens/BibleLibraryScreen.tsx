@@ -1,3 +1,4 @@
+import {Platform as ReadingPlatform} from 'react-native';
 import TVTStudio from './TVTStudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -128,7 +129,11 @@ export default function BibleLibraryScreen({route}:any){
  React.useEffect(()=>{
   if(!requested)return;
 
-  const ed='KJV Reference';
+  
+const ed=typeof requested.edition==='string'&&
+ Object.prototype.hasOwnProperty.call(library,requested.edition)
+ ?requested.edition:'KJV Reference';
+
   const aliases:Record<string,string[]> = {
    JHN:['JHN','JOH','JOHN'],
    LUK:['LUK','LUKE'],
@@ -162,6 +167,19 @@ export default function BibleLibraryScreen({route}:any){
   setQuery('');
   setNotice('');
  },[requested]);
+
+ 
+ React.useEffect(()=>{
+  if(selecting||authorStudio)return;
+
+  AsyncStorage.setItem(
+   'pm.reading.progress.v1',
+   JSON.stringify({
+    edition,book,chapter,
+    label:title(book)+' '+chapter
+   })
+  ).catch(()=>{});
+ },[edition,book,chapter,selecting,authorStudio]);
 
  const books=library[edition];
  const chapters=Object.keys(books[book]||{});
@@ -312,8 +330,8 @@ export default function BibleLibraryScreen({route}:any){
      const marked=saved.some(x=>refKey(x)===refKey(r));
      return <View key={number+i}
       style={{flexDirection:'row',gap:10,alignItems:'flex-start'}}>
-      <Text selectable style={{flex:1,fontFamily:'serif',
-       color:'#f0e4d1',fontSize:size,lineHeight:size*1.65}}>
+      <Text selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
+       color:'#f0e4d1',fontSize:size,lineHeight:size*1.72}}>
        <Text style={{color:'#dbb578',fontSize:13}}>{number}  </Text>
        {text}
       </Text>
@@ -335,8 +353,8 @@ export default function BibleLibraryScreen({route}:any){
      No matching chapter identifier in this edition.
     </Text>}
     {comparison.map(([number,text],i)=>
-     <Text key={number+i} selectable style={{fontFamily:'serif',
-      color:'#f0e4d1',fontSize:size,lineHeight:size*1.65}}>
+     <Text key={number+i} selectable style={{fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
+      color:'#f0e4d1',fontSize:size,lineHeight:size*1.72}}>
       <Text style={{color:'#dbb578',fontSize:13}}>{number}  </Text>
       {text}
      </Text>)}
