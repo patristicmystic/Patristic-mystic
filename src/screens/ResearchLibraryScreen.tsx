@@ -429,6 +429,11 @@ export default function ResearchLibraryScreen(
    </View>
   </>}
 
+  
+  {button('Browse Ancient Library',()=>
+   navigation.navigate('AncientLibrary',{query:''})
+  )}
+
   {(q||category==='Theology'?articles:articles.slice(0,4)).map(t=>
    <View key={t[0]} style={surface}>
     <Text style={{
@@ -532,6 +537,13 @@ export default function ResearchLibraryScreen(
   <Text style={{color:c.gold,fontSize:12}}>
    MORE RESEARCH TOOLS
   </Text>
+
+  
+  {button('Search ancient Christian writings',()=>
+   navigation.navigate('AncientLibrary',{
+    query:query
+   })
+  )}
 
   {button('Search Scripture',()=>
    navigation.navigate('BibleLibrary')

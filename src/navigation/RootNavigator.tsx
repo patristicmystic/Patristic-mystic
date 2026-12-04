@@ -1,3 +1,4 @@
+import AncientLibraryScreen from '../screens/AncientLibraryScreen';
 import ResearchLibraryScreen from '../screens/ResearchLibraryScreen';
 import {NavigationGlassBackdrop} from '../theme/Appearance';
 import {useAppearance,GlassBackdrop} from '../theme/Appearance';
@@ -71,6 +72,7 @@ const HomeStackNavigator = () => {
       <Stack.Screen name="SacredSpaces" component={SacredSpacesScreen} options={{headerShown:true,title:"Sacred Spaces"}} />
       <Stack.Screen name="PersonalSanctuary" component={PersonalSanctuaryScreen} options={{headerShown:true,title:"My Sanctuary"}} />
       <Stack.Screen name="ResearchLibrary" component={ResearchLibraryScreen} options={{headerShown:true,title:"Research Library"}} />
+      <Stack.Screen name="AncientLibrary" component={AncientLibraryScreen} options={{headerShown:true,title:"Ancient Library"}} />
       <Stack.Screen name="BookCompanion" component={BookCompanionScreen} options={{headerShown:true,title:"From Adam to Christ"}} />
       <Stack.Screen name="Daily" component={HomeScreen} options={{headerShown:true,title:"Daily resources"}} />
       <Stack.Screen name="Journey" component={StudyPathScreen} options={{headerShown:true,title:"The Journey"}} />

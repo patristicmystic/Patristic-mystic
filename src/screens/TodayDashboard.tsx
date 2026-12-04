@@ -41,6 +41,7 @@ const collections:Record<string,Item[]>={
  {title:'Greek Studies',detail:'Language of Scripture',icon:'book',route:'Lexicon',tab:true},
  {title:'Sacred Spaces',detail:'Eden and the Temple',icon:'temple',route:'SacredSpaces'},
  {title:'Research',detail:'Study resources',icon:'search',route:'ResearchLibrary'},
+{title:'Ancient Library',detail:'Study resources',icon:'search',route:'AncientLibrary'},
  {title:'Saved Research',detail:'Your collection',icon:'bookmark',route:'Bookmarks'}
  ],
  Formation:[
