@@ -1,3 +1,4 @@
+import {useAppearance,GlassBackdrop} from '../theme/Appearance';
 import PersonalSanctuaryScreen from '../screens/PersonalSanctuaryScreen';
 import SacredSpacesScreen from '../screens/SacredSpacesScreen';
 import BibleLibraryScreen from '../screens/BibleLibraryScreen';
@@ -53,6 +54,7 @@ const Stack = createNativeStackNavigator();
 
 // Home Stack Navigator
 const HomeStackNavigator = () => {
+  const {colors:palette}=useAppearance();
   return (
     <Stack.Navigator
       screenOptions={{
@@ -115,12 +117,14 @@ const LexiconStackNavigator = () => {
 
 // Root Navigator - Bottom Tab Navigation
 export const RootNavigator = () => {
+  const {colors:palette}=useAppearance();
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.gold,
-        tabBarInactiveTintColor: '#b0a18b',
+        tabBarInactiveTintColor: palette.muted,
+        tabBarBackground: ()=> <GlassBackdrop/>,
         tabBarStyle: {
           marginHorizontal: 12,
           marginBottom: 10,
@@ -131,7 +135,7 @@ export const RootNavigator = () => {
           shadowOpacity: 0.35,
           shadowRadius: 18,
           elevation: 8,
-          backgroundColor: 'rgba(36,33,29,0.96)',
+          backgroundColor: 'transparent',
           borderTopColor: palette.border,
           borderTopWidth: 1,
           paddingBottom: 7,

@@ -1,6 +1,7 @@
 // src/screens/LexiconDetailScreen.tsx
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import {View,Text,ScrollView} from '@theme/Appearance';
+import {StyleSheet} from 'react-native';
 import { lightTheme } from '@theme/theme';
 import LexiconService from '@services/LexiconService';
 import Header from '@components/Shared/Header';

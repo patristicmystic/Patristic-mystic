@@ -1,3 +1,4 @@
+import {AppearanceProvider,NavigationAppearance} from './theme/Appearance';
 // src/App.tsx
 // Root application component
 
@@ -56,13 +57,10 @@ export default function App() {
     <ReduxProvider store={store}>
       <PersistGate loading={<LoadingScreen />} persistor={persistor}>
         <SafeAreaProvider>
-          <NavigationContainer theme={{...DefaultTheme,colors:{...DefaultTheme.colors,primary:"#8c652e",background:"#211913",card:"#30251c",text:"#f0e4d1",border:"#59462f"}}}>
-            <StatusBar 
-              barStyle="light-content" 
-               
-            />
-            <AuthProvider><SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:'#211913'}}><RootNavigator /></SafeAreaView></AuthProvider>
-          </NavigationContainer>
+          <AppearanceProvider><NavigationAppearance>
+            
+            <AuthProvider><SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:'transparent'}}><RootNavigator /></SafeAreaView></AuthProvider>
+          </NavigationAppearance></AppearanceProvider>
         </SafeAreaProvider>
       </PersistGate>
     </ReduxProvider>

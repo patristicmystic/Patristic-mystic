@@ -2,7 +2,8 @@ import TVTStudio from './TVTStudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import React,{useState} from 'react';
-import {View,Text,TextInput,Pressable,useWindowDimensions} from 'react-native';
+import {View,Text,TextInput,Pressable} from '@theme/Appearance';
+import {useWindowDimensions} from 'react-native';
 import {Page,S} from './MinistryScreens';
 import corpus from '../data/scriptureLibrary.json';
 

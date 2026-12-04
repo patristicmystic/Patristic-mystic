@@ -1,6 +1,6 @@
 
 import React,{useState} from 'react';
-import {View,Text,Pressable} from 'react-native';
+import {View,Text,Pressable} from '@theme/Appearance';
 import Svg,{Rect,Circle,Path,Text as SvgText} from 'react-native-svg';
 import {Page,S} from './MinistryScreens';
 

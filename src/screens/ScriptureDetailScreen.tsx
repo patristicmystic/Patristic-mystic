@@ -1,6 +1,7 @@
 // src/screens/ScriptureDetailScreen.tsx
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import {View,Text,ScrollView} from '@theme/Appearance';
+import {StyleSheet} from 'react-native';
 import { lightTheme } from '@theme/theme';
 import ScriptureService from '@services/ScriptureService';
 import Header from '@components/Shared/Header';

@@ -1,5 +1,5 @@
 import React,{useState,useEffect} from 'react';
-import {Text,TextInput,View,Pressable} from 'react-native';
+import {Text,TextInput,View,Pressable} from '@theme/Appearance';
 import {Page,Button,S} from './MinistryScreens';
 import {api,useAuth} from '../auth/Auth';
 import {palette} from '../config/ministry';

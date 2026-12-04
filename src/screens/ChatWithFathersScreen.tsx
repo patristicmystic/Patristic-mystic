@@ -1,18 +1,8 @@
 import { Linking, Alert } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Image,
-} from 'react-native';
+import {View,Text,TextInput,ScrollView,TouchableOpacity,KeyboardAvoidingView} from '@theme/Appearance';
+import {StyleSheet,ActivityIndicator,Platform,Image} from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/Auth';
 import type { RootState, AppDispatch } from '@store/index';

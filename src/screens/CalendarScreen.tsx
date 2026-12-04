@@ -1,7 +1,8 @@
 // src/screens/CalendarScreen.tsx
 
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, FlatList } from 'react-native';
+import {View,Text,TouchableOpacity,ScrollView} from '@theme/Appearance';
+import {StyleSheet,FlatList} from 'react-native';
 import { useSelector } from 'react-redux';
 import { lightTheme } from '@theme/theme';
 import { RootState } from '@store/index';

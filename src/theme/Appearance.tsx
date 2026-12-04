@@ -1,0 +1,283 @@
+
+import React,{createContext,useContext,useState,useEffect} from 'react';
+import * as RN from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {NavigationContainer,DefaultTheme,DarkTheme} from '@react-navigation/native';
+import {GlassView,isLiquidGlassAvailable,isGlassEffectAPIAvailable} from 'expo-glass-effect';
+
+type Mode='light'|'dark'|'system';
+
+const palettes={
+ dark:{
+  background:'#151310',panel:'#24211d',
+  gold:'#e5c78c',text:'#f0e4d1',
+  muted:'#c4b49b',border:'#534735',
+  inverse:'#151310'
+ },
+ light:{
+  background:'#f5efe3',panel:'#fffcf5',
+  gold:'#805b29',text:'#30271d',
+  muted:'#756650',border:'#d5c4a5',
+  inverse:'#ffffff'
+ }
+};
+
+const Context=createContext({
+ mode:'system' as Mode,
+ dark:true,
+ colors:palettes.dark,
+ change:(_:Mode)=>{},
+ ready:false
+});
+
+export const useAppearance=()=>useContext(Context);
+
+export function AppearanceProvider({children}:{
+ children:React.ReactNode
+}){
+ const system=RN.useColorScheme();
+ const [mode,setMode]=useState<Mode>('system');
+ const [ready,setReady]=useState(false);
+
+ useEffect(()=>{
+  AsyncStorage.getItem('pm.appearance.v1')
+   .then(v=>{
+    if(v==='light'||v==='dark'||v==='system')
+     setMode(v);
+   })
+   .catch(()=>{})
+   .finally(()=>setReady(true));
+ },[]);
+
+ const dark=mode==='system'?system!=='light':mode==='dark';
+
+ function change(next:Mode){
+  setMode(next);
+  AsyncStorage.setItem('pm.appearance.v1',next)
+   .catch(()=>RN.Alert.alert('Appearance',
+    'Unable to save preference.'));
+ }
+
+ return <Context.Provider value={{
+  mode,dark,colors:palettes[dark?'dark':'light'],
+  change,ready
+ }}>{children}</Context.Provider>;
+}
+
+export function NavigationAppearance({children}:{
+ children:React.ReactNode
+}){
+ const {dark,colors:c}=useAppearance();
+ const base=dark?DarkTheme:DefaultTheme;
+
+ return <NavigationContainer theme={{
+  ...base,
+  colors:{...base.colors,
+   primary:c.gold,background:c.background,
+   card:c.panel,text:c.text,border:c.border}
+ }}>
+  <RN.StatusBar barStyle={dark?'light-content':'dark-content'}/>
+  {children}
+ </NavigationContainer>;
+}
+
+const backgrounds=[
+ '#151310','#211913','#171410','#211d19',
+ '#f5f1ed','#f5efe3','#1a1a2e'
+];
+
+const panels=[
+ '#24211d','#30251c','#302820','#29231d',
+ '#ffffff','#fff','#fffcf5','#2d2d44',
+ '#423524','#3d3d54'
+];
+
+const golds=[
+ '#dbb578','#e5c78c','#ddbc80','#c5a36a',
+ '#b18c52','#70502e','#d4af37','#805b29'
+];
+
+const texts=[
+ '#f0e4d1','#333','#333333','#30271d'
+];
+
+const muted=[
+ '#c4b49b','#b8a88f','#999','#999999',
+ '#555','#666','#666666','#b8b8c5',
+ '#756650'
+];
+
+const borders=[
+ '#534735','#59462f','#e8ddd8',
+ '#d4c5b9','#e8dfd7','#d5c4a5'
+];
+
+function adapt(style:any,c:typeof palettes.dark):any{
+ if(typeof style==='function')
+  return (state:any)=>adapt(style(state),c);
+
+ const flat=RN.StyleSheet.flatten(style);
+ if(!flat)return style;
+
+ return Object.fromEntries(
+  Object.entries(flat).map(([key,value])=>{
+   if(typeof value!=='string')return [key,value];
+   const v=value.toLowerCase();
+
+   if(key.toLowerCase().includes('border')){
+    if(borders.includes(v))return [key,c.border];
+    if(golds.includes(v))return [key,c.gold];
+   }
+
+   if(key==='backgroundColor'){
+    if(backgrounds.includes(v))return [key,c.background];
+    if(panels.includes(v))return [key,c.panel];
+    if(golds.includes(v))return [key,c.gold];
+    if(v.startsWith('rgba(219,190,135'))
+     return [key,c.panel];
+   }
+
+   if(key==='color'){
+    if(golds.includes(v))return [key,c.gold];
+    if(texts.includes(v))return [key,c.text];
+    if(muted.includes(v))return [key,c.muted];
+    if(v==='#151310'||v==='#211913')
+     return [key,c.inverse];
+   }
+
+   return [key,value];
+  })
+ );
+}
+
+function themed(Component:any){
+ return React.forwardRef<any,any>((props,ref)=>{
+  const {colors:c}=useAppearance();
+  const next={...props};
+
+  for(const key of ['style','contentContainerStyle']){
+   if(next[key])next[key]=adapt(next[key],c);
+  }
+
+  if(next.placeholderTextColor)
+   next.placeholderTextColor=c.muted;
+
+  return React.createElement(Component,{...next,ref});
+ });
+}
+
+export const View=themed(RN.View) as unknown as typeof RN.View;
+export const Text=themed(RN.Text) as unknown as typeof RN.Text;
+export const Pressable=themed(RN.Pressable) as unknown as typeof RN.Pressable;
+export const TouchableOpacity=themed(RN.TouchableOpacity) as unknown as typeof RN.TouchableOpacity;
+export const TextInput=themed(RN.TextInput) as unknown as typeof RN.TextInput;
+export const ScrollView=themed(RN.ScrollView) as unknown as typeof RN.ScrollView;
+export type ScrollView=React.ComponentRef<typeof RN.ScrollView>;
+export const KeyboardAvoidingView=themed(RN.KeyboardAvoidingView) as unknown as typeof RN.KeyboardAvoidingView;
+
+export function GlassBackdrop(){
+ const {dark,colors:c}=useAppearance();
+
+ const style={
+  position:'absolute' as const,top:0,right:0,bottom:0,left:0,
+  borderRadius:26
+ };
+
+ return <RN.View pointerEvents="none" style={style}>
+  {RN.Platform.OS==='ios'&&
+   isLiquidGlassAvailable()&&
+   isGlassEffectAPIAvailable()
+   ?<GlassView
+     colorScheme={dark?'dark':'light'}
+     glassEffectStyle="regular"
+     style={style}/>
+   :<RN.View style={[style,{backgroundColor:c.panel}]}/>}
+ </RN.View>;
+}
+
+export function AppearancePicker(){
+ const {mode,change,colors:c,ready}=useAppearance();
+
+ return <RN.View style={{
+  backgroundColor:c.panel,borderColor:c.border,
+  borderWidth:1,borderRadius:24,padding:15,gap:12
+ }}>
+  <RN.Text style={{
+   color:c.gold,fontSize:12,letterSpacing:2
+  }}>APPEARANCE</RN.Text>
+
+  <RN.View style={{flexDirection:'row',gap:7}}>
+   {(['light','dark','system'] as Mode[]).map(m=>
+    <RN.Pressable key={m}
+     accessibilityRole="button"
+     accessibilityState={{selected:mode===m}}
+     disabled={!ready} onPress={()=>change(m)}
+     style={{flex:1,paddingVertical:13,
+      alignItems:'center',borderRadius:18,
+      backgroundColor:mode===m?c.gold:c.background}}>
+     <RN.Text style={{
+      color:mode===m?c.inverse:c.text,
+      fontWeight:'600'
+     }}>{m.charAt(0).toUpperCase()+m.slice(1)}</RN.Text>
+    </RN.Pressable>)}
+  </RN.View>
+ </RN.View>;
+}
+
+export function DashboardWidgets({navigation}:any){
+ const {colors:c}=useAppearance();
+ const {width}=RN.useWindowDimensions();
+
+ const readings=[
+  ['John 17','JHN','17'],
+  ['Romans 8','ROM','8'],
+  ['Galatians 4','GAL','4'],
+  ['2 Corinthians 3','2CO','3']
+ ];
+
+ const today=readings[
+  Math.floor(Date.now()/86400000)%readings.length
+ ];
+
+ const widgets=[
+  {label:'DAILY SCRIPTURE',title:today[0],
+   detail:'Read and compare',
+   open:()=>navigation.navigate('BibleLibrary',{
+    studyReference:{book:today[1],chapter:today[2]}
+   })},
+  {label:'ANCIENT CHURCH',title:'The Fathers',
+   detail:'Explore the witnesses',
+   open:()=>navigation.getParent()?.navigate('ChatWithFathers')},
+  {label:'SACRED SPACES',title:'Living Temple',
+   detail:'Explore the sanctuary',
+   open:()=>navigation.navigate('SacredSpaces')},
+  {label:'PERSONAL SANCTUARY',title:'My Journal',
+   detail:'Prayer and reflection',
+   open:()=>navigation.navigate('PersonalSanctuary')}
+ ];
+
+ return <RN.View style={{gap:12}}>
+  <RN.Text style={{fontSize:12,color:c.gold,
+   letterSpacing:2}}>YOUR SANCTUARY</RN.Text>
+
+  <RN.View style={{flexDirection:'row',
+   flexWrap:'wrap',justifyContent:'space-between',
+   rowGap:12}}>
+   {widgets.map(w=>
+    <RN.Pressable key={w.label}
+     accessibilityRole="button" onPress={w.open}
+     style={{width:width>=900?'23.5%':'48%',
+      minHeight:140,borderRadius:26,borderWidth:1,
+      borderColor:c.border,backgroundColor:c.panel,
+      padding:16,gap:9,justifyContent:'center'}}>
+     <RN.Text style={{color:c.gold,fontSize:10,
+      letterSpacing:1.2}}>{w.label}</RN.Text>
+     <RN.Text style={{color:c.text,fontSize:21,
+      fontFamily:'serif'}}>{w.title}</RN.Text>
+     <RN.Text style={{color:c.muted,fontSize:12}}>
+      {w.detail} ›
+     </RN.Text>
+    </RN.Pressable>)}
+  </RN.View>
+ </RN.View>;
+}

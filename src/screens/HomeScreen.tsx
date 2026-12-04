@@ -1,7 +1,8 @@
 // src/screens/HomeScreen.tsx
 
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import {View,Text,ScrollView,TouchableOpacity} from '@theme/Appearance';
+import {StyleSheet} from 'react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import { useTheme } from '@react-navigation/native';
 

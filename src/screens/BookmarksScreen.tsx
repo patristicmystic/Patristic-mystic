@@ -1,5 +1,5 @@
 import React,{useState,useCallback} from 'react';
-import {Text,View} from 'react-native';
+import {Text,View} from '@theme/Appearance';
 import {useFocusEffect} from '@react-navigation/native';
 import {Page,Button,S} from './MinistryScreens';
 import {api,useAuth} from '../auth/Auth';

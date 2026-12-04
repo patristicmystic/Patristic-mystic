@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {View,Text,TextInput,Pressable} from 'react-native';
+import {View,Text,TextInput,Pressable} from '@theme/Appearance';
 import {Page,S} from './MinistryScreens';
 import LexiconService from '@services/LexiconService';
 import corpus from '../data/scriptureLibrary.json';

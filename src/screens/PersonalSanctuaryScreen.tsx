@@ -1,6 +1,6 @@
 
 import React,{useState,useEffect} from 'react';
-import {View,Text,TextInput,Pressable} from 'react-native';
+import {View,Text,TextInput,Pressable} from '@theme/Appearance';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Page,S} from './MinistryScreens';
 

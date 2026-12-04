@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {Text,TextInput} from 'react-native';
+import {Text,TextInput} from '@theme/Appearance';
 import {Page,Card,S} from './MinistryScreens';
 import SaintService from '@services/SaintService';
 import LexiconService from '@services/LexiconService';

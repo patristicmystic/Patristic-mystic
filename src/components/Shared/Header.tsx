@@ -1,7 +1,8 @@
 // src/components/Shared/Header.tsx
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import {View,Text,TouchableOpacity} from '@theme/Appearance';
+import {StyleSheet} from 'react-native';
 import { useTheme } from '@react-navigation/native';
 
 interface HeaderProps {

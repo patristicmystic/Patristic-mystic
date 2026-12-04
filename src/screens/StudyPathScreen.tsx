@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {Text,View,TextInput} from 'react-native';
+import {Text,View,TextInput} from '@theme/Appearance';
 import {Page,Card,Button,S} from './MinistryScreens';
 import {api,useAuth} from '../auth/Auth';
 import paths from '../data/studyPaths.json';

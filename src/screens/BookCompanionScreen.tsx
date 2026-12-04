@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {Text,View,TextInput,Pressable} from 'react-native';
+import {Text,View,TextInput,Pressable} from '@theme/Appearance';
 import {Page,S,Button,Card} from './MinistryScreens';
 import chapters from '../data/bookChapters.json';
 import wisdom from '../data/dailyWisdom.json';

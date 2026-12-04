@@ -1,6 +1,7 @@
 // src/screens/SettingsScreen.tsx
 import React from 'react';
-import { View, Text, StyleSheet, Switch, ScrollView, TouchableOpacity } from 'react-native';
+import {View,Text,ScrollView,TouchableOpacity} from '@theme/Appearance';
+import {StyleSheet,Switch} from 'react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import { lightTheme } from '@theme/theme';
 import { setDarkMode } from '@store/slices/settingsSlice';
