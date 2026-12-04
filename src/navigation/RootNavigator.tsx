@@ -96,11 +96,12 @@ export const RootNavigator = () => {
         tabBarActiveTintColor: palette.gold,
         tabBarInactiveTintColor: '#999',
         tabBarStyle: {
-          backgroundColor: palette.background,
+          backgroundColor: palette.panel,
           borderTopColor: palette.border,
           borderTopWidth: 1,
-          paddingBottom: 4,
-          minHeight: 56,
+          paddingBottom: 7,
+          paddingTop: 6,
+          minHeight: 66,
         },
         tabBarLabelStyle: {
           fontSize: 11,
@@ -115,7 +116,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Home',
           tabBarIcon: ({ color, size }) => (
-            <Text style={{ fontSize: size, color }}>🏠</Text>
+            <Text style={{ fontSize: size, color }}>⌂</Text>
           ),
         }}
       />
@@ -127,7 +128,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Calendar',
           tabBarIcon: ({ color, size }) => (
-            <Text style={{ fontSize: size, color }}>📅</Text>
+            <Text style={{ fontSize: size, color }}>▦</Text>
           ),
         }}
       />
@@ -151,7 +152,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Hours',
           tabBarIcon: ({ color, size }) => (
-            <Text style={{ fontSize: size, color }}>🙏</Text>
+            <Text style={{ fontSize: size, color }}>✝</Text>
           ),
         }}
       />
@@ -163,7 +164,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Fathers',
           tabBarIcon: ({ color, size }) => (
-            <Text style={{ fontSize: size, color }}>💬</Text>
+            <Text style={{ fontSize: size, color }}>◇</Text>
           ),
         }}
       />
@@ -175,7 +176,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Account',
           tabBarIcon: ({ color, size }) => (
-            <Text style={{ fontSize: size, color }}>◎</Text>
+            <Text style={{ fontSize: size, color }}>◉</Text>
           ),
         }}
       />

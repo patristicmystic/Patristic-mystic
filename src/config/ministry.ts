@@ -3,4 +3,4 @@ export const ministry = {
   shop: process.env.EXPO_PUBLIC_SHOP_URL || '',
   book: 'https://torn-veil-ministries.netlify.app/book',
 };
-export const palette = { background:'#211913', panel:'#30251c', gold:'#ddbc80', text:'#f0e4d1', muted:'#c4b49b', border:'#59462f' };
+export const palette = { background:'#151310', panel:'#24211d', gold:'#e5c78c', text:'#f0e4d1', muted:'#c4b49b', border:'#534735' };
