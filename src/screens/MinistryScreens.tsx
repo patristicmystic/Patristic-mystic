@@ -17,7 +17,73 @@ export function Academy({route,navigation}:any){const {session}=useAuth();const 
 async function openLink(url:string){if(!/^https:\/\//i.test(url)){Alert.alert('Not configured','The ministry must provide the official link.');return;}try{await Linking.openURL(url);}catch{Alert.alert('Unable to open link');}}
 export function Shop(){return <Page><Text style={S.title}>Patristic Mystic Shop</Text><Text style={S.body}>Explore ministry merchandise and publications through the official storefront.</Text><Button label="Open official shop" disabled={!ministry.shop} onPress={()=>void openLink(ministry.shop)}/>{!ministry.shop&&<Text style={S.muted}>Store URL pending ministry configuration.</Text>}<Card title="A House Not Made With Hands" body="Explore the book and its themes of dwelling, priesthood and sonship." onPress={()=>void openLink(ministry.book)}/></Page>}
 type Teaching={id:string;title:string;description:string;pillar:string;youtube_url:string;featured:boolean};
-export function Teachings(){const [items,setItems]=useState<Teaching[]>([]);const [filter,setFilter]=useState('All');const [status,setStatus]=useState('');useEffect(()=>{if(!configured){setStatus('Curated catalog is not connected yet.');return;}let alive=true;setStatus('Loading…');api('/rest/v1/teachings?select=*&published=eq.true&order=featured.desc').then(x=>{if(alive){setItems(x);setStatus(x.length?'':'No published teachings yet.');}}).catch(e=>{if(alive)setStatus(String(e));});return()=>{alive=false;};},[]);return <Page><Text style={S.title}>Teaching Vault</Text><Text style={S.muted}>The ministry’s selected teachings, organized around its theological pillars.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['All',...lessons.slice(0,4).map(x=>x.title)].map(x=><Pressable key={x} onPress={()=>setFilter(x)} style={[S.card,filter===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View>{items.filter(x=>filter==='All'||x.pillar===filter).map(x=><Card key={x.id} title={x.title} body={x.pillar+' · '+x.description} onPress={()=>void openLink(x.youtube_url)}/>)}<Text style={S.muted}>{status}</Text><Button label="Visit Torn Veil Ministries on YouTube" disabled={!ministry.youtube} onPress={()=>void openLink(ministry.youtube)}/></Page>}
+
+const ministryCollections=[
+ {
+ title:'Sonship',
+ subtitle:'Identity, adoption and inheritance',
+ query:'sonship',
+ scripture:'Romans 8:14–17; Galatians 4:4–7',
+ description:'Explore humanity’s calling to sonship through Christ and life in the Holy Spirit.'
+ },
+ {
+ title:'Union with God',
+ subtitle:'Participation in divine life',
+ query:'union with God',
+ scripture:'John 17:20–26; 2 Peter 1:4',
+ description:'Study communion with the Father through the Son in the Holy Spirit.'
+ },
+ {
+ title:'Church Fathers',
+ subtitle:'The ancient Christian witnesses',
+ query:'church fathers',
+ scripture:'2 Thessalonians 2:15; Hebrews 12:1',
+ description:'Explore the early Christian tradition and its relationship to apostolic theology.'
+ },
+ {
+ title:'Living Temple',
+ subtitle:'From Eden to the dwelling of God',
+ query:'temple',
+ scripture:'John 2:19–21; Ephesians 2:19–22',
+ description:'Explore sacred space, priesthood and humanity as God’s dwelling.'
+ },
+ {
+ title:'Living Spirit',
+ subtitle:'Prayer, encounters and discernment',
+ query:'hearing God',
+ scripture:'1 Corinthians 12–14; 1 John 4:1',
+ description:'Study spiritual gifts, prayer and discernment in the Christian life.'
+ }
+];
+
+export function Teachings({navigation}:any){const [items,setItems]=useState<Teaching[]>([]);const [filter,setFilter]=useState('All');const [status,setStatus]=useState('');useEffect(()=>{if(!configured){setStatus('Explore the study collections below. The individually curated video catalog is awaiting configuration.');return;}let alive=true;setStatus('Loading…');api('/rest/v1/teachings?select=*&published=eq.true&order=featured.desc').then(x=>{if(alive){setItems(x);setStatus(x.length?'':'No published teachings yet.');}}).catch(e=>{if(alive)setStatus(String(e));});return()=>{alive=false;};},[]);return <Page><Text style={S.title}>Teaching Vault</Text><Text style={S.muted}>The ministry’s selected teachings, organized around its theological pillars.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['All',...ministryCollections.map(x=>x.title)].map(x=><Pressable key={x} onPress={()=>setFilter(x)} style={[S.card,filter===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View>
+{ministryCollections.filter(x=>filter==='All'||x.title===filter).map(x=>
+ <View key={x.title} style={S.card}>
+  <Text style={S.eyebrow}>TEACHING COLLECTION</Text>
+  <Text style={S.title}>{x.title}</Text>
+  <Text style={S.heading}>{x.subtitle}</Text>
+  <Text style={S.body}>{x.description}</Text>
+  <Text style={S.muted}>{x.scripture}</Text>
+  <Button label="Explore teachings on YouTube"
+   onPress={()=>void openLink(
+    ministry.youtube+'/search?query='+encodeURIComponent(x.query)
+   )}/>
+  <Card title="Related study path"
+   body="Explore Scripture and theological reflection"
+   onPress={()=>navigation.navigate('Academy',{pillar:x.title})}/>
+ </View>
+)}
+<View style={S.card}>
+ <Text style={S.eyebrow}>FROM ADAM TO CHRIST</Text>
+ <Text style={S.heading}>A House Not Made With Hands</Text>
+ <Button label="Open book study companion"
+  onPress={()=>navigation.navigate('BookCompanion')}/>
+ <Button label="Visit official book page"
+  onPress={()=>void openLink(ministry.book)}/>
+ <Button label="Explore Sacred Scriptures"
+  onPress={()=>navigation.navigate('BibleLibrary')}/>
+</View>
+{items.filter(x=>filter==='All'||x.pillar===filter).map(x=><Card key={x.id} title={x.title} body={x.pillar+' · '+x.description} onPress={()=>void openLink(x.youtube_url)}/>)}<Text style={S.muted}>{status}</Text><Button label="Visit Torn Veil Ministries on YouTube" disabled={!ministry.youtube} onPress={()=>void openLink(ministry.youtube)}/></Page>}
 type Entry={id:string;kind:string;title:string;body:string};
 export function Account(){const {session,signIn,signOut}=useAuth();const dispatch=useDispatch();const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [entries,setEntries]=useState<Entry[]>([]);const [kind,setKind]=useState('study');const [title,setTitle]=useState('');const [body,setBody]=useState('');
  useEffect(()=>{let alive=true;setEntries([]);setTitle('');setBody('');if(session)api('/rest/v1/sanctuary_entries?select=*&order=created_at.desc','GET',undefined,session.access_token).then(x=>{if(alive)setEntries(x);}).catch(e=>{if(alive)setMsg(String(e));});return()=>{alive=false;};},[session]);

@@ -1,5 +1,5 @@
 export const ministry = {
-  youtube: process.env.EXPO_PUBLIC_YOUTUBE_URL || '',
+  youtube: process.env.EXPO_PUBLIC_YOUTUBE_URL || 'https://www.youtube.com/@TornVeilMinistries',
   shop: process.env.EXPO_PUBLIC_SHOP_URL || '',
   book: 'https://torn-veil-ministries.netlify.app/book',
 };
