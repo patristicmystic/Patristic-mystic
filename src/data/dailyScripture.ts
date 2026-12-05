@@ -1,6 +1,7 @@
 import {resolveBook,bibleBookName} from './scriptureBooks';
 import {scriptureCorpus as corpus,preferredNT,TVT,hasTVT} from './scriptureCorpus';
 import {bundledBook} from './bundledBook';
+import type {Audiobook} from './audiobook';
 import wisdom from './dailyWisdom.json';
 const refs=[['JHN','8','12'],['ROM','8','14'],['GAL','4','6'],['2CO','3','18'],['2PE','1','4'],['JHN','17','23'],['EPH','2','22'],['1CO','3','16'],['HEB','10','19'],['1JN','3','1'],['JHN','15','4'],['ROM','8','15'],['EXO','25','8'],['GEN','1','26']];
 export function dailyScripture(date=new Date()){
@@ -15,10 +16,11 @@ export function dailyScripture(date=new Date()){
 const dayIndex=(date:Date)=>Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);
 const mod=(n:number,d:number)=>((n%d)+d)%d;
 const norm=(s:string)=>s.replace(/\s+/g,' ').trim();
-const bookWords=wisdom.flatMap(q=>{
- const track=bundledBook?.tracks.find(t=>norm(t.text).includes(norm(q.quote)));
+export function verifiedBookWords(book:Audiobook|null){return wisdom.flatMap(q=>{
+ const track=book?.tracks.find(t=>norm(t.text).includes(norm(q.quote)));
  return track?[{kind:'book' as const,text:q.quote,label:q.chapter+' · A House Not Made With Hands',trackId:track.id,source:'A House Not Made With Hands'}]:[];
-});
+});}
+const bundledWords=verifiedBookWords(bundledBook);
 function selectScripture(edition:string,choices:string[][],index:number){
  if(!choices.length||!corpus[edition])return null;
  for(let i=0;i<choices.length;i++){
@@ -29,12 +31,15 @@ function selectScripture(edition:string,choices:string[][],index:number){
  }
  return null;
 }
-export function wordOfDay(date=new Date()){
- const day=dayIndex(date),cycle=Math.floor(day/4),slot=mod(day,4);
+export function wordOfDay(date=new Date(),bookWords=bundledWords){
+ const day=dayIndex(date);
  const nt=refs.filter(r=>!['EXO','GEN'].includes(r[0])),ot=[['EXO','25','8'],['GEN','1','26'],['PSA','26','4'],['PSA','33','9'],['ISA','6','3'],['WIS','7','26'],['PSA','83','2'],['ISA','40','31']];
- const tvt=selectScripture(TVT,nt,cycle),nasb=selectScripture('NASB',nt,cycle),lxx=selectScripture('Brenton',ot,cycle);
- const quote=bookWords.length?bookWords[mod(cycle,bookWords.length)]:null;
- const chosen=[quote,tvt,nasb,lxx][slot]||[tvt,lxx,quote,nasb].find(Boolean);
- if(chosen)return chosen;
+ const sources=[
+  (i:number)=>bookWords.length?bookWords[mod(i,bookWords.length)]:null,
+  (i:number)=>selectScripture(TVT,nt,i),
+  (i:number)=>selectScripture('NASB',nt,i),
+  (i:number)=>selectScripture('Brenton',ot,i)
+ ].filter(select=>select(0)!==null);
+ if(sources.length){const chosen=sources[mod(day,sources.length)](Math.floor(day/sources.length));if(chosen)return chosen;}
  const fallback=dailyScripture(date);return {...fallback,kind:'scripture' as const,source:fallback.edition};
 }
