@@ -10,7 +10,7 @@ import { Linking, Alert } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
 import React, { useState, useRef, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {View,Text,TextInput,ScrollView,Pressable,KeyboardAvoidingView,Keyboard,Modal,ActivityIndicator,Platform,Image,useWindowDimensions} from 'react-native';
+import {View,Text,TextInput,ScrollView,Pressable,KeyboardAvoidingView,Keyboard,Modal,ActivityIndicator,Platform,Image,useWindowDimensions,PanResponder} from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/Auth';
 import type { RootState, AppDispatch } from '@store/index';
@@ -197,6 +197,8 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const close=()=>{Keyboard.dismiss();setDetails(false);setMenuOpen(false);setShowFatherGallery(true);};
   const read=(title:string,url:string)=>{close();openStudyReading(navigation,title,url);};
   const openAccount=()=>{close();navigation.navigate('AccountTab');};
+  const closeRef=useRef(close);closeRef.current=close;
+  const swipeBack=React.useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>g.x0<32&&g.dx>16&&Math.abs(g.dy)<g.dx*.65,onPanResponderRelease:(_,g)=>{if(g.dx>70)closeRef.current()}}),[]);
   const sendDisabled=loading||!inputText.trim()||(mode==='live'&&(!session||!consent));
   const scrollLatest=()=>{if((messages.length||pending)&&!details&&nearBottom.current)scrollViewRef.current?.scrollToEnd({animated:false});};
   const action=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:12,opacity:pressed?.6:1})}><Text style={{color:c.gold,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
@@ -208,13 +210,13 @@ export default function ChatWithFathersScreen({navigation}:any) {
    <Modal visible={!showFatherGallery} presentationStyle="fullScreen" animationType="fade" onRequestClose={close}>
     <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}>
      <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,backgroundColor:c.background}}>
-      <SafeAreaView edges={keyboardOpen?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
+      <SafeAreaView {...swipeBack.panHandlers} edges={keyboardOpen?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
        <View style={{flex:1,minHeight:0,width:'100%',maxWidth:850,alignSelf:'center'}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:12,paddingVertical:8,borderBottomWidth:1,borderColor:c.border,backgroundColor:c.panel}}>
-         {action('‹ Fathers',close)}
+         <Pressable accessibilityRole="button" accessibilityLabel="Back to Fathers" onPress={close} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M15 5L8 12L15 19" stroke={c.gold} strokeWidth={2} strokeLinecap="round" fill="none"/></Svg></Pressable>
          {portrait?<Image source={portrait} resizeMode="contain" style={{width:46,height:46,borderRadius:23,backgroundColor:c.quiet,borderWidth:1.5,borderColor:c.gold}}/>:<BrandMark size={40}/>}
          <View style={{flex:1,minWidth:0,gap:2}}>
-          <Text numberOfLines={1} style={{...d.type.headline,color:c.text}}>{person?.name}</Text>
+          <Text numberOfLines={2} style={{fontSize:16,lineHeight:20,fontWeight:'600',color:c.text}}>{person?.name}</Text>
           <Text numberOfLines={1} style={{fontSize:11,color:c.muted}}>Historical dialogue · AI</Text>
          </View>
          <Pressable accessibilityRole="button" accessibilityLabel="Show or hide primary sources" accessibilityState={{expanded:details}} onPress={()=>{Keyboard.dismiss();setDetails(v=>!v)}} style={{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}>
@@ -223,8 +225,8 @@ export default function ChatWithFathersScreen({navigation}:any) {
          <Pressable accessibilityRole="button" accessibilityLabel="Conversation options" accessibilityState={{expanded:menuOpen}} onPress={()=>{Keyboard.dismiss();setMenuOpen(v=>!v)}} style={{minHeight:44,minWidth:36,alignItems:'center',justifyContent:'center'}}><Text style={{color:c.gold,fontSize:23,letterSpacing:1}}>···</Text></Pressable>
         </View>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:16,paddingVertical:4,borderBottomWidth:1,borderColor:c.border}}>
-         <Text style={{flex:1,color:c.muted,fontSize:11,lineHeight:16}}>{mode==='live'?'AI reconstruction · not actual communication with the historical figure':'Offline primary-source reference search'}</Text>
-         <Pressable disabled={loading} accessibilityRole="button" accessibilityLabel={mode==='live'?'Open offline references':'Return to conversation'} onPress={()=>{setMode(mode==='live'?'library':'live');setErrorText('');setDetails(false)}} style={{minHeight:36,justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'600',color:c.gold}}>{mode==='live'?'References':'Conversation'}</Text></Pressable>
+         <Text style={{flex:1,color:c.muted,fontSize:11,lineHeight:16}}>{mode==='live'?'AI historical reconstruction':'Offline primary-source reference search'}</Text>
+         <Pressable disabled={loading} accessibilityRole="button" accessibilityLabel={mode==='live'?'Open offline references':'Return to conversation'} onPress={()=>{setMode(mode==='live'?'library':'live');setErrorText('');setDetails(false)}} style={{minHeight:44,justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'600',color:c.gold}}>{mode==='live'?'References':'Conversation'}</Text></Pressable>
         </View>
         {menuOpen&&<View style={{margin:12,padding:12,gap:6,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.panel}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:c.text,fontWeight:'600'}}>Reading size</Text>{action('A−',()=>setReadingSize(v=>Math.max(15,v-1)))}{action('A+',()=>setReadingSize(v=>Math.min(25,v+1)))}</View>{action('New conversation',()=>Alert.alert('Start a new conversation?','This clears the current session thread.',[{text:'Cancel',style:'cancel'},{text:'Start new',style:'destructive',onPress:()=>{if(!loading){handleClearChat();setMenuOpen(false);setErrorText('')}}}]))}</View>}
         <ScrollView ref={scrollViewRef} style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:20,paddingVertical:20,gap:20}} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'} onContentSizeChange={scrollLatest} onLayout={scrollLatest} scrollEventThrottle={100} onScroll={e=>{const n=e.nativeEvent;nearBottom.current=n.contentSize.height-n.layoutMeasurement.height-n.contentOffset.y<130}}>
