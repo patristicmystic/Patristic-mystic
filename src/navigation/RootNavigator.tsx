@@ -69,7 +69,6 @@ const HomeStackNavigator = () => {
         headerBackTitle:'Home',
         gestureEnabled:true,
         fullScreenGestureEnabled:false,
-        animationMatchesGesture:true,
         headerBackTitleVisible:false,
         headerShadowVisible:false,
         headerTransparent:false,
