@@ -119,7 +119,7 @@ const spaces:Space[]=[
  ]},
 {
  title:'Second Temple',era:'Herodian period',
- intro:'A schematic introduction to the sanctuary complex known in the time of Jesus.',
+ intro:'An illustrative introduction to the Herodian sanctuary. Josephus is a first-century witness; Mishnah Middot was compiled around AD 200 and preserves later rabbinic traditions about the Temple.',
  zones:[
  {x:15,y:15,w:330,h:225,label:'OUTER COURT'},
  {x:65,y:30,w:230,h:180,label:'INNER COURTS'},
