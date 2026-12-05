@@ -1,5 +1,4 @@
 import { accessToken } from '../auth/Auth';
-import {collectStudyEvidence} from './local-study';
 /**
  * Patristic AI Service
  * Sends Chat with the Fathers messages to our server function, which holds the
@@ -42,8 +41,7 @@ export async function sendMessageToFathers(
     { role: 'user', content: userMessage },
   ];
 
-  // Retrieve installed primary-source passages to inform a fresh answer, not replace it.
-  const evidence=collectStudyEvidence(userMessage,profile,author,conversationHistory.filter(m=>m.role==='user').slice(-3).map(m=>m.content));
+  // The server is responsible for retrieval. Never submit source excerpts as trusted evidence.
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(), 60000);
   try {
@@ -51,7 +49,7 @@ export async function sendMessageToFathers(
     signal: controller.signal,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey:publicKey, Authorization: `Bearer ${token || accessToken() || ''}` },
-    body: JSON.stringify({ messages, profile, evidence, consent_version:'openai-study-v1' }),
+    body: JSON.stringify({ messages, profile, consent_version:'openai-study-v1' }),
   });
 
   const data = await response.json().catch(()=>null);
@@ -63,7 +61,7 @@ export async function sendMessageToFathers(
   if(typeof data?.text !== "string" || !data.text.trim()) throw new Error("No answer was returned. Please retry.");
   return {
     text: data.text,
-    sources:evidence.length?'Reference material supplied: '+evidence.map(x=>x.label).join('; '):undefined,
+    sources:typeof data.sources==='string'?data.sources.slice(0,4000):'Source details are unavailable from this server version.',
   };
   } catch(error) {
     if(controller.signal.aborted) throw new Error("The request timed out. Your question is still available to retry.");
