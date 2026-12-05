@@ -44,14 +44,15 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  const size=Math.max(1,Math.min(width*.72/.386,height*.78/.73,1300));
  const hinge=(420/1254-.5)*size;
  const value=useRef(new Animated.Value(0)).current;
+ const arrival=useRef(new Animated.Value(0)).current;
  const [motion,setMotion]=useState<boolean|null>(null);
  const completed=useRef(false);
  const done=useRef(onDone);
  done.current=onDone;
  const finish=React.useCallback(()=>{
   if(completed.current)return;
-  completed.current=true;value.stopAnimation();done.current();
- },[value]);
+  completed.current=true;arrival.stopAnimation();value.stopAnimation();done.current();
+ },[arrival,value]);
  useEffect(()=>{
   let active=true;
   const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',enabled=>{if(active)setMotion(enabled)});
@@ -62,12 +63,16 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  useEffect(()=>{
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
-  const animation=Animated.timing(value,{toValue:1,duration:1850,easing:Easing.inOut(Easing.cubic),useNativeDriver:true,isInteraction:false});
+  const animation=Animated.sequence([
+   Animated.timing(arrival,{toValue:1,duration:320,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false}),
+   Animated.delay(100),
+   Animated.timing(value,{toValue:1,duration:1900,easing:Easing.inOut(Easing.cubic),useNativeDriver:true,isInteraction:false})
+  ]);
   animation.start(({finished})=>{if(finished)finish()});
-  const deadline=setTimeout(finish,2400);
+  const deadline=setTimeout(finish,2900);
   const state=AppState.addEventListener('change',next=>{if(next==='background')finish()});
   return()=>{clearTimeout(deadline);state.remove();animation.stop()};
- },[ready,motion,value,finish]);
+ },[ready,motion,value,arrival,finish]);
 
  // One native-driven horizontal foreshortening of the original door leaf.
  // No extreme zoom, perspective rotation, second screen, or status-bar layout jump.
@@ -78,11 +83,12 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  const marginX=Math.max(0,(width-size)/2),marginY=Math.max(0,(height-size)/2);
  return <Animated.View accessibilityViewIsModal style={[styles.overlay,overlayStyle]}>
   <StatusBar barStyle="light-content"/>
+  <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{backgroundColor:background,opacity:value.interpolate({inputRange:[0,.04],outputRange:[1,0],extrapolate:'clamp'})}]}/>
   <View pointerEvents="none" style={{position:'absolute',left:0,top:0,bottom:0,width:marginX,backgroundColor:background}}/>
   <View pointerEvents="none" style={{position:'absolute',right:0,top:0,bottom:0,width:marginX,backgroundColor:background}}/>
   <View pointerEvents="none" style={{position:'absolute',left:0,right:0,top:0,height:marginY,backgroundColor:background}}/>
   <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:marginY,backgroundColor:background}}/>
-  <Animated.View pointerEvents="none" style={{position:'absolute',left:(width-size)/2,top:(height-size)/2,width:size,height:size}}>
+  <Animated.View pointerEvents="none" style={{position:'absolute',left:(width-size)/2,top:(height-size)/2,width:size,height:size,opacity:arrival.interpolate({inputRange:[0,1],outputRange:[.65,1]}),transform:[{scale:arrival.interpolate({inputRange:[0,1],outputRange:[.92,1]})}]}}>
    <Image source={logo} resizeMode="contain" onLoadEnd={onArtworkReady} style={{position:'absolute',width:size,height:size,opacity:0}} accessible={false}/>
    <Animated.View style={[StyleSheet.absoluteFill,lightStyle]}><PortalLight/></Animated.View>
    <Animated.View style={[StyleSheet.absoluteFill,leafStyle]}>
