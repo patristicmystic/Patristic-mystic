@@ -5,6 +5,7 @@ import {
  ScrollView,Modal,Platform
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
+import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {useAppearance} from '../theme/Appearance';
 
 type Entry={
@@ -142,6 +143,12 @@ export default function GreekStudyVerse({
 
  const {colors:c}=useAppearance();
  const navigation=useNavigation<any>();
+ function research(query:string){
+  setActive(null);
+  const params={wordStudyQuery:query};
+  if(navigation.getState()?.routeNames?.includes('ResearchLibrary'))navigation.navigate('ResearchLibrary',params);
+  else navigation.navigate('Home',{screen:'ResearchLibrary',params});
+ }
 
  const [active,setActive]=useState<{
   word:string;
@@ -213,6 +220,7 @@ export default function GreekStudyVerse({
    }
    onRequestClose={()=>setActive(null)}>
 
+   <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}><SafeAreaView style={{flex:1,backgroundColor:c.background}}>
    <ScrollView
     style={{
      flex:1,backgroundColor:c.background
@@ -286,11 +294,7 @@ export default function GreekStudyVerse({
       <Pressable
        accessibilityRole="button"
        onPress={()=>{
-        setActive(null);
-
-        navigation.navigate('ResearchLibrary',{
-         wordStudyQuery:id
-        });
+        research(id);
        }}
        style={{
         backgroundColor:c.background,
@@ -341,12 +345,7 @@ export default function GreekStudyVerse({
     <Pressable
      accessibilityRole="button"
      onPress={()=>{
-      const word=active.word;
-      setActive(null);
-
-      navigation.navigate('ResearchLibrary',{
-       wordStudyQuery:word
-      });
+      research(active.word);
      }}
      style={{
       backgroundColor:c.gold,
@@ -371,6 +370,7 @@ export default function GreekStudyVerse({
     </RNText>
 
    </ScrollView>
+   </SafeAreaView></SafeAreaProvider>
 
   </Modal>}
 
