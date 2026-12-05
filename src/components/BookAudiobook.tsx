@@ -13,9 +13,10 @@ import {claimSpeech,releaseSpeech} from './NarrationControl';
 import {parseAudiobook,splitNarration,type Audiobook} from '../data/audiobook';
 
 type Position={track:number;chunk:number};
+type BookRequest={id:number;mode:'Listen'|'Read'|'Study';play?:boolean};
 type Voice=Awaited<ReturnType<typeof Speech.getAvailableVoicesAsync>>[number];
-export default function BookAudiobook({preview,study}:{preview:Audiobook;study:React.ReactNode}){const {session}=useAuth();return <Player key={session?.user.id||'guest'} owner={session?.user.id||'guest'} preview={preview} study={study}/>;}
-function Player({owner,preview,study}:{owner:string;preview:Audiobook;study:React.ReactNode}){
+export default function BookAudiobook({preview,study,request}:{preview:Audiobook;study:React.ReactNode;request?:BookRequest}){const {session}=useAuth();return <Player key={session?.user.id||'guest'} owner={session?.user.id||'guest'} preview={preview} study={study} request={request}/>;}
+function Player({owner,preview,study,request}:{owner:string;preview:Audiobook;study:React.ReactNode;request?:BookRequest}){
  const {colors:c}=useAppearance();const focused=useIsFocused();
  const key='pm.audiobook.v1.'+owner,positionKey=key+'.position',coverKey=bookCoverKey(owner);
  const [imported,setImported]=useState<Audiobook|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
@@ -25,6 +26,8 @@ function Player({owner,preview,study}:{owner:string;preview:Audiobook;study:Reac
  const generation=useRef(0),alive=useRef(true),pos=useRef(position);pos.current=position;
  const autoRef=useRef(auto);autoRef.current=auto;
  const saveQueue=useRef<Promise<unknown>>(Promise.resolve());
+ const handledRequest=useRef<number|null>(null);const starting=useRef(false);
+ const [readerSize,setReaderSize]=useState(19);
  const stop=useCallback(()=>{generation.current++;if(releaseSpeech(stop))void Speech.stop().catch(()=>{});if(alive.current){setPlaying(false);setPaused(false);}},[]);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;stop();};},[stop]);
  useEffect(()=>{if(!focused)stop();},[focused,stop]);
@@ -32,9 +35,10 @@ function Player({owner,preview,study}:{owner:string;preview:Audiobook;study:Reac
  useEffect(()=>{let valid=true;Promise.all([AsyncStorage.getItem(key),AsyncStorage.getItem(positionKey)]).then(([raw,saved])=>{if(!valid)return;const loaded=raw?parseAudiobook(raw):null;setImported(loaded);const b=loaded||preview;if(saved){const p=JSON.parse(saved);if(p.edition===b.edition&&Number.isInteger(p.track)&&p.track>=0&&p.track<b.tracks.length&&Number.isInteger(p.chunk)&&p.chunk>=0)setPosition({track:p.track,chunk:p.chunk});}}).catch(()=>{if(valid)setNotice('Unable to restore saved audiobook. You can import it again.');}).finally(()=>{if(valid)setReady(true)});Speech.getAvailableVoicesAsync().then(v=>{if(valid){const en=v.filter(x=>x.language.toLowerCase().startsWith('en')).sort((a,b)=>Number(b.quality==='Enhanced')-Number(a.quality==='Enhanced'));setVoices(en);}}).catch(()=>{});return()=>{valid=false}},[]);
  function move(p:Position){const t=tracks[p.track];if(!t)return;const next={track:p.track,chunk:Math.max(0,Math.min(t.chunks.length-1,p.chunk))};pos.current=next;setPosition(next);saveQueue.current=saveQueue.current.catch(()=>{}).then(()=>AsyncStorage.setItem(positionKey,JSON.stringify({...next,edition:book.edition}))).catch(()=>{if(alive.current)setNotice('Unable to save listening position.');});}
  async function start(at=pos.current){
-  if(!ready||!focused||!tracks[at.track])return;
+  if(!ready||!focused||!tracks[at.track]||starting.current)return;
+  starting.current=true;
   stop();claimSpeech(stop);const id=++generation.current;setPlaying(true);setNotice('');
-  try{await Speech.stop();}catch{}
+  try{await Speech.stop();}catch{}finally{starting.current=false;}
   if(id!==generation.current||!alive.current)return;
   const selectedVoice=voices.find(v=>v.identifier===voice)||voices[0];
   // Keep the next utterance queued natively before the current one finishes.
@@ -58,6 +62,7 @@ function Player({owner,preview,study}:{owner:string;preview:Audiobook;study:Reac
   }
   fill();
  }
+ useEffect(()=>{if(!focused||!ready||!request||handledRequest.current===request.id)return;handledRequest.current=request.id;setMode(request.mode);setExpanded(false);setSettings(false);if(request.play&&imported&&!playing)void start();},[request,ready,focused]);
  async function togglePlayback(){
   if(Platform.OS==='ios'&&playing){
    try{if(paused){await Speech.resume();if(alive.current)setPaused(false);}else{await Speech.pause();if(alive.current)setPaused(true);}}catch{stop();}return;
@@ -74,6 +79,8 @@ function Player({owner,preview,study}:{owner:string;preview:Audiobook;study:Reac
  const track=tracks[position.track]||tracks[0],chunk=Math.min(position.chunk,Math.max(0,track.chunks.length-1));
  const button=(label:string,fn:()=>void,disabled=false)=><Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={fn} style={({pressed})=>({minHeight:44,paddingHorizontal:d.space.base,paddingVertical:d.space.md,borderRadius:d.radius.control,justifyContent:'center',alignItems:'center',opacity:disabled?.4:pressed?.65:1})}><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;
  const progress=(chunk+1)/Math.max(1,track.chunks.length);
+ const totalSegments=tracks.reduce((n,t)=>n+t.chunks.length,0);
+ const overall=Math.round((tracks.slice(0,position.track).reduce((n,t)=>n+t.chunks.length,0)+chunk)/Math.max(1,totalSegments)*100);
  const playingNow=playing&&!paused;
  const selectMode=(m:'Listen'|'Read'|'Study')=>{setMode(m);setExpanded(false);setSettings(false);};
  return <View style={{gap:d.space.base}}>
@@ -96,9 +103,9 @@ function Player({owner,preview,study}:{owner:string;preview:Audiobook;study:Reac
      <Text style={[d.type.eyebrow,{color:c.gold}]}>SECTION {position.track+1} OF {tracks.length}</Text>
      <Text style={[d.type.section,{color:c.text,textAlign:'center'}]}>{track.title}</Text>
      <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(progress*100)}} style={{width:'100%',height:4,backgroundColor:c.border,borderRadius:2,overflow:'hidden'}}><View style={{width:(progress*100)+'%',height:4,backgroundColor:c.gold}}/></View>
-     <Text style={[d.type.supporting,{color:c.muted}]}>{Math.round(progress*100)}% of this section</Text>
+     <Text style={[d.type.supporting,{color:c.muted}]}>{Math.round(progress*100)}% of this section · {overall}% of book</Text>
      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:d.space.lg,width:'100%'}}>
-      {button('‹ Previous',()=>{stop();move({track:position.track-1,chunk:0});},position.track===0||busy)}
+      {button('‹ Prev',()=>{stop();move({track:position.track-1,chunk:0});},position.track===0||busy)}
       <Pressable accessibilityRole="button" accessibilityLabel={playingNow?'Pause book':paused?'Resume book':'Play book'} disabled={busy} onPress={()=>void togglePlayback()} style={({pressed})=>({width:76,height:76,borderRadius:38,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:pressed?.78:1})}>
        <Svg width={34} height={34} viewBox="0 0 24 24" accessible={false}><Path d={playingNow?'M8 4H11V20H8Z M14 4H17V20H14Z':'M8 4L20 12L8 20Z'} fill={c.inverse}/></Svg>
       </Pressable>
@@ -122,7 +129,8 @@ function Player({owner,preview,study}:{owner:string;preview:Audiobook;study:Reac
      <Text style={[d.type.supporting,{color:c.muted}]}>Uses your installed device voice. Playback stops when you leave this screen or lock your device. On iPhone, turn off silent mode if needed.</Text>
     </View>}
     {mode==='Read'&&<View style={{gap:d.space.md,paddingVertical:d.space.md}}>
-     {track.text.split(/\n\s*\n/).filter(Boolean).map((paragraph,i)=><Text key={i} selectable style={{fontFamily:Platform.OS==='ios'?'Georgia':undefined,color:c.text,fontSize:19,lineHeight:32}}>{paragraph}</Text>)}
+     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',borderBottomWidth:1,borderColor:c.border}}>{button('A−',()=>setReaderSize(v=>Math.max(15,v-2)))}<Text style={[d.type.supporting,{color:c.muted}]}>Text size</Text>{button('A+',()=>setReaderSize(v=>Math.min(31,v+2)))}</View>
+     {track.text.split(/\n\s*\n/).filter(Boolean).map((paragraph,i)=><Text key={i} selectable style={{fontFamily:Platform.OS==='ios'?'Georgia':undefined,color:c.text,fontSize:readerSize,lineHeight:Math.round(readerSize*1.65)}}>{paragraph}</Text>)}
      {button('Next section ›',()=>{stop();move({track:position.track+1,chunk:0});},position.track>=tracks.length-1)}
     </View>}
    </>}

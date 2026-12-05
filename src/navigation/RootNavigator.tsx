@@ -99,7 +99,7 @@ const HomeStackNavigator = () => {
       <Stack.Screen name="Psalter" component={PsalterScreen} options={{headerShown:true}} />
       <Stack.Screen name="SaintDetail" component={SaintDetailScreen} />
       <Stack.Screen name="ScriptureDetail" component={ScriptureDetailScreen} />
-      <Stack.Screen name="Settings" component={SettingsScreen} />
+      <Stack.Screen name="Settings" component={SettingsScreen} options={{headerShown:true,title:'Settings'}} />
     </Stack.Navigator>
   );
 };
@@ -143,6 +143,8 @@ export const RootNavigator = () => {
   const insets=useSafeAreaInsets();
   return (
     <Tab.Navigator
+      safeAreaInsets={{bottom:0}}
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.gold,
@@ -167,10 +169,10 @@ export const RootNavigator = () => {
           paddingBottom: 6,
           height: 62,
         },
-        tabBarItemStyle:{minWidth:0,borderRadius:20},
+        tabBarItemStyle:{minWidth:0,borderRadius:20,marginHorizontal:2,marginVertical:1},
         tabBarActiveBackgroundColor:palette.raised,
         tabBarLabelStyle: {
-          fontSize: width>=760?11:10,
+          fontSize: width>=760?12:10,
           fontWeight:'600',
           marginBottom: 4,
         },

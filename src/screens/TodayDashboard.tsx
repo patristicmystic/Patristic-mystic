@@ -86,6 +86,7 @@ function Dashboard({navigation}:any){
  const [audio,setAudio]=useState<EarlyTeaching|null>(null);
  const [completed,setCompleted]=useState<string[]>([]);
  const [practiceReady,setPracticeReady]=useState(false);
+ const [moreToday,setMoreToday]=useState(false);
  const practiceLock=React.useRef(false);
 
  useFocusEffect(useCallback(()=>{
@@ -179,7 +180,8 @@ function Dashboard({navigation}:any){
   {title:'The Fathers',detail:'Ancient Christian wisdom',icon:'fathers',route:'ChatWithFathers',tab:true},
   {title:'My Journal',detail:'Reflect and remember',icon:'journal',route:'PersonalSanctuary'}
  ];
- const readingParams=last?{edition:last.edition,book:last.book.toUpperCase(),chapter:last.chapter}:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse};
+ function openBook(mode:'Read'|'Listen'|'Study',play=false){navigation.getParent()?.navigate('BookTab',{bookRequest:{mode,play,id:Date.now()}});}
+ const readingParams=last?{edition:last.edition,book:last.book.toUpperCase(),chapter:last.chapter,verse:last.verse}:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse};
 
  return <ScrollView style={{flex:1,backgroundColor:c.background}}
   contentContainerStyle={{width:'100%',maxWidth:1100,alignSelf:'center',paddingHorizontal:tablet?d.space.xl:d.space.edge,
@@ -219,10 +221,20 @@ function Dashboard({navigation}:any){
      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text style={{color:'#E5C78C',fontWeight:'600',flex:1}}>{verseRef}</Text><Text style={{color:'#E5C78C',fontSize:14}}>Read ›</Text></View>
     </View>
    </Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel="Open the book and audiobook" onPress={()=>navigation.getParent()?.navigate('BookTab')} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:d.space.base,padding:d.space.base,borderRadius:d.radius.hero,borderWidth:1,borderColor:c.border,overflow:'hidden',opacity:pressed?.76:1})}>
-    <GlassBackdrop/>{bookCover?<ActualBookCover cover={bookCover} width={76}/>:<View style={{width:76,height:100,borderRadius:12,backgroundColor:c.raised,alignItems:'center',justifyContent:'center'}}>{icon('book',32)}</View>}
-    <View style={{flex:1,gap:6}}>{label('READ & LISTEN')}<Text style={[d.type.section,{color:c.text}]}>A House Not Made With Hands</Text><Text style={[d.type.supporting,{color:c.muted}]}>From Adam to Christ</Text><Text style={[d.type.headline,{color:c.gold}]}>Open book ›</Text></View>
-   </Pressable>
+   <View style={{gap:d.space.md}}>
+    {heading('Read & listen')}
+    <View style={{gap:d.space.md,borderRadius:d.radius.hero,borderWidth:1,borderColor:c.border,overflow:'hidden',padding:d.space.base}}>
+     <GlassBackdrop radius={d.radius.hero}/>
+     <View style={{flexDirection:'row',alignItems:'center',gap:d.space.base}}>
+      {bookCover?<ActualBookCover cover={bookCover} width={82}/>:<View style={{width:82,height:112,borderRadius:8,backgroundColor:c.raised,alignItems:'center',justifyContent:'center'}}>{icon('book',32)}</View>}
+      <View style={{flex:1,gap:6}}>{label('ALBERTO CARLESIMO')}<Text style={[d.type.section,{color:c.text}]}>A House Not Made With Hands</Text><Text style={[d.type.supporting,{color:c.muted}]}>From Adam to Christ</Text></View>
+     </View>
+     <View style={{flexDirection:'row',gap:d.space.sm}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Read A House Not Made With Hands" onPress={()=>openBook('Read')} style={({pressed})=>({flex:1,minHeight:48,flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center',borderRadius:24,borderWidth:1,borderColor:c.border,opacity:pressed?.7:1})}>{icon('book',19)}<Text style={[d.type.headline,{color:c.text}]}>Read</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Listen to A House Not Made With Hands" onPress={()=>openBook('Listen',true)} style={({pressed})=>({flex:1,minHeight:48,flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center',backgroundColor:c.gold,borderRadius:24,opacity:pressed?.7:1})}>{icon('play',18,c.inverse)}<Text style={[d.type.headline,{color:c.inverse}]}>Listen</Text></Pressable>
+     </View>
+    </View>
+   </View>
    <Pressable accessibilityRole="button" accessibilityLabel="Converse with the Fathers" onPress={()=>navigation.getParent()?.navigate('ChatWithFathers')} style={({pressed})=>({backgroundColor:c.panel,borderColor:c.border,borderWidth:1,borderRadius:d.radius.hero,padding:18,gap:14,opacity:pressed?.76:1})}>
     <View style={{flexDirection:'row',alignItems:'center',gap:15}}>
      <View style={{width:82,height:100,borderRadius:12,borderWidth:1.5,borderColor:c.gold,backgroundColor:c.quiet,overflow:'hidden'}}><Image source={require('../../assets/images/fathers/paul.jpg')} resizeMode="contain" style={{width:'100%',height:'100%'}}/></View>
@@ -233,6 +245,11 @@ function Dashboard({navigation}:any){
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
     {([{title:'Prayer',icon:'prayer',route:'Liturgy',tab:true},{title:'Bible',icon:'book',route:'BibleLibrary'},{title:'Temple',icon:'temple',route:'SacredSpaces'},{title:'Journal',icon:'journal',route:'PersonalSanctuary'}] as Item[]).map(item=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={({pressed})=>({flexBasis:'21%',flexGrow:1,minHeight:76,borderRadius:14,backgroundColor:c.panel,borderWidth:1,borderColor:c.border,alignItems:'center',justifyContent:'center',gap:6,opacity:pressed?.7:1})}>{icon(item.icon,23)}<Text style={{color:c.text,fontSize:13,fontWeight:'600'}}>{item.title}</Text></Pressable>)}
    </View>
+   <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:readingParams})} style={{flexDirection:'row',alignItems:'center',gap:12,minHeight:60,paddingVertical:8,borderBottomWidth:1,borderColor:c.border}}>
+    {icon('bookmark',22)}<View style={{flex:1,gap:2}}><Text style={[d.type.headline,{color:c.text}]}>Continue Scripture reading</Text><Text style={[d.type.supporting,{color:c.muted}]}>{last?.label||reading[0]}</Text></View><Text style={{color:c.gold,fontSize:22}}>›</Text>
+   </Pressable>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:moreToday}} onPress={()=>setMoreToday(v=>!v)} style={{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>{heading('More for today')}<Text style={{color:c.gold,fontSize:24}}>{moreToday?'−':'+'}</Text></Pressable>
+   {moreToday&&<>
    <Pressable accessibilityRole="button" accessibilityLabel="Explore the Path of Sonship" onPress={()=>navigation.navigate('Journey')} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,padding:16,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,opacity:pressed?.75:1})}><View style={{width:46,height:46,borderRadius:14,backgroundColor:c.raised,alignItems:'center',justifyContent:'center'}}>{icon('compass',26)}</View><View style={{flex:1,gap:4}}>{label('GUIDED FORMATION')}<Text style={{...d.type.section,color:c.text}}>Path of Sonship</Text><Text style={{...d.type.supporting,color:c.muted}}>Eight stages · From Adam to Christ</Text></View><Text style={{color:c.gold,fontSize:22}}>›</Text></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel={'Listen to '+episode.title} onPress={()=>setAudio(episode)} style={({pressed})=>({backgroundColor:c.hero,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.heroLine,padding:16,gap:12,opacity:pressed?.75:1})}>
     <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>TODAY'S AUDIO · TORN VEIL MINISTRIES</Text>
@@ -253,21 +270,10 @@ function Dashboard({navigation}:any){
     </View>
     <Text style={{...d.type.supporting,color:c.muted}}>A personal rhythm, not a spiritual score. Progress is saved on this device.</Text>
    </View>
-   <Pressable accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BookTab')} style={{gap:8,padding:18,borderLeftWidth:2,borderColor:c.gold,backgroundColor:c.panel}}>
+   <Pressable accessibilityRole="button" onPress={()=>openBook('Study')} style={{gap:8,padding:18,borderLeftWidth:2,borderColor:c.gold,backgroundColor:c.panel}}>
     {label('DAILY WISDOM · A HOUSE NOT MADE WITH HANDS')}
     <Text style={[d.type.section,{color:c.text}]}>“{daily.quote}”</Text>
-    <Text style={[d.type.supporting,{color:c.muted}]}>{daily.chapter}, p. {daily.page} · Read reflection ›</Text>
-   </Pressable>
-
-   <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:readingParams})}
-    style={({pressed})=>({backgroundColor:c.panel,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,
-     padding:d.space.edge,flexDirection:'row',alignItems:'center',gap:d.space.base,opacity:pressed?.75:1})}>
-    <View style={{width:52,height:52,borderRadius:16,backgroundColor:c.quiet,alignItems:'center',justifyContent:'center'}}>{icon('bookmark',28)}</View>
-    <View style={{flex:1,gap:4}}>{label('CONTINUE READING')}
-     <Text style={[d.type.section,{color:c.text}]}>{last?.label||reading[0]}</Text>
-     <Text style={[d.type.supporting,{color:c.muted}]}>{last?'Resume your Scripture study':'Begin your Scripture study'}</Text>
-    </View>
-    <Text style={{color:c.gold,fontSize:24}}>›</Text>
+    <Text style={[d.type.supporting,{color:c.muted}]}>{daily.chapter}, p. {daily.page} · Study the book ›</Text>
    </Pressable>
 
    <View style={{gap:d.space.md}}>
@@ -286,6 +292,7 @@ function Dashboard({navigation}:any){
     </Pressable>
    </View>
 
+   </>}
    <View style={{gap:d.space.md}}>
     {heading('Explore the ancient faith')}
     {collectionRows([collections.Formation[0],collections.Formation[1],collections.Formation[2],collections.Ministry[0]])}

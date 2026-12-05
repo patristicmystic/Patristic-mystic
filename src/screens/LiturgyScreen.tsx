@@ -4,7 +4,7 @@ import Svg,{Path} from 'react-native-svg';
 import Header from '@components/Shared/Header';
 import NarrationControl from '../components/NarrationControl';
 import {useIsFocused} from '@react-navigation/native';
-import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
+import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import corpus from '../data/scriptureLibrary.json';
 
 // Traditional prayers: Isabel F. Hapgood, Service Book (1906), public-domain English translation.
@@ -28,16 +28,17 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
  const [quiet,setQuiet]=useState(false);
  const [seconds,setSeconds]=useState(60);
  const [size,setSize]=useState(22);
+ const [sourcesOpen,setSourcesOpen]=useState(false);
  const current=hours[selected];
  const focused=useIsFocused();
  const psalms=current.psalms.map(psalm=>({psalm,verses:psalmBook?brenton[psalmBook]?.[psalm]||[]:[]}));
  useEffect(()=>{
-  if(!quiet||seconds===0)return;
+  if(!focused||!quiet||seconds===0)return;
   const timer=setTimeout(()=>setSeconds(v=>Math.max(0,v-1)),1000);
   return ()=>clearTimeout(timer);
- },[quiet,seconds]);
+ },[quiet,seconds,focused]);
  const choose=(i:number)=>{setSelected(i);setQuiet(false);setSeconds(60);};
- const button=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,borderRadius:d.radius.control,padding:12,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,alignItems:'center',justifyContent:'center',opacity:pressed?.7:1})}><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;
+ const button=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,borderRadius:d.radius.pill,padding:12,borderWidth:1,borderColor:c.border,overflow:'hidden',alignItems:'center',justifyContent:'center',opacity:pressed?.7:1})}><GlassBackdrop/><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;
  return <View style={{flex:1,backgroundColor:c.background}}>
   <Header title="The Hours" subtitle="A rhythm of prayer" showBack={false}/>
   <ScrollView contentContainerStyle={{width:'100%',maxWidth:width>=760?760:1100,alignSelf:'center',padding:d.space.edge,paddingBottom:d.space.xxl,gap:d.space.lg}}>
@@ -58,7 +59,8 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
     <Text selectable style={[d.type.section,{color:c.text,lineHeight:36,fontStyle:'italic'}]}>{current.prayer}</Text>
     <Text style={[d.type.supporting,{color:c.muted}]}>Hapgood Service Book (1906) · traditional text</Text>
    </View>
-   <Pressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://archive.org/details/cu31924029363128').catch(()=>Alert.alert('Unable to open service book'))} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold}}>Read the historical service book ↗</Text></Pressable>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:sourcesOpen}} onPress={()=>setSourcesOpen(v=>!v)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold}}>{sourcesOpen?'Hide prayer sources':'Prayer sources and complete office'} {sourcesOpen?'−':'+'}</Text></Pressable>
+   {sourcesOpen&&<Pressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://archive.org/details/cu31924029363128').catch(()=>Alert.alert('Unable to open service book'))} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold}}>Read the historical service book ↗</Text></Pressable>}
    <View style={{height:1,backgroundColor:c.border}}/>
    <View style={{gap:d.space.md}}>
     <Text style={[d.type.eyebrow,{color:c.gold}]}>02 · SCRIPTURE</Text>
@@ -72,7 +74,7 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
    <View style={{gap:8}}><Text style={[d.type.eyebrow,{color:c.gold}]}>TRADITIONAL PRAYER RULE</Text>
     <Text selectable style={[d.type.body,{color:c.text}]}>Lord Jesus Christ, Son of God, have mercy on me, a sinner.</Text>
     <Text selectable style={[d.type.body,{color:c.text}]}>Holy God, Holy Mighty, Holy Immortal, have mercy on us.</Text>
-    {[['Morning prayers','morning-prayers'],['O Heavenly King and Trisagion prayers','trisagion'],['Prayer of the Hours','prayer-of-the-hours'],['Evening prayers','evening-prayers']].map(([label,slug])=><Pressable key={slug} accessibilityRole="link" onPress={()=>void Linking.openURL('https://www.oca.org/orthodoxy/prayers/'+slug).catch(()=>Alert.alert('Unable to open prayer source'))} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold}}>{label} · Orthodox Church in America ↗</Text></Pressable>)}
+    {sourcesOpen&&[['Morning prayers','morning-prayers'],['O Heavenly King and Trisagion prayers','trisagion'],['Prayer of the Hours','prayer-of-the-hours'],['Evening prayers','evening-prayers']].map(([label,slug])=><Pressable key={slug} accessibilityRole="link" onPress={()=>void Linking.openURL('https://www.oca.org/orthodoxy/prayers/'+slug).catch(()=>Alert.alert('Unable to open prayer source'))} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold}}>{label} · Orthodox Church in America ↗</Text></Pressable>)}
     <Text style={[d.type.supporting,{color:c.muted}]}>The complete office includes additional prescribed prayers, hymns and seasonal variations. Follow the published rule rather than treating these selected texts as the full service.</Text>
    </View>
    <View style={{height:1,backgroundColor:c.border}}/>

@@ -22,7 +22,7 @@ const library = corpus as unknown as Record<string,Books>;
 const NASB='NASB 2020 (online)';
 const nasbBooks:Books=Object.fromEntries(Object.entries(library['KJV Reference']).filter(([id])=>isNewTestament(id)));
 const metadata=(ed:string):Books=>ed===NASB?nasbBooks:library[ed]||{};
-const publicEditions=[NASB,...Object.keys(library)];
+const publicEditions=[...Object.keys(library),NASB];
 function readNasb(book:string,chapter:string,verse?:string){return Linking.openURL('https://www.biblegateway.com/passage/?search='+encodeURIComponent(title(book)+' '+chapter+(verse?':'+verse:''))+'&version=NASB').catch(()=>Alert.alert('Unable to open NASB','Check your internet connection and try again.'));}
 
 
@@ -98,7 +98,7 @@ function BibleReader({route}:any){
 
  function openVerse(r:VerseRef){
   setEdition(r.edition);setBook(r.book);setParallel(false);
-  setChapter(r.chapter);setFocusVerse(r.number);setSelecting(false);
+  setChapter(r.chapter);setFocusVerse(r.number);setFocusReading(true);setSelecting(false);
   setResults([]);setSearched(false);setShowSaved(false);
  }
 
@@ -136,7 +136,7 @@ function BibleReader({route}:any){
   if(!requested)return;
 
   
-const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition===NASB)?NASB:typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.call(library,requested.edition)?requested.edition:isNewTestament(requested.book)?NASB:'Brenton';
+const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.call(library,requested.edition)?requested.edition:isNewTestament(requested.book)?'KJV Reference':'Brenton';
 
   const match=resolveBook(metadata(ed),requested.book);
 

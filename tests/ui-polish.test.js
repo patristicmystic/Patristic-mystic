@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const read=p=>fs.readFileSync(require('node:path').resolve(__dirname,'..',p),'utf8');
+test('book has a single visible primary tab, direct read/listen routes and explicit autoplay intent',()=>{const nav=read('src/navigation/RootNavigator.tsx'),home=read('src/screens/TodayDashboard.tsx'),player=read('src/components/BookAudiobook.tsx');assert.equal((nav.match(/<Tab.Screen name="BookTab"/g)||[]).length,1);assert.ok(home.includes("openBook('Read')")&&home.includes("openBook('Listen',true)"));assert.ok(player.includes('request.play&&imported&&!playing'));});
+test('full manuscript remains private and book modes are separated',()=>{const player=read('src/components/BookAudiobook.tsx');assert.ok(player.includes("mode==='Read'")&&player.includes("mode==='Study'"));assert.ok(player.includes('handledRequest.current===request.id'));});

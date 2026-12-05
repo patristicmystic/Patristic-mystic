@@ -5,7 +5,7 @@ import * as Speech from 'expo-speech';
 import {useAppearance} from '../theme/Appearance';
 
 let currentStop:(()=>void)|undefined;
-export function claimSpeech(stop:()=>void){if(currentStop!==stop)currentStop?.();currentStop=stop;}
+export function claimSpeech(stop:()=>void){if(currentStop!==stop)claimSpeech(stop);}
 export function releaseSpeech(stop:()=>void){if(currentStop!==stop)return false;currentStop=undefined;return true;}
 export default function NarrationControl({text,language='en-US',active=true,label='Listen'}:{text:string;language?:string;active?:boolean;label?:string}){
  const {colors:c}=useAppearance();const focused=useIsFocused();
