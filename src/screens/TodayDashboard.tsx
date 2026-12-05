@@ -198,7 +198,7 @@ function Dashboard({navigation}:any){
    paddingTop:12,paddingBottom:32,gap:tablet?26:20}} keyboardShouldPersistTaps="handled">
 
   <View style={{flexDirection:'row',alignItems:'center',gap:d.space.md}}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Open my account" onPress={()=>navigation.getParent()?.navigate('AccountTab')} style={{minWidth:44,minHeight:44,justifyContent:'center'}}><BrandMark size={44}/></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Open my account and app preferences" onPress={()=>navigation.getParent()?.navigate('AccountTab')} style={{minWidth:44,minHeight:44,justifyContent:'center'}}><BrandMark size={44}/></Pressable>
    <View style={{flex:1,gap:2}}>
     <Text style={[d.type.eyebrow,{color:c.gold}]}>TORN VEIL MINISTRIES</Text>
     <Text style={[d.type.section,{color:c.text,fontSize:22,lineHeight:27}]}>Patristic Mystic</Text>
@@ -210,11 +210,11 @@ function Dashboard({navigation}:any){
   </View>
 
 
-  <View style={{flexDirection:'row',gap:4,padding:4,borderRadius:d.radius.pill,overflow:'hidden',borderWidth:1,borderColor:c.border}}>
-   <GlassBackdrop/>{['Today','Explore'].map(name=><Pressable key={name} accessibilityRole="button" accessibilityState={{selected:page===name}}
-    onPress={()=>switchPage(name)} style={({pressed})=>({flex:1,minHeight:44,padding:10,borderRadius:d.radius.pill,alignItems:'center',
+  <View style={{flexDirection:'row',gap:5,padding:4,borderRadius:d.radius.pill,overflow:'hidden',borderWidth:1,borderColor:c.border}}>
+   <GlassBackdrop/>{['Today','Explore','Shop'].map(name=><Pressable key={name} accessibilityRole="button" accessibilityState={{selected:page===name}}
+    onPress={()=>name==='Shop'?navigation.navigate('Shop'):switchPage(name)} style={({pressed})=>({flex:1,minHeight:44,padding:10,borderRadius:d.radius.pill,alignItems:'center',
     justifyContent:'center',backgroundColor:page===name?c.gold:'transparent',opacity:pressed?.75:1})}>
-    <Text style={{color:page===name?c.inverse:c.text,fontWeight:'600',fontSize:15}}>{name}</Text>
+    <Text style={{color:page===name?c.inverse:c.text,fontWeight:'600',fontSize:15}}>{name==='Shop'?'Shop ↗':name}</Text>
    </Pressable>)}
   </View>
 
