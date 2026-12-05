@@ -1,3 +1,4 @@
+import {useAuth} from '../auth/Auth';
 import {BrandMark} from './BrandIdentity';
 import {resolveFatherPortrait} from './FatherPortraits';
 
@@ -62,9 +63,11 @@ export function findAuthor(name:string){
  });
 }
 
-export default function FathersGallery({
- profiles,portraits,onSelect
-}:any){
+export default function FathersGallery(props:any){
+ const {session}=useAuth();const owner=session?.user.id||'guest';
+ return <ScopedGallery key={owner} {...props} owner={owner}/>;
+}
+function ScopedGallery({profiles,portraits,onSelect,owner}:any){
 
  const {colors:c,dark}=useAppearance();
  const {width,fontScale}=useWindowDimensions();
@@ -76,7 +79,7 @@ export default function FathersGallery({
  const [saving,setSaving]=useState(false);
  const [notice,setNotice]=useState('');
  const lock=useRef(false);
- const favoriteKey='pm.fathers.favorites.v1';
+ const favoriteKey='pm.fathers.favorites.v2.'+owner;
  useEffect(()=>{let active=true;AsyncStorage.getItem(favoriteKey).then(raw=>{if(!active)return;const data=raw?JSON.parse(raw):[];setFavorites(Array.isArray(data)?Array.from(new Set<string>(data.filter((id:unknown)=>typeof id==='string'))):[]);setLoaded(true)}).catch(()=>{if(active)setNotice('Unable to load saved favorites.');});return()=>{active=false}},[]);
  async function toggleFavorite(id:string){
   if(!loaded||lock.current)return;
