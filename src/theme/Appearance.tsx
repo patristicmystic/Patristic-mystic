@@ -12,16 +12,16 @@ type Mode='light'|'dark'|'system';
 
 const palettes={
  dark:{
-  background:'#14120F',panel:'#201C17',
-  gold:'#E2C487',text:'#F4F0E8',
-  muted:'#B5ADA1',border:'#403B34',
-  inverse:'#111113',raised:'#28251F',quiet:'#131416',onHero:'#F4E9D5',hero:'#211913',heroLine:'#826944'
+  background:'#1B1612',panel:'#282119',
+  gold:'#F0CD8B',text:'#FFF5E5',
+  muted:'#CEBEA8',border:'#51412E',
+  inverse:'#241A10',raised:'#3C3022',quiet:'#201A15',onHero:'#FFF0D7',hero:'#211913',heroLine:'#9D7945'
  },
  light:{
-  background:'#F4F1EB',panel:'#FFFDF8',
-  gold:'#795624',text:'#292722',
-  muted:'#6D6457',border:'#D8CEBE',
-  inverse:'#FFFFFF',raised:'#ECE4D6',quiet:'#EEEAE2',onHero:'#F4E9D5',hero:'#211913',heroLine:'#826944'
+  background:'#FAF5EB',panel:'#FFFCF5',
+  gold:'#79521C',text:'#30251B',
+  muted:'#6D5944',border:'#DED0B8',
+  inverse:'#FFFFFF',raised:'#F0E3CB',quiet:'#F5EBD9',onHero:'#FFF0D7',hero:'#211913',heroLine:'#9D7945'
  }
 };
 
@@ -45,7 +45,8 @@ const Context=createContext({
  dark:true,
  colors:palettes.dark,
  change:(_:Mode)=>{},
- ready:false
+ ready:false,
+ reduceTransparency:true
 });
 
 export const useAppearance=()=>useContext(Context);
@@ -56,6 +57,8 @@ export function AppearanceProvider({children}:{
  const system=RN.useColorScheme();
  const [mode,setMode]=useState<Mode>('dark');
  const [ready,setReady]=useState(false);
+ const [reduceTransparency,setReduceTransparency]=useState(true);
+ useEffect(()=>{if(RN.Platform.OS!=='ios')return;let alive=true;RN.AccessibilityInfo.isReduceTransparencyEnabled().then(v=>{if(alive)setReduceTransparency(v)}).catch(()=>{});const sub=RN.AccessibilityInfo.addEventListener('reduceTransparencyChanged',setReduceTransparency);return()=>{alive=false;sub.remove()};},[]);
 
  useEffect(()=>{
   AsyncStorage.getItem('pm.appearance.v1')
@@ -78,7 +81,7 @@ export function AppearanceProvider({children}:{
 
  return <Context.Provider value={{
   mode,dark,colors:palettes[dark?'dark':'light'],
-  change,ready
+  change,ready,reduceTransparency
  }}>{children}</Context.Provider>;
 }
 
@@ -197,14 +200,8 @@ export const ScrollView=themed(RN.ScrollView) as unknown as typeof RN.ScrollView
 export type ScrollView=React.ComponentRef<typeof RN.ScrollView>;
 export const KeyboardAvoidingView=themed(RN.KeyboardAvoidingView) as unknown as typeof RN.KeyboardAvoidingView;
 
-function useReduceTransparency(){
- const [reduce,setReduce]=useState(true);
- useEffect(()=>{if(RN.Platform.OS!=='ios')return;let alive=true;RN.AccessibilityInfo.isReduceTransparencyEnabled().then(v=>{if(alive)setReduce(v)}).catch(()=>{});const sub=RN.AccessibilityInfo.addEventListener('reduceTransparencyChanged',setReduce);return()=>{alive=false;sub.remove()};},[]);
- return reduce;
-}
-
 export function GlassBackdrop({radius=26}:{radius?:number}={}){
- const {dark,colors:c}=useAppearance();const reduceTransparency=useReduceTransparency();
+ const {dark,colors:c,reduceTransparency}=useAppearance();
 
  const style={
   position:'absolute' as const,top:0,right:0,bottom:0,left:0,
@@ -404,7 +401,7 @@ function ScopedDashboardWidgets({navigation}:any){
 
 
 export function NavigationGlassBackdrop(){
- const {dark,colors:c}=useAppearance();const reduceTransparency=useReduceTransparency();
+ const {dark,colors:c,reduceTransparency}=useAppearance();
 
  const style={
   position:'absolute' as const,
