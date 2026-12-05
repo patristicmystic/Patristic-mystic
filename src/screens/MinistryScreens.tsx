@@ -150,8 +150,15 @@ function TeachingVideo({item,onPlay,featured=false}:{item:Teaching;onPlay:()=>vo
   </NativeView>
  </NativePressable>;
 }
-export function Teachings({navigation}:any){
+export function Teachings({navigation}:any){const {session}=useAuth();const owner=session?.user.id||'guest';return <TeachingVault key={owner} owner={owner} navigation={navigation}/>;}
+function TeachingVault({navigation,owner}:{navigation:any;owner:string}){
  const {colors:c}=useAppearance();
+ const key='pm.teachings.saved.v1.'+owner;
+ const [saved,setSaved]=useState<string[]>([]),[savedReady,setSavedReady]=useState(false),[savedOnly,setSavedOnly]=useState(false),[savedNotice,setSavedNotice]=useState('');
+ const savedLock=useRef(false);
+ useEffect(()=>{let active=true;AsyncStorage.getItem(key).then(raw=>{if(!active)return;const parsed=raw?JSON.parse(raw):[];if(!Array.isArray(parsed))throw Error('Invalid watchlist');setSaved(parsed.filter(id=>typeof id==='string'&&/^[\\w-]{11}$/.test(id)));setSavedReady(true)}).catch(()=>{if(active)setSavedNotice('Unable to restore saved teachings. Your existing list is protected.');});return()=>{active=false}},[key]);
+ async function toggleSaved(item:Teaching){const id=teachingVideoId(item.youtube_url);if(!id||!savedReady||savedLock.current)return;savedLock.current=true;const next=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];try{await AsyncStorage.setItem(key,JSON.stringify(next));setSaved(next);setSavedNotice('')}catch{setSavedNotice('Unable to update saved teachings.')}finally{savedLock.current=false}}
+ const saveButton=(item:Teaching)=>{const id=teachingVideoId(item.youtube_url);const marked=!!id&&saved.includes(id);return <NativePressable accessibilityRole="button" accessibilityState={{selected:marked,disabled:!savedReady}} disabled={!savedReady} onPress={()=>void toggleSaved(item)} style={{minHeight:44,paddingHorizontal:4,justifyContent:'center'}}><NativeText style={{color:marked?c.gold:c.muted,fontWeight:'600'}}>{marked?'✓ Saved · Remove':'Save for later'}</NativeText></NativePressable>};
  const {width}=useWindowDimensions();
  const [items,setItems]=useState<Teaching[]>(featuredTeachings);
  const [catalogNotice,setCatalogNotice]=useState('');
@@ -164,8 +171,8 @@ export function Teachings({navigation}:any){
  const [search,setSearch]=useState('');
  const [playing,setPlaying]=useState<Teaching|null>(null);
  // Only the explicitly reviewed owner-focused catalog is shown. No automatic imports.
- const videos=items.filter(x=>(filter==='All'||x.pillar===filter)&&(!search.trim()||(x.title+' '+x.pillar+' '+x.description).toLowerCase().includes(search.trim().toLowerCase())));
- const hero=filter==='All'&&!search.trim()?videos.find(x=>x.featured):undefined;
+ const videos=items.filter(x=>(!savedOnly||saved.includes(teachingVideoId(x.youtube_url)||''))&&(filter==='All'||x.pillar===filter)&&(!search.trim()||(x.title+' '+x.pillar+' '+x.description).toLowerCase().includes(search.trim().toLowerCase())));
+ const hero=!savedOnly&&filter==='All'&&!search.trim()?videos.find(x=>x.featured):undefined;
  const playerId=playing?teachingVideoId(playing.youtube_url):null;
  return <Page>
   <View style={{gap:6}}>
@@ -176,17 +183,19 @@ export function Teachings({navigation}:any){
    <Text style={{...d.type.display,color:c.text}}>Teaching Vault</Text>
    <Text style={S.muted}>Discover, watch and study the ancient faith.</Text>{!!catalogNotice&&<Text style={S.muted}>{catalogNotice}</Text>}
   </View>
-  {hero&&<TeachingVideo item={hero} featured onPlay={()=>setPlaying(hero)}/>}
+  {hero&&<NativeView><TeachingVideo item={hero} featured onPlay={()=>setPlaying(hero)}/>{saveButton(hero)}</NativeView>}
+  <NativeView style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{[false,true].map(v=><Pressable key={String(v)} accessibilityRole="button" accessibilityState={{selected:savedOnly===v}} onPress={()=>{setSavedOnly(v);setFilter('All');setSearch('')}} style={[S.chip,savedOnly===v&&{borderColor:c.gold,backgroundColor:c.raised}]}><Text style={[S.body,{color:savedOnly===v?c.gold:c.text}]}>{v?'Saved teachings · '+saved.length:'Explore teachings'}</Text></Pressable>)}</NativeView>
+  {!!savedNotice&&<Text accessibilityLiveRegion="polite" style={S.muted}>{savedNotice}</Text>}
   <TextInput style={S.input} value={search} onChangeText={setSearch} placeholder="Find a teaching" accessibilityLabel="Search teachings" placeholderTextColor={c.muted}/>
   <NativeView style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
    {['All',...ministryCollections.map(x=>x.title)].map(x=><Pressable key={x} accessibilityRole="button" accessibilityState={{selected:filter===x}} onPress={()=>setFilter(x)} style={[S.chip,filter===x&&{backgroundColor:c.gold,borderColor:c.gold}]}><Text style={filter===x?S.buttonText:S.body}>{x}</Text></Pressable>)}
   </NativeView>
   <Text style={S.heading}>{filter==='All'?'Selected teachings':filter}</Text>
   <View style={{flexDirection:width>=760?'row':'column',flexWrap:'wrap',justifyContent:'space-between',gap:16}}>
-   {videos.filter(x=>x.id!==hero?.id).map(x=><View key={x.id} style={{width:width>=760?'48.5%':'100%'}}><TeachingVideo item={x} onPlay={()=>setPlaying(x)}/></View>)}
+   {videos.filter(x=>x.id!==hero?.id).map(x=><View key={x.id} style={{width:width>=760?'48.5%':'100%'}}><TeachingVideo item={x} onPlay={()=>setPlaying(x)}/>{saveButton(x)}</View>)}
   </View>
-  {!videos.length&&<Text style={S.muted}>No selected videos match this filter. Explore the study collections below or try another search.</Text>}
-  <Text style={S.heading}>Listen to the archive</Text>
+  {!videos.length&&<Text style={S.muted}>{savedOnly?'No matching saved teachings. Save a teaching from Explore, or clear your search.':'No selected videos match this filter. Explore the study collections below or try another search.'}</Text>}
+  {!savedOnly&&<><Text style={S.heading}>Listen to the archive</Text>
   <EarlyTeachings/>
   <Text style={S.heading}>Study collections</Text>
   {ministryCollections.filter(x=>filter==='All'||x.title===filter).map(x=><View key={x.title} style={S.card}>
@@ -202,7 +211,7 @@ export function Teachings({navigation}:any){
    <Button label="Read or listen to the book" onPress={()=>navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Listen'}})}/>
    <Pressable accessibilityRole="button" style={S.chip} onPress={()=>void openLink(ministry.book)}><Text style={S.body}>Official book page  ›</Text></Pressable>
   </View>
-  <Button label="More on the official YouTube channel" onPress={()=>void openLink(ministry.youtube)}/>
+  <Button label="More on the official YouTube channel" onPress={()=>void openLink(ministry.youtube)}/></>}
   {playing&&playerId&&<TeachingPlayer key={playerId} videoId={playerId} title={playing.title} description={playing.description||''} onClose={()=>setPlaying(null)}/>}
  </Page>;
 }
