@@ -8,7 +8,7 @@ import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 const logo=require('../../assets/images/original-door.webp');
 function time(v:number){const t=Math.max(0,Math.floor(Number.isFinite(v)?v:0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
 
-function AudioPlayer({episode,onClose}:{episode:EarlyTeaching;onClose:()=>void}){
+export function AudioPlayer({episode,onClose}:{episode:EarlyTeaching;onClose:()=>void}){
  const {colors:c}=useAppearance();
  const player=useAudioPlayer(episode.audio,{updateInterval:500});
  const status=useAudioPlayerStatus(player);
