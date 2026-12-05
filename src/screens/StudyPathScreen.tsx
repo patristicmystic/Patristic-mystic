@@ -1,4 +1,5 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useCallback,useRef,useState} from 'react';
+import {useFocusEffect} from '@react-navigation/native';
 import {View,Text,Pressable,Linking,Alert} from 'react-native';
 import {Page,Button,S} from './MinistryScreens';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
@@ -23,14 +24,14 @@ export default function StudyPathScreen({navigation,route}:any){
  const stage=sonship.find(x=>stageId(x.id)===id);
  const lesson=paths.find(x=>x.id===id);
  const completed=sonship.filter(x=>done.includes(stageId(x.id))).length;
- useEffect(()=>{
+ useFocusEffect(useCallback(()=>{
   let active=true;setDone([]);setStatus('');setReady(false);
   if(!session){setReady(true);return;}
   api('/rest/v1/study_progress?select=lesson_id','GET',undefined,session.access_token).then(rows=>{
    if(active){if(!Array.isArray(rows))throw Error('Invalid progress');setDone(rows.map((r:any)=>String(r.lesson_id)));setReady(true);}
   }).catch(()=>{if(active)setStatus('Unable to load saved progress. Reopen the Journey to retry.')});
   return()=>{active=false};
- },[owner,session?.access_token]);
+ },[owner,session?.access_token]));
  async function complete(){
   if(!stage&&!lesson||lock.current||!ready)return;
   if(!session){navigation.getParent()?.navigate('AccountTab');return;}
