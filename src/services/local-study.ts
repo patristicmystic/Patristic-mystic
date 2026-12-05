@@ -15,14 +15,14 @@ const topics:Topic[]=[
 export function collectStudyEvidence(question:string,profile:string,author:string|undefined,previous:string[]):StudyEvidence[]{
  const q=question.trim();
  const corpus=require('../data/scriptureLibrary.json') as Record<string,Record<string,Record<string,string[][]>>>;
- const bible=corpus['KJV Reference']||{};
+ const bible=corpus['Greek NT']||{};
  const topic=topics.find(t=>t.pattern.test(q))||(/^(why|how|explain|tell me more|what about|can you)/i.test(q)?topics.find(t=>previous.some(p=>t.pattern.test(p))):undefined);
  const evidence:StudyEvidence[]=[];
  if(topic){
   for(const [name,code,ch,v] of topic.refs){
    const book=resolveBook(bible,code);
    const verse=book?bible[book]?.[ch]?.find(row=>String(row[0])===v)?.[1]:undefined;
-   if(verse){evidence.push({label:name+' '+ch+':'+v+' (KJV Reference)',excerpt:verse.slice(0,1000)});}
+   if(verse){evidence.push({label:name+' '+ch+':'+v+' (Greek NT · original text)',excerpt:verse.slice(0,1000)});}
   }
  }
  const words=Array.from(new Set((q+' '+previous.slice(-2).join(' ')).toLowerCase().match(/[a-z]{4,}/g)||[])).filter(w=>!['what','does','about','that','this','have','with','from','would','could','should','which','tell','explain','teach','think','writings','question'].includes(w)).slice(0,6);
