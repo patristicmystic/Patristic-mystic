@@ -1,7 +1,10 @@
 
 import React,{useState,useCallback} from 'react';
 import {BrandMark} from '../components/BrandIdentity';
-import {View,Text,Image,Pressable,ScrollView,Platform,useWindowDimensions} from 'react-native';
+import {AudioPlayer} from '../components/EarlyTeachings';
+import {earlyTeachings,type EarlyTeaching} from '../data/earlyTeachings';
+import corpus from '../data/scriptureLibrary.json';
+import {View,Text,Image,Pressable,ScrollView,Platform,useWindowDimensions,Share,Alert} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -77,6 +80,10 @@ export default function TodayDashboard({navigation}:any){
  const [category,setCategory]=useState('Library');
  const [settings,setSettings]=useState(false);
  const [last,setLast]=useState<any>(null);
+ const [audio,setAudio]=useState<EarlyTeaching|null>(null);
+ const [completed,setCompleted]=useState<string[]>([]);
+ const [practiceReady,setPracticeReady]=useState(false);
+ const practiceLock=React.useRef(false);
 
  useFocusEffect(useCallback(()=>{
   let active=true;
@@ -96,6 +103,39 @@ export default function TodayDashboard({navigation}:any){
  const hour=now.getHours();
  const greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
  const prayerLabel=hour<12?'Morning prayer':hour<18?'Midday prayer':'Evening prayer';
+ const practiceKey='pm.daily.practice.v1';
+ const practiceDate=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-');
+ const practices=[{id:'scripture',title:'Read Scripture'},{id:'prayer',title:'Spend time in prayer'},{id:'teaching',title:'Listen to a teaching'},{id:'reflection',title:'Write a reflection'}];
+ useFocusEffect(useCallback(()=>{
+  let active=true;
+  setPracticeReady(false);
+  AsyncStorage.getItem(practiceKey).then(raw=>{
+   const item=raw?JSON.parse(raw):null;
+   if(active){setCompleted(item?.date===practiceDate&&Array.isArray(item?.done)?item.done.filter((id:unknown)=>typeof id==='string'&&['scripture','prayer','teaching','reflection'].includes(id)):[]);setPracticeReady(true);}
+  }).catch(()=>{if(active)setPracticeReady(false)});
+  return()=>{active=false};
+ },[practiceDate]));
+ async function togglePractice(id:string){
+  if(!practiceReady||practiceLock.current)return;
+  practiceLock.current=true;
+  const next=completed.includes(id)?completed.filter(x=>x!==id):[...completed,id];
+  try{await AsyncStorage.setItem(practiceKey,JSON.stringify({date:practiceDate,done:next}));setCompleted(next);}
+  catch{Alert.alert('Daily practice','Unable to save your progress.');}
+  finally{practiceLock.current=false;}
+ }
+ const kjv=(corpus as unknown as Record<string,Record<string,Record<string,string[][]>>>)['KJV Reference'];
+ const verseChoices=[
+  {name:'John',codes:['JHN','JOH','JOHN'],book:'JHN',chapter:'8',verse:'12'},
+  {name:'Romans',codes:['ROM','ROMANS'],book:'ROM',chapter:'8',verse:'14'},
+  {name:'Galatians',codes:['GAL','GALATIANS'],book:'GAL',chapter:'4',verse:'6'},
+  {name:'2 Corinthians',codes:['2CO','2COR'],book:'2CO',chapter:'3',verse:'18'}
+ ];
+ const verse=verseChoices[day%verseChoices.length];
+ const verseBook=Object.keys(kjv||{}).find(k=>verse.codes.includes(k.toUpperCase()));
+ const verseText=verseBook?kjv[verseBook]?.[verse.chapter]?.find(v=>String(v[0])===verse.verse)?.[1]:undefined;
+ const verseRef=verse.name+' '+verse.chapter+':'+verse.verse;
+ const episode=earlyTeachings[day%earlyTeachings.length];
+
 
  function open(item:Item){
   if(item.tab)navigation.getParent()?.navigate(item.route);
@@ -174,34 +214,50 @@ export default function TodayDashboard({navigation}:any){
   </View>
 
   {page==='Today'?<>
-   <View style={{gap:4}}>
+   <View style={{gap:3}}>
     {label(date.toUpperCase())}
-    <Text style={[d.type.display,{color:c.text}]}>{greeting}.</Text>
-    <Text style={[d.type.body,{color:c.muted}]}>Make room for the presence of God.</Text>
+    <Text style={[d.type.title,{color:c.text}]}>{greeting}.</Text>
    </View>
-
-   <View style={{flexDirection:tablet?'row':'column',alignItems:'stretch',gap:d.space.lg}}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Read daily reflection" onPress={()=>navigation.navigate('BookCompanion')}
-     style={({pressed})=>({flex:1,backgroundColor:c.hero,borderColor:c.heroLine,borderWidth:1,borderRadius:d.radius.hero,
-      borderCurve:'continuous',overflow:'hidden',padding:d.space.edge,gap:d.space.md,opacity:pressed?.85:1,minHeight:220})}>
-     <View pointerEvents="none" style={{position:'absolute',top:0,right:0,bottom:0,left:0}}>
-      <Svg width="100%" height="100%" viewBox="0 0 360 340" preserveAspectRatio="xMidYMid slice">
-       <Defs><LinearGradient id="wash" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#211913"/><Stop offset="1" stopColor="#3C2B1B"/></LinearGradient></Defs>
-       <Rect width="360" height="340" fill="url(#wash)"/>
-       <Path d="M230 340V146A90 90 0 0 1 410 146V340 M251 340V146A69 69 0 0 1 389 146V340 M273 340V146A47 47 0 0 1 367 146V340" stroke="#E5C78C" strokeOpacity=".10" fill="none" strokeWidth="1.2"/>
-      </Svg>
+   <View style={{backgroundColor:c.hero,borderRadius:d.radius.hero,overflow:'hidden',borderWidth:1,borderColor:c.heroLine}}>
+    <Image source={logo} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%',opacity:.48}} accessibilityIgnoresInvertColors/>
+    <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(20,13,8,.66)'}}/>
+    <View style={{padding:22,gap:14}}>
+     <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>VERSE OF THE DAY</Text>
+     <Text selectable style={[d.type.title,{color:'#FFF4DF',fontSize:26,lineHeight:37}]}>{verseText||verseRef}</Text>
+     <Text style={[d.type.headline,{color:'#E5C78C'}]}>{verseRef} · KJV Reference</Text>
+     <View style={{flexDirection:'row',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+      <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{edition:'KJV Reference',book:verse.book,chapter:verse.chapter}})} style={{minHeight:44,justifyContent:'center',paddingHorizontal:14,borderRadius:22,backgroundColor:'#E5C78C'}}><Text style={{color:'#211913',fontWeight:'600'}}>Read chapter ›</Text></Pressable>
+      {!!verseText&&<Pressable accessibilityRole="button" onPress={()=>void Share.share({message:verseText+' — '+verseRef+' (KJV)'}).catch(()=>{})} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:'#F4E9D5',fontWeight:'600'}}>Share verse</Text></Pressable>}
      </View>
-     <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>DAILY WISDOM</Text>
-     <Text style={[d.type.title,{color:c.onHero,fontSize:27,lineHeight:38}]}>“{daily.quote}”</Text>
-     <View style={{height:1,backgroundColor:c.heroLine,width:42}}/>
-     <Text style={[d.type.supporting,{color:'#D6C4A5'}]}>A House Not Made With Hands{'\n'}{daily.chapter}, p. {daily.page}</Text>
-     <Text style={[d.type.headline,{color:'#E5C78C'}]}>Read reflection  ›</Text>
-    </Pressable>
-    <View style={{flex:1,gap:d.space.md}}>
-     {heading('Your daily rhythm')}
-     {tiles(actions)}
     </View>
    </View>
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+    {([{title:'Prayer',icon:'prayer',route:'Liturgy',tab:true},{title:'Ask',icon:'fathers',route:'ChatWithFathers',tab:true},{title:'Temple',icon:'temple',route:'SacredSpaces'},{title:'Journal',icon:'journal',route:'PersonalSanctuary'}] as Item[]).map(item=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={({pressed})=>({flexBasis:'21%',flexGrow:1,minHeight:72,borderRadius:15,backgroundColor:c.panel,borderWidth:1,borderColor:c.border,alignItems:'center',justifyContent:'center',gap:6,opacity:pressed?.7:1})}>{icon(item.icon,23)}<Text style={{color:c.text,fontSize:13,fontWeight:'600'}}>{item.title}</Text></Pressable>)}
+   </View>
+   <Pressable accessibilityRole="button" accessibilityLabel={'Listen to '+episode.title} onPress={()=>setAudio(episode)} style={({pressed})=>({backgroundColor:c.hero,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.heroLine,padding:16,gap:12,opacity:pressed?.75:1})}>
+    <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>TODAY'S AUDIO · TORN VEIL MINISTRIES</Text>
+    <View style={{flexDirection:'row',gap:12,alignItems:'center'}}>
+     <View style={{width:48,height:48,borderRadius:24,backgroundColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}>{icon('play',22,'#211913')}</View>
+     <View style={{flex:1,gap:3}}><Text style={[d.type.headline,{color:c.onHero}]}>{episode.title}</Text><Text style={[d.type.supporting,{color:'#D6C4A5'}]}>{episode.minutes} min · The Early Teachings</Text></View>
+     <BrandMark size={52}/>
+    </View>
+   </Pressable>
+   <View style={{gap:10}}>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>{heading('Daily practice')}<Text style={{color:c.gold,fontWeight:'600'}}>{completed.length} / {practices.length}</Text></View>
+    <View style={{height:5,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:5,width:(completed.length/practices.length*100)+'%',backgroundColor:c.gold}}/></View>
+    <View style={{borderTopWidth:1,borderColor:c.border}}>
+     {practices.map(item=><Pressable key={item.id} accessibilityRole="checkbox" accessibilityState={{checked:completed.includes(item.id),disabled:!practiceReady}} disabled={!practiceReady} onPress={()=>void togglePractice(item.id)} style={{flexDirection:'row',alignItems:'center',gap:12,minHeight:50,borderBottomWidth:1,borderColor:c.border}}>
+      <View style={{width:24,height:24,borderRadius:12,borderWidth:1,borderColor:c.gold,backgroundColor:completed.includes(item.id)?c.gold:'transparent',alignItems:'center',justifyContent:'center'}}>{completed.includes(item.id)&&<Text style={{color:c.inverse,fontWeight:'700'}}>✓</Text>}</View>
+      <Text style={{...d.type.body,color:c.text,flex:1}}>{item.title}</Text>
+     </Pressable>)}
+    </View>
+    <Text style={{...d.type.supporting,color:c.muted}}>A personal rhythm, not a spiritual score. Progress is saved on this device.</Text>
+   </View>
+   <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BookCompanion')} style={{gap:8,padding:18,borderLeftWidth:2,borderColor:c.gold,backgroundColor:c.panel}}>
+    {label('DAILY WISDOM · A HOUSE NOT MADE WITH HANDS')}
+    <Text style={[d.type.section,{color:c.text}]}>“{daily.quote}”</Text>
+    <Text style={[d.type.supporting,{color:c.muted}]}>{daily.chapter}, p. {daily.page} · Read reflection ›</Text>
+   </Pressable>
 
    <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:readingParams})}
     style={({pressed})=>({backgroundColor:c.panel,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,
@@ -252,5 +308,6 @@ export default function TodayDashboard({navigation}:any){
    </View>
    {collectionRows(collections[category])}
   </>}
+ {audio&&<AudioPlayer key={audio.id} episode={audio} onClose={()=>setAudio(null)}/>}
  </ScrollView>;
 }
