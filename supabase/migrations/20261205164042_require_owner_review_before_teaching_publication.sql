@@ -1,0 +1,1 @@
+begin; alter table public.teachings add column owner_confirmed boolean not null default false; alter table public.teachings add constraint teaching_owner_review_required check (not published or owner_confirmed); commit;
