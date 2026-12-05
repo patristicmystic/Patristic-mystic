@@ -40,7 +40,7 @@ function CompleteBook({book,owner,study,request,onReaderJump}:{book:Audiobook;ow
  const [savedOnly,setSavedOnly]=useState(false);const [searchOpen,setSearchOpen]=useState(false),[query,setQuery]=useState(''),[highlight,setHighlight]=useState('');
  const sizeKey='pm.book.size.v1.'+owner;const hits=useMemo(()=>searchOpen?findBookSections(book.tracks,query):[],[book,query,searchOpen]);
  function adjustSize(delta:number){const next=Math.min(31,Math.max(15,size+delta));setSize(next);void AsyncStorage.setItem(sizeKey,String(next)).catch(()=>{});}
- function openSearch(){setSearchOpen(true);setQuery('');setHighlight('');setMode('Read');setContents(false);setSearchOpen(false);setHighlight('');setAutoPlay(false);onReaderJump?.();}
+ function openSearch(){setQuery('');setHighlight('');setMode('Read');setContents(false);setSavedOnly(false);setSearchOpen(true);setAutoPlay(false);onReaderJump?.();}
  function readResult(id:string){choose(id,false,query.trim());}const [marks,setMarks]=useState<string[]>([]);const [marksReady,setMarksReady]=useState(false);const markLock=useRef(false);const {width}=useWindowDimensions();
  useEffect(()=>{let active=true;AsyncStorage.getItem(marksKey).then(raw=>{if(active){const v=raw?JSON.parse(raw):[];setMarks(Array.isArray(v)?v.filter(id=>typeof id==='string'&&book.tracks.some(t=>t.id===id)):[]);setMarksReady(true)}}).catch(()=>{});return()=>{active=false}},[marksKey,book]);
  async function toggleMark(id:string){if(!marksReady||markLock.current)return;markLock.current=true;const next=marks.includes(id)?marks.filter(x=>x!==id):[...marks,id];try{await AsyncStorage.setItem(marksKey,JSON.stringify(next));setMarks(next)}catch{Alert.alert('Bookmark','Unable to save bookmark.')}finally{markLock.current=false;}}
@@ -57,7 +57,7 @@ function CompleteBook({book,owner,study,request,onReaderJump}:{book:Audiobook;ow
  function choose(id:string,play=false,match=''){onReaderJump?.();setSearchOpen(false);setContents(false);setHighlight(match);setAutoPlay(play);if(mode==='Listen'){setListenId(id);void AsyncStorage.setItem(listenKey,id).catch(()=>{});}else{setReadId(id);void AsyncStorage.setItem(readKey,id).catch(()=>{});}}
  function backToLibrary(){setMode('Library');setAutoPlay(false);setContents(false);setSearchOpen(false);setHighlight('');onReaderJump?.();}
  useEffect(()=>{if(!focused||mode==='Library')return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(searchOpen){setSearchOpen(false);setHighlight('');}else if(contents)setContents(false);else backToLibrary();return true;});return()=>sub.remove();},[focused,mode,searchOpen,contents]);
- function nextAudio(){const i=ids.indexOf(listenId);if(i+1<ids.length){const n=ids[i+1];setListenId(n);void AsyncStorage.setItem(listenKey,n).catch(()=>{});setAutoPlay(true);}else setAutoPlay(false);}
+ function nextAudio(){const i=ids.indexOf(listenId);if(i>=0&&i+1<ids.length){const n=ids[i+1];setListenId(n);void AsyncStorage.setItem(listenKey,n).catch(()=>{});setAutoPlay(true);}else setAutoPlay(false);}
  const link=(label:string,fn:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} onPress={fn} style={{minHeight:44,paddingHorizontal:10,justifyContent:'center',opacity:disabled?.35:1}}><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;
  return <View style={{gap:18,maxWidth:720,width:'100%',alignSelf:'center'}}>
   {mode==='Library'?<View style={{alignItems:'center',gap:14,paddingVertical:18}}>
@@ -90,7 +90,7 @@ function RecordedPlayer({source,storageKey,autoPlay,onNext}:{source:number;stora
  const player=useAudioPlayer(source,{updateInterval:500});const status=useAudioPlayerStatus(player);
  const [ready,setReady]=useState(false),[rate,setRate]=useState(1),[error,setError]=useState('');
  const focusRef=useRef(focused);focusRef.current=focused;const playRef=useRef(autoPlay);playRef.current=autoPlay;
- const restored=useRef(false),completed=useRef(false),last=useRef(0),alive=useRef(true);
+ const restoring=useRef(false),restored=useRef(false),completed=useRef(false),last=useRef(0),alive=useRef(true);
  const [sleep,setSleep]=useState(0);const sleepTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>()=>{if(sleepTimer.current)clearTimeout(sleepTimer.current)},[]);
  function cycleSleep(){const next=sleep===0?15:sleep===15?30:sleep===30?60:0;if(sleepTimer.current)clearTimeout(sleepTimer.current);sleepTimer.current=null;setSleep(next);if(next)sleepTimer.current=setTimeout(()=>{try{player.pause()}catch{}setSleep(0);},next*60000);}
@@ -98,11 +98,11 @@ function RecordedPlayer({source,storageKey,autoPlay,onNext}:{source:number;stora
  const latest=useRef({time,duration});latest.current={time,duration};
  const persist=()=>{const v=latest.current;if(restored.current&&v.duration>0)void AsyncStorage.setItem(storageKey,String(v.time>=v.duration-.5?0:v.time)).catch(()=>{});};
  useEffect(()=>{alive.current=true;void setAudioModeAsync({playsInSilentMode:true}).catch(()=>setError('Unable to configure audio.'));return()=>{alive.current=false;persist();};},[]);
- useEffect(()=>{if(!status.isLoaded||duration<=0||restored.current)return;restored.current=true;void AsyncStorage.getItem(storageKey).then(async raw=>{const saved=Number(raw||0);if(saved>0&&saved<duration-1)await player.seekTo(saved);}).catch(()=>{}).finally(()=>{if(alive.current){setReady(true);if(playRef.current&&focusRef.current&&AppState.currentState==='active')try{player.play()}catch{setError('Unable to play recording.')}}});},[status.isLoaded,duration]);
+ useEffect(()=>{if(!status.isLoaded||duration<=0||restoring.current||restored.current)return;restoring.current=true;void AsyncStorage.getItem(storageKey).then(async raw=>{if(!alive.current)return;const saved=Number(raw||0);if(Number.isFinite(saved)&&saved>0&&saved<duration-1)await player.seekTo(saved);}).catch(()=>{}).finally(()=>{restoring.current=false;if(alive.current){restored.current=true;setReady(true);if(playRef.current&&focusRef.current&&AppState.currentState==='active')try{player.play()}catch{setError('Unable to play recording.')}}});},[status.isLoaded,duration]);
  useEffect(()=>{if(!focused){try{player.pause()}catch{}persist();}},[focused]);
  useEffect(()=>{const sub=AppState.addEventListener('change',s=>{if(s!=='active'){try{player.pause()}catch{}persist();}});return()=>sub.remove();},[]);
  useEffect(()=>{if(ready&&Date.now()-last.current>=5000){last.current=Date.now();persist();}},[time,ready]);
- useEffect(()=>{if(status.didJustFinish&&focusRef.current&&!completed.current){completed.current=true;persist();onNext();}},[status.didJustFinish]);
+ useEffect(()=>{if(ready&&status.didJustFinish&&focusRef.current&&!completed.current){completed.current=true;persist();onNext();}},[status.didJustFinish,ready]);
  function toggle(){try{if(status.playing){player.pause();persist();}else{completed.current=false;if(time>=duration-.5)void player.seekTo(0).then(()=>player.play()).catch(()=>setError('Unable to restart.'));else player.play();}}catch{setError('Unable to play recording.');}}
  function seek(delta:number){void player.seekTo(Math.max(0,Math.min(duration,time+delta))).catch(()=>setError('Unable to seek.'));}
  const small=(label:string,fn:()=>void)=><Pressable accessibilityRole="button" disabled={!ready} onPress={fn} style={{minHeight:44,minWidth:60,alignItems:'center',justifyContent:'center'}}><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;
