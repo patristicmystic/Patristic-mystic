@@ -1,4 +1,4 @@
-import React,{useEffect,useMemo,useRef,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,Animated,AppState,Easing,Image,Pressable,StatusBar,StyleSheet,View,useWindowDimensions} from 'react-native';
 import Svg,{Defs,Path,ClipPath,G,Image as SvgImage,LinearGradient,Stop,Rect} from 'react-native-svg';
 
@@ -10,33 +10,24 @@ const frame='M0 0 H1254 V1254 H0 Z M420 187 V1036 H835 V187 Z';
 const corners=[[420,196],[643,268],[644,965],[420,1030]];
 const aperture=[[419,186],[836,186],[836,1037],[419,1037]];
 
-// Rectify the perspective of the existing trapezoid into a closed leaf.
-// Solve the four-point homography around the native view's central origin.
-// This changes only the temporary animated projection, never the logo file.
-function closedProjection(size:number){
- const rows:number[][]=[];
- for(let i=0;i<4;i++){
-  const [x,y]=corners[i].map(v=>v/1254-.5);
-  const [u,v]=aperture[i].map(v=>v/1254-.5);
-  rows.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v]);
- }
- for(let i=0;i<8;i++){
-  let pivot=i;
-  for(let j=i+1;j<8;j++)if(Math.abs(rows[j][i])>Math.abs(rows[pivot][i]))pivot=j;
-  [rows[i],rows[pivot]]=[rows[pivot],rows[i]];
-  const n=rows[i][i];if(Math.abs(n)<1e-9)return [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
-  for(let j=i;j<9;j++)rows[i][j]/=n;
-  for(let k=0;k<8;k++)if(k!==i){const m=rows[k][i];for(let j=i;j<9;j++)rows[k][j]-=m*rows[i][j];}
- }
- const [a,b,c,d,e,f,g,h]=rows.map(r=>r[8]);
- return [a,d,0,g/size,b,e,0,h/size,0,0,1,0,c*size,f*size,0,1];
+// Rectify the original door leaf in two affine triangles, using the exact source pixels.
+// No projective native view transform: only SVG image clipping and a native-driven hinge scale.
+function affine(source:number[][],target:number[][]){
+ const [p,q,r]=source,[u,v,w]=target;
+ const ax=q[0]-p[0],ay=q[1]-p[1],bx=r[0]-p[0],by=r[1]-p[1];
+ const det=ax*by-ay*bx;
+ const ux=v[0]-u[0],uy=v[1]-u[1],vx=w[0]-u[0],vy=w[1]-u[1];
+ const a=(ux*by-vx*ay)/det,b=(uy*by-vy*ay)/det,c=(vx*ax-ux*bx)/det,d=(vy*ax-uy*bx)/det;
+ return 'matrix('+[a,b,c,d,u[0]-a*p[0]-c*p[1],u[1]-b*p[0]-d*p[1]].join(' ')+')';
 }
-
+const triangles=[[0,1,2],[0,2,3]].map((ids,i)=>{
+ const source=ids.map(j=>corners[j]),target=ids.map(j=>aperture[j]);
+ return {id:'closedLeaf'+i,d:'M'+target.map(p=>p.join(' ')).join(' L')+' Z',matrix:affine(source,target)};
+});
 function ArtworkLayer({part}:{part:'frame'|'leaf'}){
- const id=part==='frame'?'framePixels':'leafPixels';
  return <Svg width="100%" height="100%" viewBox="0 0 1254 1254" style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false}>
-  <Defs><ClipPath id={id}><Path d={part==='frame'?frame:leaf} clipRule="evenodd" fillRule="evenodd"/></ClipPath></Defs>
-  <G clipPath={'url(#'+id+')'}><SvgImage href={logo} x={0} y={0} width={1254} height={1254}/></G>
+  <Defs><ClipPath id="framePixels"><Path d={frame} clipRule="evenodd" fillRule="evenodd"/></ClipPath>{triangles.map(t=><ClipPath key={t.id} id={t.id}><Path d={t.d}/></ClipPath>)}</Defs>
+  {part==='frame'?<G clipPath="url(#framePixels)"><SvgImage href={logo} x={0} y={0} width={1254} height={1254}/></G>:triangles.map(t=><G key={t.id} clipPath={'url(#'+t.id+')'}><G transform={t.matrix}><SvgImage href={logo} x={0} y={0} width={1254} height={1254}/></G></G>)}
  </Svg>;
 }
 function PortalLight(){
@@ -52,8 +43,6 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  const {width,height}=useWindowDimensions();
  const size=Math.max(1,Math.min(width*.90/.386,height*.90/.73,1800));
  const hinge=(420/1254-.5)*size;
- const projection=useMemo(()=>closedProjection(size),[size]);
- const portalScale=Math.min(1.12,Math.max(1.04,width/(size*415/1254)));
  const value=useRef(new Animated.Value(0)).current;
  const [motion,setMotion]=useState<boolean|null>(null);
  const completed=useRef(false);
@@ -73,9 +62,9 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  useEffect(()=>{
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
-  const anim=Animated.timing(value,{toValue:1,duration:1250,easing:Easing.inOut(Easing.cubic),useNativeDriver:true,isInteraction:false});
+  const anim=Animated.timing(value,{toValue:1,duration:950,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false});
   anim.start(({finished})=>{if(finished)finish()});
-  const deadline=setTimeout(finish,2100);
+  const deadline=setTimeout(finish,1550);
   const state=AppState.addEventListener('change',next=>{if(next==='background')finish()});
   return()=>{clearTimeout(deadline);state.remove();anim.stop()};
  },[ready,motion,value,finish]);
@@ -83,10 +72,9 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  // One native-driven horizontal foreshortening of the original door leaf.
  // No extreme zoom, perspective rotation, second screen, or status-bar layout jump.
  // The cutout reveals the actual Home while the door opens.
- const leafScale=value.interpolate({inputRange:[0,.08,.75,1],outputRange:[1,1,.045,.045],extrapolate:'clamp'});
- const zoom=value.interpolate({inputRange:[0,.72,1],outputRange:[1,1,portalScale],extrapolate:'clamp'});
- const light=value.interpolate({inputRange:[0,.12,.60,.84],outputRange:[1,1,.18,0],extrapolate:'clamp'});
- const opacity=value.interpolate({inputRange:[0,.78,1],outputRange:[1,1,0],extrapolate:'clamp'});
+ const leafScale=value.interpolate({inputRange:[0,.06,.82,1],outputRange:[1,1,.025,.025],extrapolate:'clamp'});
+ const light=value.interpolate({inputRange:[0,.10,.55,.78],outputRange:[1,1,.12,0],extrapolate:'clamp'});
+ const opacity=value.interpolate({inputRange:[0,.68,1],outputRange:[1,1,0],extrapolate:'clamp'});
  const marginX=Math.max(0,(width-size)/2),marginY=Math.max(0,(height-size)/2);
  return <Animated.View accessibilityViewIsModal style={[styles.overlay,{opacity}]}>
   <StatusBar barStyle="light-content"/>
@@ -94,11 +82,11 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
   <View pointerEvents="none" style={{position:'absolute',right:0,top:0,bottom:0,width:marginX,backgroundColor:background}}/>
   <View pointerEvents="none" style={{position:'absolute',left:0,right:0,top:0,height:marginY,backgroundColor:background}}/>
   <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:marginY,backgroundColor:background}}/>
-  <Animated.View pointerEvents="none" style={{position:'absolute',left:(width-size)/2,top:(height-size)/2,width:size,height:size,transform:[{scale:zoom}]}}>
+  <Animated.View pointerEvents="none" style={{position:'absolute',left:(width-size)/2,top:(height-size)/2,width:size,height:size}}>
    <Image source={logo} resizeMode="contain" onLoadEnd={onArtworkReady} style={{position:'absolute',width:size,height:size,opacity:0}} accessible={false}/>
    <Animated.View style={[StyleSheet.absoluteFill,{opacity:light}]}><PortalLight/></Animated.View>
    <Animated.View style={[StyleSheet.absoluteFill,{transform:[{translateX:hinge},{scaleX:leafScale},{translateX:-hinge}]}]}>
-    <View style={[StyleSheet.absoluteFill,{transform:[{matrix:projection}]}]}><ArtworkLayer part="leaf"/></View>
+    <ArtworkLayer part="leaf"/>
    </Animated.View>
    <ArtworkLayer part="frame"/>
   </Animated.View>
