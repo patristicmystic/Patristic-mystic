@@ -224,7 +224,7 @@ export default function TodayDashboard({navigation}:any){
      <Text style={[d.type.headline,{color:'#E5C78C'}]}>Read today’s passage · NASB 2020</Text>
      <View style={{flexDirection:'row',alignItems:'center',gap:12,flexWrap:'wrap'}}>
       <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{edition:'NASB 2020 (online)',book:verse.book,chapter:verse.chapter}})} style={{minHeight:44,justifyContent:'center',paddingHorizontal:14,borderRadius:22,backgroundColor:'#E5C78C'}}><Text style={{color:'#211913',fontWeight:'600'}}>Read chapter ›</Text></Pressable>
-      {<Pressable accessibilityRole="button" onPress={()=>void Share.share({message:verseRef+' (NASB)\nhttps://www.biblegateway.com/passage/?search='+encodeURIComponent(verseRef)+'&version=NASB}).catch(()=>{})} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:'#F4E9D5',fontWeight:'600'}}>Share reference</Text></Pressable>}
+      {<Pressable accessibilityRole="button" onPress={()=>void Share.share({message:verseRef+' (NASB)\nhttps://www.biblegateway.com/passage/?search='+encodeURIComponent(verseRef)+'&version=NASB'}).catch(()=>{})} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:'#F4E9D5',fontWeight:'600'}}>Share reference</Text></Pressable>}
      </View>
     </View>
    </View>
