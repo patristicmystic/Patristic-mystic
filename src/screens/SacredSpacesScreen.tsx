@@ -1,4 +1,5 @@
 
+import {useAuth} from '../auth/Auth';
 import React,{useState,useEffect,useRef} from 'react';
 import SacredSpaceModel from '../components/SacredSpaceModel';
 import {BrandSignature} from '../components/BrandIdentity';
@@ -195,7 +196,9 @@ const spaces:Space[]=[
  ]}
 ];
 
-export default function SacredSpacesScreen(){
+export default function SacredSpacesScreen(){const {session}=useAuth();return <SacredTour key={session?.user.id||'guest'}/>;}
+function SacredTour(){
+ const {session}=useAuth();const owner=session?.user.id||'guest';
  const {colors:c}=useAppearance();
  const [space,setSpace]=useState(0);
  const [floorPlan,setFloorPlan]=useState(false);
@@ -204,13 +207,13 @@ export default function SacredSpacesScreen(){
  const [saving,setSaving]=useState(false);
  const [notice,setNotice]=useState('');
  const savingRef=useRef(false);
- useEffect(()=>{let active=true;AsyncStorage.getItem('pm.sacred.visited.v1').then(v=>{if(active){const x=v?JSON.parse(v):[];setVisited(Array.isArray(x)?x.filter(y=>typeof y==='string'):[]);setLoaded(true)}}).catch(()=>{if(active)setNotice('Unable to load study progress. Reopen this section to retry.')});return()=>{active=false}},[]);
+ useEffect(()=>{let active=true;AsyncStorage.getItem('pm.sacred.visited.v2.'+owner).then(v=>{if(active){const x=v?JSON.parse(v):[];setVisited(Array.isArray(x)?x.filter(y=>typeof y==='string'):[]);setLoaded(true)}}).catch(()=>{if(active)setNotice('Unable to load study progress. Reopen this section to retry.')});return()=>{active=false}},[]);
  const [station,setStation]=useState(0);
  const current=spaces[space];
  const stop=current.stops[station];
  const visitedCount=current.stops.filter(x=>visited.includes(current.title+':'+x.name)).length;
  const key=current.title+':'+stop.name;
- async function markVisited(){if(!loaded||savingRef.current||visited.includes(key))return;savingRef.current=true;setSaving(true);setNotice('');const next=[...visited,key];try{await AsyncStorage.setItem('pm.sacred.visited.v1',JSON.stringify(next));setVisited(next)}catch{setNotice('Unable to save your study progress. Please retry.')}finally{savingRef.current=false;setSaving(false)}}
+ async function markVisited(){if(!loaded||savingRef.current||visited.includes(key))return;savingRef.current=true;setSaving(true);setNotice('');const next=[...visited,key];try{await AsyncStorage.setItem('pm.sacred.visited.v2.'+owner,JSON.stringify(next));setVisited(next)}catch{setNotice('Unable to save your study progress. Please retry.')}finally{savingRef.current=false;setSaving(false)}}
 
  return <Page>
   <BrandSignature subtitle="Temple theology"/>
