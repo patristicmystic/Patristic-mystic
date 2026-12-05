@@ -11,7 +11,7 @@ const smooth=(v:number)=>{const x=clamp(v);return x*x*(3-2*x);};
 // Only the interior is animated; the original textured frame and final logo are unchanged.
 function OpeningLeaf({progress}:{progress:number}){
  const t=smooth(progress/.70);
- const blend=1-smooth((progress-.62)/.18);
+ const blend=1-smooth((progress-.72)/.13);
  const x=834+(643-834)*t;
  const top=195+(267-195)*t;
  const bottom=1030+(964-1030)*t;
@@ -69,7 +69,7 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
 
  useEffect(()=>{
   let active=true;
-  const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',enabled=>{if(active)setMotion(enabled);if(enabled&&active)finish();});
+  const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',enabled=>{if(active)setMotion(enabled);});
   const timeout=setTimeout(()=>{if(active)setMotion(v=>v??true);},400);
   AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(active)setMotion(old=>old??v)}).catch(()=>{if(active)setMotion(true)});
   return ()=>{active=false;clearTimeout(timeout);sub.remove();};
