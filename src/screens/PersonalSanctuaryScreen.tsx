@@ -2,7 +2,7 @@
 import React,{useState,useEffect,useRef} from 'react';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
 import {useAuth,api,accessToken} from '../auth/Auth';
-import {BrandSignature} from '../components/BrandIdentity';
+import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import {Alert,Share} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Page,S} from './MinistryScreens';
@@ -32,7 +32,9 @@ export default function PersonalSanctuaryScreen({navigation}:any){
  return <ScopedJournal key={owner} owner={owner} navigation={navigation}/>;
 }
 function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
- const {session}=useAuth();
+ const {session}=useAuth();const {colors:c}=useAppearance();
+ const [section,setSection]=useState<'journal'|'write'>('journal');
+ const writeLock=useRef(false);
  const copyLock=useRef(false);
  const activeOwner=useRef(session?.user.id);
  activeOwner.current=session?.user.id;
@@ -87,8 +89,8 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  },[]);
 
  async function persist(next:Entry[]){
-  if(!ready||busy)return false;
-  setBusy(true);
+  if(!ready||busy||writeLock.current)return false;
+  writeLock.current=true;setBusy(true);
   try{
    await AsyncStorage.setItem(storageKey,JSON.stringify(next));
    setEntries(next);
@@ -97,7 +99,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
    setNotice('Unable to save. Your existing entries were retained.');
    return false;
   }finally{
-   setBusy(false);
+   writeLock.current=false;setBusy(false);
   }
  }
 
@@ -122,7 +124,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
   };
   const next=[item,...entries.filter(x=>x.id!==item.id)];
   if(await persist(next)){
-   reset();
+   reset();setSection('journal');
    setNotice('Journal entry saved on this device.');
   }
  }
@@ -142,23 +144,18 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  );
 
  return <Page>
-  <BrandSignature subtitle="Personal journal"/>
-  <Text style={S.title}>My Sanctuary</Text>
-  <Text style={S.body}>
-   A personal space for prayer, reflection,
-   Scripture and spiritual formation.
-  </Text>
-  <Text style={S.muted}>Device journal · New reflections are separated by account on this device. They are not uploaded automatically or encrypted. Use your account journal for cross-device access.</Text>
-  <Pressable accessibilityRole="button" style={S.chip} onPress={()=>navigation.getParent()?.navigate('AccountTab')}><Text style={S.body}>Open account-synced journal ›</Text></Pressable>
-
-  {legacyAvailable&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>void exportLegacy()}><Text style={S.body}>Export earlier device reflections ›</Text></Pressable>}
-  <View style={S.card}>
-   <Text style={S.heading}>Your Journal</Text>
-   <Text style={S.title}>{entries.length}</Text>
-   <Text style={S.muted}>Saved reflections</Text>
+  <View style={{gap:8}}>
+   <Text style={S.eyebrow}>PRAYER · REFLECTION · STUDY</Text>
+   <Text accessibilityRole="header" style={[d.type.display,{color:c.text}]}>My Sanctuary</Text>
+   <Text style={S.muted}>A personal space for communion with God and reflection on Scripture.</Text>
   </View>
-
-  <View style={S.card}>
+  <View style={{flexDirection:'row',alignItems:'center',gap:12,padding:16,borderRadius:d.radius.panel,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}>
+   <View style={{flex:1,gap:4}}><Text style={S.heading}>{entries.length} {entries.length===1?'reflection':'reflections'}</Text><Text style={S.muted}>Saved on this device</Text></View>
+   <Pressable accessibilityRole="button" onPress={()=>{setSection('write');setNotice('')}} style={S.button}><Text style={S.buttonText}>{editing?'Continue editing':title||body?'Continue draft':'Write'}</Text></Pressable>
+  </View>
+  <View style={{flexDirection:'row',gap:8}}>{(['journal','write'] as const).map(item=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:section===item}} onPress={()=>setSection(item)} style={[S.chip,{flex:1,borderColor:section===item?c.gold:c.border,backgroundColor:section===item?c.raised:c.panel}]}><Text style={{color:section===item?c.gold:c.text,fontWeight:'600'}}>{item==='journal'?'Reflections':'Write'}</Text></Pressable>)}</View>
+  {!!notice&&<Text accessibilityLiveRegion="polite" style={S.body}>{notice}</Text>}
+  {section==='write'?<View style={S.card}>
    <Text style={S.heading}>
     {editing?'Edit Reflection':'New Reflection'}
    </Text>
@@ -192,13 +189,13 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
     <Text style={S.buttonText}>Save Reflection</Text>
    </Pressable>
 
-   {editing&&<Pressable style={S.card}
-    onPress={reset}>
-    <Text style={S.body}>Cancel editing</Text>
+   {(editing||title||body)&&<Pressable accessibilityRole="button" disabled={busy} style={S.chip}
+    onPress={()=>Alert.alert('Discard this draft?','Your saved reflections will remain unchanged.',[{text:'Keep writing',style:'cancel'},{text:'Discard',style:'destructive',onPress:()=>{reset();setSection('journal')}}}])}>
+    <Text style={S.body}>Discard draft</Text>
    </Pressable>}
-  </View>
+  </View>:<>
 
-  <Text style={S.heading}>Previous Reflections</Text>
+  <Text style={S.heading}>Your reflections</Text>
 
   <TextInput style={S.input}
    value={query} onChangeText={setQuery}
@@ -215,6 +212,8 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
     </Pressable>)}
   </View>
 
+  {!ready&&!notice&&<Text style={S.muted}>Loading your reflections…</Text>}
+  {ready&&!filtered.length&&<View style={S.card}><Text style={S.heading}>{entries.length?'No matching reflections':'Begin your journal'}</Text><Text style={S.muted}>{entries.length?'Try a different search or category.':'Save a prayer, encounter or Scripture reflection to revisit later.'}</Text>{!entries.length&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>setSection('write')}><Text style={S.body}>Write your first reflection ›</Text></Pressable>}</View>}
   {filtered.map(e=>
    <View key={e.id} style={S.card}>
     <Text style={S.eyebrow}>{e.category}</Text>
@@ -235,7 +234,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
       setCategory(e.category);
       setTitle(e.title);
       setBody(e.body);
-      setNotice('Entry opened in editor above.');
+      setSection('write');setNotice('Editing saved reflection.');
      }}>
      <Text style={S.body}>Edit reflection</Text>
     </Pressable>
@@ -258,7 +257,9 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
     </>}
    </View>)}
 
-  <Pressable style={S.card}
+  <Pressable accessibilityRole="button" style={S.chip} onPress={()=>navigation.getParent()?.navigate('AccountTab')}><Text style={S.body}>Open account-synced journal ›</Text></Pressable>
+  {legacyAvailable&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>void exportLegacy()}><Text style={S.body}>Export earlier device reflections ›</Text></Pressable>}
+  <Pressable accessibilityRole="button" accessibilityState={{expanded:backup}} style={S.card}
    onPress={()=>setBackup(!backup)}>
    <Text style={S.heading}>
     {backup?'Hide':'Export'} journal backup
@@ -272,13 +273,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
    {JSON.stringify(entries,null,2)}
   </Text>}
 
-  <Text style={S.body}>{notice}</Text>
-
-  <Text style={S.muted}>
-   Journals are stored locally and are not encrypted.
-   They are not synchronized between devices.
-   Do not enter confidential information in this
-   development preview.
-  </Text>
+  </>}
+  <Text style={S.muted}>Device reflections are separated by account on this device. They are not encrypted or automatically uploaded. Avoid confidential information; use the account journal for cross-device access.</Text>
  </Page>;
 }
