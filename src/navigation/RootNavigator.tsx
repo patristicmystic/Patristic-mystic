@@ -14,6 +14,7 @@ import StudyPathScreen from '../screens/StudyPathScreen';
 // src/navigation/RootNavigator.tsx
 
 import React from 'react';
+import {useWindowDimensions} from 'react-native';
 
 import Svg, { Path } from 'react-native-svg';
 
@@ -124,6 +125,7 @@ const LexiconStackNavigator = () => {
 // Root Navigator - Bottom Tab Navigation
 export const RootNavigator = () => {
   const {colors:palette}=useAppearance();
+  const {width}=useWindowDimensions();
   return (
     <Tab.Navigator
       screenOptions={{
@@ -132,15 +134,15 @@ export const RootNavigator = () => {
         tabBarInactiveTintColor: palette.muted,
         tabBarBackground: ()=> <NavigationGlassBackdrop/>,
         tabBarStyle: {
-          marginHorizontal: 12,
-          marginBottom: 10,
+          marginHorizontal: width>=760?24:8,
+          marginBottom: 6,
           borderRadius: 26,
           borderWidth: 1,
-          borderColor: 'rgba(219,190,135,0.25)',
+          borderColor: palette.border,
           shadowColor: '#000',
-          shadowOpacity: 0.35,
-          shadowRadius: 18,
-          elevation: 8,
+          shadowOpacity: 0.12,
+          shadowRadius: 10,
+          elevation: 2,
           backgroundColor: 'transparent',
           borderTopColor: palette.border,
           borderTopWidth: 1,
@@ -149,7 +151,8 @@ export const RootNavigator = () => {
           minHeight: 66,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: width>=760?12:10,
+          fontWeight:'600',
           marginBottom: 4,
         },
       }}
