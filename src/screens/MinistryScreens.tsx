@@ -6,7 +6,8 @@ import {featuredTeachings} from '../data/featuredTeachings';
 import Svg,{Path} from 'react-native-svg';
 import {AppearancePicker,DashboardWidgets,useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
-import React,{useEffect,useState,useRef} from 'react';
+import React,{useEffect,useState,useRef,useCallback} from 'react';
+import {useFocusEffect} from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import {View,Text,ScrollView,Pressable,TextInput} from '@theme/Appearance';
 import {Image,Linking,StyleSheet,Alert,Share,Platform,useWindowDimensions} from 'react-native';
@@ -103,7 +104,13 @@ function TeachingVideo({item,onPlay,featured=false}:{item:Teaching;onPlay:()=>vo
 export function Teachings({navigation}:any){
  const {colors:c}=useAppearance();
  const {width}=useWindowDimensions();
- const items:Teaching[]=featuredTeachings;
+ const [items,setItems]=useState<Teaching[]>(featuredTeachings);
+ const [catalogNotice,setCatalogNotice]=useState('');
+ useFocusEffect(useCallback(()=>{
+  let live=true;
+  if(configured)api('/rest/v1/teachings?select=id,title,description,pillar,youtube_url,featured&published=eq.true&owner_confirmed=eq.true&order=featured.desc').then(rows=>{if(!live||!Array.isArray(rows))return;const approved=rows.filter(x=>typeof x.title==='string'&&typeof x.pillar==='string'&&typeof x.youtube_url==='string'&&teachingVideoId(x.youtube_url));const known=new Set(approved.map(x=>teachingVideoId(x.youtube_url)));setItems([...approved,...featuredTeachings.filter(x=>!known.has(teachingVideoId(x.youtube_url)))]);setCatalogNotice('');}).catch(()=>{if(live){setItems(featuredTeachings);setCatalogNotice('Showing the built-in ministry collection. Published additions are temporarily unavailable.');}});
+  return()=>{live=false};
+ },[]));
  const [filter,setFilter]=useState('All');
  const [search,setSearch]=useState('');
  const [playing,setPlaying]=useState<Teaching|null>(null);
@@ -118,7 +125,7 @@ export function Teachings({navigation}:any){
     <Text style={S.eyebrow}>TORN VEIL MINISTRIES</Text>
    </View>
    <Text style={{...d.type.display,color:c.text}}>Teaching Vault</Text>
-   <Text style={S.muted}>Discover, watch and study the ancient faith.</Text>
+   <Text style={S.muted}>Discover, watch and study the ancient faith.</Text>{!!catalogNotice&&<Text style={S.muted}>{catalogNotice}</Text>}
   </View>
   {hero&&<TeachingVideo item={hero} featured onPlay={()=>setPlaying(hero)}/>}
   <TextInput style={S.input} value={search} onChangeText={setSearch} placeholder="Find a teaching" accessibilityLabel="Search teachings" placeholderTextColor={c.muted}/>
