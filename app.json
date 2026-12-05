@@ -35,7 +35,15 @@
           "backgroundColor": "#211913"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Patristic Mystic to choose a photo for your private account profile.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

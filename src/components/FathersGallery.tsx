@@ -12,7 +12,7 @@ import {SafeAreaView} from
 import {useNavigation} from
  '@react-navigation/native';
 
-import {useAppearance} from
+import {useAppearance,sanctuaryDesign as d} from
  '../theme/Appearance';
 
 const library=require(
@@ -74,7 +74,7 @@ export default function FathersGallery({
    .includes(query.toLowerCase().trim())
  );
 
- const usable=Math.min(width,1100)-36;
+ const usable=Math.min(width,1100)-40;
 
  const columns=fontScale>1.25?1:
   width>=900?4:
@@ -97,8 +97,8 @@ export default function FathersGallery({
   <ScrollView
    keyboardShouldPersistTaps="handled"
    contentContainerStyle={{
-    padding:18,paddingBottom:130,
-    gap:20,width:'100%',
+    padding:d.space.edge,paddingBottom:d.space.xxl,
+    gap:d.space.lg,width:'100%',
     maxWidth:1100,alignSelf:'center'
    }}>
 
@@ -108,8 +108,7 @@ export default function FathersGallery({
    }}>PATRISTIC MYSTIC</Text>
 
    <Text style={{
-    color:c.text,fontFamily:serif,
-    fontSize:32,lineHeight:42
+    ...d.type.title,color:c.text
    }}>Voices of the Ancient Faith</Text>
 
    <Text style={{
@@ -130,7 +129,7 @@ export default function FathersGallery({
      backgroundColor:c.panel,
      color:c.text,
      padding:16,fontSize:16,
-     borderRadius:18
+     borderRadius:d.radius.control,borderWidth:1,borderColor:c.border
     }}/>
 
    <Text style={{
@@ -155,17 +154,18 @@ export default function FathersGallery({
       onPress={()=>onSelect(p.id)}
       style={{
        width:cardWidth,minWidth:0,
-       borderRadius:22,
-       overflow:'hidden',
+       borderRadius:d.radius.panel,borderCurve:'continuous',
+       overflow:'hidden',borderWidth:1,borderColor:c.border,
        backgroundColor:c.panel
       }}>
 
       {image?<Image
        source={image}
-       resizeMode="cover"
+       resizeMode="contain"
        style={{
         width:'100%',
-        height:cardWidth*1.12
+        height:cardWidth*1.28,
+        backgroundColor:c.quiet
        }}/>:<View style={{
         height:cardWidth*0.85,
         backgroundColor:c.border,
@@ -179,12 +179,10 @@ export default function FathersGallery({
        </View>}
 
       <View style={{
-       padding:14,gap:8
+       padding:d.space.base,gap:d.space.sm
       }}>
        <Text style={{
-        color:c.text,
-        fontFamily:serif,
-        fontSize:19,lineHeight:26
+        ...d.type.section,color:c.text
        }}>{p.name}</Text>
 
        <Text style={{
