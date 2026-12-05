@@ -206,7 +206,8 @@ export default function SacredSpacesScreen(){
    {spaces.map((item,i)=>
     <Pressable key={item.title}
      accessibilityRole="button"
-     style={[S.card,space===i&&{borderColor:'#dbb578'}]}
+     accessibilityState={{selected:space===i}}
+     style={[S.chip,space===i&&{borderColor:'#dbb578'}]}
      onPress={()=>{setSpace(i);setStation(0);}}>
      <Text style={S.body}>{item.title}</Text>
     </Pressable>)}
@@ -253,7 +254,8 @@ export default function SacredSpacesScreen(){
    {current.stops.map((item,i)=>
     <Pressable key={item.name}
      accessibilityRole="button"
-     style={[S.card,station===i&&{borderColor:'#dbb578'}]}
+     accessibilityState={{selected:station===i}}
+     style={[S.chip,station===i&&{borderColor:'#dbb578'}]}
      onPress={()=>setStation(i)}>
      <Text style={S.body}>{i+1}. {item.name}</Text>
     </Pressable>)}
