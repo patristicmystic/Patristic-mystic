@@ -42,6 +42,33 @@ jobs:
           if(c.web.favicon!==c.icon||c.android.adaptiveIcon.foregroundImage!==c.icon)throw Error('App icons must share the approved asset');
           console.log('Locked ministry artwork and native splash configuration checks passed');
           JS
+      - name: Check launch SVG props and installed Scripture
+        run: |
+          node - <<'JS'
+          const fs=require('node:fs');
+          const door=fs.readFileSync('src/components/DoorLaunch.tsx','utf8');
+          if(/(?:offset|stopOpacity)="\.\d+"/.test(door))throw Error('Invalid SVG fractional numeric strings');
+          const corpus=require('./src/data/scriptureLibrary.json');
+          const kjv=corpus['KJV Reference'];
+          const cases=[
+            [['JHN','JOH','JOHN'],'8','12'],
+            [['ROM','ROMANS'],'8','14'],
+            [['GAL','GALATIANS'],'4','6'],
+            [['2CO','2COR'],'3','18']
+          ];
+          for(const [codes,ch,v] of cases){
+            const book=Object.keys(kjv).find(k=>codes.includes(k.toUpperCase()));
+            if(!book||!kjv[book][ch]?.some(row=>String(row[0])===v&&typeof row[1]==='string'&&row[1].trim()))throw Error('Missing daily Scripture: '+codes[0]+' '+ch+':'+v);
+          }
+          const brenton=corpus.Brenton;
+          const ps=Object.keys(brenton).find(k=>['psa','ps','psalm','psalms'].includes(k.toLowerCase()));
+          for(const ch of ['62','50','90','129','140']){
+            if(!ps||!brenton[ps][ch]?.length)throw Error('Missing Brenton Psalm '+ch);
+          }
+          console.log('Launch SVG and devotional Scripture sources validated');
+          JS
+      - name: Compile iOS JavaScript and assets
+        run: npx expo export --platform ios --output-dir /tmp/pm-ios-export
       - name: Audit runtime dependencies
         run: |
           npm audit --omit=dev --json > runtime-audit.json || true
