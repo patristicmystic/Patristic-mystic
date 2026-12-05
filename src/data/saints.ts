@@ -1,5 +1,5 @@
 // src/data/saints.ts
-// Complete Orthodox Saints Database (1-8 Centuries)
+// Selected saints and feasts from Eastern Christian tradition; not a complete or ecumenical calendar.
 
 export interface Saint {
   id: string;
@@ -8,7 +8,7 @@ export interface Saint {
   biography: string;
   theosisConnection: string;
   julianDate: string;      // MM-DD
-  gregorianDate: string;   // MM-DD
+  gregorianDate: string;   // MM-DD; stored dates reflect Julian-calendar observance in the modern civil calendar; verify before use
   feastType: 'major' | 'minor' | 'saint' | 'secondary';
   color: string;
   scriptureReference?: string;
