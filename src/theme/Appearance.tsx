@@ -1,3 +1,4 @@
+import {useAuth} from '../auth/Auth';
 import DashboardSvg,{Path as DashboardPath} from 'react-native-svg';
 import {useFocusEffect as useDashboardFocus} from '@react-navigation/native';
 
@@ -261,7 +262,9 @@ const widgetPaths:Record<string,string>={
  reading:'M5 3H19V21L12 16L5 21Z'
 };
 
-export function DashboardWidgets({navigation}:any){
+export function DashboardWidgets(props:any){const {session}=useAuth();return <ScopedDashboardWidgets key={session?.user.id||'guest'} {...props}/>;}
+function ScopedDashboardWidgets({navigation}:any){
+ const {session}=useAuth();const owner=session?.user.id||'guest';
  const {colors:c}=useAppearance();
 
  const [last,setLast]=useState<ReadingProgress|null>(null);
@@ -270,7 +273,7 @@ export function DashboardWidgets({navigation}:any){
  useDashboardFocus(React.useCallback(()=>{
   let active=true;
 
-  AsyncStorage.getItem('pm.reading.progress.v1')
+  AsyncStorage.getItem('pm.reading.progress.v2.'+owner)
    .then(raw=>{
     if(!active)return;
     const data=raw?JSON.parse(raw):null;
