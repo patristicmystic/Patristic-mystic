@@ -1,0 +1,73 @@
+import React,{useMemo,useState,useRef} from 'react';
+import {View,Text,Pressable,PanResponder} from 'react-native';
+import Svg,{Polygon,Ellipse,Rect,Defs,LinearGradient,Stop,Path} from 'react-native-svg';
+import {useAppearance} from '../theme/Appearance';
+
+type Point=[number,number,number];
+type Face={points:Point[];fill:string};
+type Block={x:number;y:number;z:number;w:number;d:number;h:number;color:string};
+const stone='#C4A779',gold='#C89A47',wood='#80542F',linen='#E2D6BA',purple='#74496F';
+const box=(x:number,y:number,z:number,w:number,d:number,h:number,color:string):Block=>({x,y,z,w,d,h,color});
+function geometry(scene:number){
+ const blocks:Block[]=[box(-8,-6,-.35,16,12,.35,scene===0?'#536749':stone)];
+ const add=(...b:Block[])=>blocks.push(...b);
+ function fence(x:number,y:number,w:number,d:number,h=.8,color=linen){
+  add(box(x,y,0,w,.15,h,color),box(x,y+d,0,w,.15,h,color),box(x,y,0,.15,d,h,color),box(x+w,y,0,.15,d,h,color));
+ }
+ function column(x:number,y:number,h=2.7,color=stone){add(box(x-.15,y-.15,0,.3,.3,h,color),box(x-.24,y-.24,0,.48,.48,.18,color),box(x-.24,y-.24,h-.15,.48,.48,.15,color))}
+ if(scene===0){
+  add(box(-7,-1,0,14,1.2,.03,'#6B9AA3'));
+  [[-5,-3],[-3,3],[4,3],[6,-3],[0,-3],[0,1]].forEach(([x,y],i)=>{add(box(x-.12,y-.12,0,.24,.24,1.5,wood),box(x-.6,y-.6,1.15,1.2,1.2,1.3,i===5?'#A9A15C':'#74865A'))});
+ }else if(scene===1){
+  fence(-6,-4.5,12,9,.85,linen);
+  add(box(-2.3,-3.8,0,4.6,5.2,.12,wood),box(-2.3,-3.8,.12,.18,5.2,2.4,gold),box(-2.3,-3.8,.12,4.6,.18,2.4,gold),box(2.12,-3.8,.12,.18,5.2,2.4,gold),box(-2.3,-1.9,.12,4.6,.12,2.35,purple));
+  add(box(-.8,3,0,1.6,1.1,.9,'#986D42'),box(-.4,1.8,0,.8,.6,.65,'#AF8B5A'),box(-.65,-3.1,.12,1.3,.65,.7,gold),box(-1.9,-.5,.12,.65,.7,.8,gold),box(1.2,-.5,.12,.65,.7,.75,gold),box(-.35,-1.25,.12,.7,.65,.9,gold));
+ }else if(scene===2||scene===3){
+  fence(-7,-5,14,10,scene===3?1.15:.65,stone);
+  add(box(-3.8,-4.5,0,7.6,6,.35,'#D8C6A5'),box(-3,-4.1,.35,.32,5.3,3.6,stone),box(2.68,-4.1,.35,.32,5.3,3.6,stone),box(-3,-4.1,.35,6,.32,3.6,stone),box(-3,-2,.35,6,.18,3.5,scene===3?linen:gold));
+  add(box(-3.3,-4.4,3.95,6.6,2.4,.35,scene===3?'#DDD3BF':wood),box(-3.3,-4.4,4.3,6.6,.35,.45,gold));
+  for(const x of [-2.6,2.6])column(x,1.5,3.1,scene===3?stone:'#AD864F');
+  add(box(-1,2.7,0,2,1.5,1.1,'#AD8760'),box(-4.8,2,0,1.4,1.4,.8,'#96734D'));
+  if(scene===3){fence(-5,-3.5,10,7,.45,'#B5A58C');for(let x=-6;x<=6;x+=2){column(x,-4.8,2);column(x,4.8,2)};add(box(-6.8,-5,2,13.6,.5,.25,stone),box(-6.8,4.5,2,13.6,.5,.25,stone))}
+  else add(box(-.65,-3.5,.35,1.3,.7,.7,gold));
+ }else{
+  add(box(-3.8,-4.6,0,7.6,9.2,.16,stone),box(-3.8,-4.6,.16,.2,9.2,2.7,stone),box(3.6,-4.6,.16,.2,9.2,2.7,stone),box(-3.8,-4.6,.16,7.6,.25,2.7,stone));
+  add(box(-3.5,-1.65,.16,7,.25,1.9,wood),box(-.55,-1.8,.16,1.1,.3,2.35,gold),box(-.85,-3.65,.16,1.7,1.1,.95,linen));
+  for(const x of [-2.8,-1.65,1.65,2.8])add(box(x-.38,-1.92,.9,.76,.06,.8,gold));
+  for(const x of [-2.5,2.5])for(const y of [0,1.6,3.2])add(box(x-.7,y,.16,1.4,.3,.48,wood));
+  for(const x of [-3.15,3.15])for(const y of [-.4,2.5])column(x,y,2.6);
+ }
+ return blocks;
+}
+function shade(hex:string,factor:number){const n=parseInt(hex.slice(1),16);return '#'+[n>>16&255,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*factor))).toString(16).padStart(2,'0')).join('')}
+function renderFaces(blocks:Block[],angle:number){
+ const a=angle*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a);
+ const project=([x,y,z]:Point)=>[180+(x*cs-y*sn)*12,145+(x*sn+y*cs)*6.7-z*19];
+ const faces:{points:string;fill:string;depth:number}[]=[];
+ for(const b of blocks){
+  const {x,y,z,w,d,h,color}=b;
+  const p:Point[]=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z],[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]];
+  const sides=[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]];
+  sides.forEach((ids,i)=>{const pts=ids.map(j=>p[j]);const xy=pts.map(project);const cross=(xy[1][0]-xy[0][0])*(xy[2][1]-xy[0][1])-(xy[1][1]-xy[0][1])*(xy[2][0]-xy[0][0]);if(i<4&&cross>=0)return;faces.push({points:xy.map(v=>v.join(',')).join(' '),fill:shade(color,[.78,.65,.86,.7,1.08][i]),depth:pts.reduce((sum,[x,y,z])=>sum+(x*sn+y*cs)*.82+z*.57,0)/4})});
+ }
+ return faces.sort((a,b)=>a.depth-b.depth);
+}
+export default function SacredSpaceModel({scene,title}:{scene:number;title:string}){
+ const {colors:c}=useAppearance();const [angle,setAngle]=useState(35);const start=useRef(35);
+ const faces=useMemo(()=>renderFaces(geometry(scene),angle),[scene,angle]);
+ const drag=useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>Math.abs(g.dx)>12&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderGrant:()=>{start.current=angle},onPanResponderMove:(_,g)=>setAngle(start.current+g.dx*.55)}),[angle]);
+ return <View style={{gap:10}}>
+  <View accessibilityLabel={'Illustrative three-dimensional architectural model of '+title} style={{borderRadius:20,overflow:'hidden',borderWidth:1,borderColor:c.heroLine,backgroundColor:'#211913'}} {...drag.panHandlers}>
+   <Svg width="100%" height={280} viewBox="0 0 360 280">
+    <Defs><LinearGradient id="sceneGround" x1="0" y1="0" x2="0" y2="1"><Stop offset={0} stopColor="#392B20"/><Stop offset={1} stopColor="#16120F"/></LinearGradient></Defs>
+    <Rect width={360} height={280} fill="url(#sceneGround)"/>
+    <Ellipse cx={180} cy={201} rx={135} ry={35} fill="#0C0907" opacity={.65}/>
+    {faces.map((f,i)=><Polygon key={i} points={f.points} fill={f.fill} stroke="#3F3328" strokeWidth={.45} strokeLinejoin="round"/>)}
+   </Svg>
+  </View>
+  <View style={{flexDirection:'row',gap:8,alignItems:'center',justifyContent:'space-between'}}>
+   {[-45,0,45].map((delta,i)=><Pressable key={i} accessibilityRole="button" accessibilityLabel={delta===0?'Reset view':delta<0?'Rotate left':'Rotate right'} onPress={()=>setAngle(v=>delta===0?35:v+delta)} style={{flex:1,minHeight:44,borderWidth:1,borderColor:c.border,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:c.panel}}><Text style={{color:c.gold,fontWeight:'600'}}>{delta===0?'Reset':delta<0?'‹ Rotate':'Rotate ›'}</Text></Pressable>)}
+  </View>
+  <Text style={{color:c.muted,fontSize:12,lineHeight:18}}>Interactive 3-D study model · illustrative cutaway, not a scale reconstruction. Drag horizontally to rotate.</Text>
+ </View>;
+}
