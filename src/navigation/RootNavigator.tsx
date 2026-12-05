@@ -26,6 +26,7 @@ const iconPaths: Record<string,string> = {
   Lexicon: 'M12 5V21 M12 5C8 2 5 3 2 4V19C6 18 9 18 12 21C15 18 18 18 22 19V4C19 3 16 2 12 5Z',
   Liturgy: 'M3 21H21 M5 21V11L12 5L19 11V21 M12 1V5 M9 3H15 M9 21V15H15V21',
   ChatWithFathers: 'M3 3H17V14H8L3 18Z M17 8H21V19L17 16H11',
+  BookTab: 'M5 3H19V21H5Z M8 3V21 M11 8H16 M11 12H16',
   AccountTab: 'M12 12A4 4 0 1 0 12 4A4 4 0 1 0 12 12 M4 22V19C4 13 20 13 20 19V22'
 };
 
@@ -84,7 +85,7 @@ const HomeStackNavigator = () => {
       <Stack.Screen name="PersonalSanctuary" component={PersonalSanctuaryScreen} options={{headerShown:true,title:"My Sanctuary"}} />
       <Stack.Screen name="ResearchLibrary" component={ResearchLibraryScreen} options={{headerShown:true,title:"Research Library",headerTransparent:false,headerBackTitle:"Home"}} />
       <Stack.Screen name="AncientLibrary" component={AncientLibraryScreen} options={{headerShown:true,title:"Ancient Library",headerTransparent:false,headerBackTitle:"Home"}} />
-      <Stack.Screen name="BookCompanion" component={BookCompanionScreen} options={{headerShown:true,title:"From Adam to Christ"}} />
+      <Stack.Screen name="BookCompanion" component={BookCompanionScreen} options={{headerShown:true,title:"Book"}} />
       <Stack.Screen name="Daily" component={HomeScreen} options={{headerShown:true,title:"Daily resources"}} />
       <Stack.Screen name="Journey" component={StudyPathScreen} options={{headerShown:true,title:"The Journey"}} />
       <Stack.Screen name="Academy" component={Academy} options={{headerShown:true}} />
@@ -149,8 +150,8 @@ export const RootNavigator = () => {
         tabBarHideOnKeyboard: true,
         tabBarBackground:()=> <NavigationGlassBackdrop/>,
         tabBarStyle: {
-          marginHorizontal: width>=760?Math.max(24,(width-720)/2):8,
-          marginBottom: 2,
+          marginHorizontal: width>=760?Math.max(24,(width-660)/2):12,
+          marginBottom: Math.max(insets.bottom,8),
           borderRadius: 26,
           borderCurve:'continuous',
           borderWidth: 1,
@@ -163,10 +164,11 @@ export const RootNavigator = () => {
           elevation: 0,
           backgroundColor: 'transparent',
           paddingTop: 5,
-          paddingBottom: Math.max(insets.bottom,5),
-          height: 54+insets.bottom,
+          paddingBottom: 6,
+          height: 62,
         },
-        tabBarItemStyle:{minWidth:0},
+        tabBarItemStyle:{minWidth:0,borderRadius:20},
+        tabBarActiveBackgroundColor:palette.raised,
         tabBarLabelStyle: {
           fontSize: width>=760?11:10,
           fontWeight:'600',
@@ -192,7 +194,7 @@ export const RootNavigator = () => {
         component={CalendarStackNavigator}
         options={{
           tabBarLabel: 'Calendar',
-          ...(width<760?{tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const}}:{}),
+          tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const},
           tabBarIcon: ({ color, size }) => (
             <SacredIcon name="Calendar" color={color} size={size}/>
           ),
@@ -229,12 +231,14 @@ export const RootNavigator = () => {
         component={LexiconStackNavigator}
         options={{
           tabBarLabel: 'Greek',
-          ...(width<760?{tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const}}:{}),
+          tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const},
           tabBarIcon: ({ color, size }) => (
             <SacredIcon name="Lexicon" color={color} size={size}/>
           ),
         }}
       />
+
+      <Tab.Screen name="BookTab" component={BookCompanionScreen} options={{title:'Book',tabBarLabel:'Book',tabBarIcon:({color,size})=><SacredIcon name="BookTab" color={color} size={size}/>}}/>
 
       {/* Liturgy Tab */}
       <Tab.Screen

@@ -165,7 +165,7 @@ export function Teachings({navigation}:any){
   <View style={S.card}>
    <Text style={S.eyebrow}>FROM ADAM TO CHRIST</Text>
    <Text style={S.heading}>A House Not Made With Hands</Text>
-   <Button label="Open book study companion" onPress={()=>navigation.navigate('BookCompanion')}/>
+   <Button label="Read or listen to the book" onPress={()=>navigation.navigate('BookCompanion')}/>
    <Pressable accessibilityRole="button" style={S.chip} onPress={()=>void openLink(ministry.book)}><Text style={S.body}>Official book page  ›</Text></Pressable>
   </View>
   <Button label="More on the official YouTube channel" onPress={()=>void openLink(ministry.youtube)}/>

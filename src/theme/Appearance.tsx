@@ -197,12 +197,12 @@ export const ScrollView=themed(RN.ScrollView) as unknown as typeof RN.ScrollView
 export type ScrollView=React.ComponentRef<typeof RN.ScrollView>;
 export const KeyboardAvoidingView=themed(RN.KeyboardAvoidingView) as unknown as typeof RN.KeyboardAvoidingView;
 
-export function GlassBackdrop(){
+export function GlassBackdrop({radius=26}:{radius?:number}={}){
  const {dark,colors:c}=useAppearance();
 
  const style={
   position:'absolute' as const,top:0,right:0,bottom:0,left:0,
-  borderRadius:26
+  borderRadius:radius
  };
 
  return <RN.View pointerEvents="none" style={style}>

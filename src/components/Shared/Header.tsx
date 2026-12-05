@@ -3,7 +3,7 @@ import {BrandMark} from '../BrandIdentity';
 import {View,Text,Pressable} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg,{Path} from 'react-native-svg';
-import {useAppearance,sanctuaryDesign as d} from '../../theme/Appearance';
+import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../../theme/Appearance';
 
 interface HeaderProps {
  title:string;subtitle?:string;onSettings?:()=>void;onBack?:()=>void;showSettings?:boolean;showBack?:boolean;
@@ -13,8 +13,8 @@ export const Header:React.FC<HeaderProps>=({title,subtitle,onSettings,onBack,sho
  const {colors:c}=useAppearance();
  const insets=useSafeAreaInsets();
  const action=(label:string,path:string,fn:()=>void)=><Pressable accessibilityRole="button" accessibilityLabel={label} onPress={fn}
-  style={({pressed})=>({width:44,height:44,borderRadius:14,backgroundColor:c.panel,borderWidth:1,borderColor:c.border,alignItems:'center',justifyContent:'center',opacity:pressed?.65:1})}>
-  <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}><Path d={path} fill="none" stroke={c.gold} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"/></Svg>
+  style={({pressed})=>({width:44,height:44,borderRadius:22,overflow:'hidden',borderWidth:1,borderColor:c.border,alignItems:'center',justifyContent:'center',opacity:pressed?.65:1})}>
+  <GlassBackdrop/><Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}><Path d={path} fill="none" stroke={c.gold} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"/></Svg>
  </Pressable>;
  return <View style={{backgroundColor:c.background,paddingTop:16,paddingBottom:d.space.base,paddingHorizontal:d.space.edge,borderBottomWidth:1,borderBottomColor:c.border}}>
   <View style={{width:'100%',maxWidth:1100,alignSelf:'center',flexDirection:'row',alignItems:'center',gap:d.space.md}}>

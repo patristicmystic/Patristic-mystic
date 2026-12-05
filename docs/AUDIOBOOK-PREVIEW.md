@@ -3,3 +3,5 @@ The public GitHub repository includes the audiobook player and companion excerpt
 For Expo Go, use the feature/door-launch branch, npm ci, then npx expo start --tunnel --clear. Open the book companion and Import private book file. The source file is separate from the repository.
 
 The author's current private edition includes the actual JPEG cover from the supplied EPUB and the chapter text in original order. Import once from Files. The same cover appears in the player and Home book tile after import. No stock or generated artwork is used. The full manuscript and cover remain outside the public repository. Full-section reading is available in the player; the separate study companion remains clearly labeled. The local import is not a cloud distribution or entitlement system.
+
+The Book tab is now the direct entrance. Listen has one large Play/Pause button; Read shows the full current section; Study contains the separate chapter guide. Advanced voice and import controls are under Playback settings after the first import. Narration queues two segments natively and uses native pause/resume on iOS; actual speech timing must be tested on a device.

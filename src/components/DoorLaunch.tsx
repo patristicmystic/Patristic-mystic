@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {AccessibilityInfo,Animated,AppState,Easing,Image,Pressable,StatusBar,StyleSheet,View,useWindowDimensions} from 'react-native';
+import {AccessibilityInfo,AppState,Image,Pressable,StatusBar,StyleSheet,View,useWindowDimensions} from 'react-native';
+import Animated,{useSharedValue,useAnimatedStyle,withTiming,interpolate,Extrapolation,Easing,cancelAnimation,runOnJS} from 'react-native-reanimated';
 import Svg,{Defs,Path,ClipPath,G,Image as SvgImage,LinearGradient,Stop,Rect} from 'react-native-svg';
 
 const logo=require('../../assets/images/original-door.webp');
@@ -43,14 +44,14 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  const {width,height}=useWindowDimensions();
  const size=Math.max(1,Math.min(width*.90/.386,height*.90/.73,1800));
  const hinge=(420/1254-.5)*size;
- const value=useRef(new Animated.Value(0)).current;
+ const value=useSharedValue(0);
  const [motion,setMotion]=useState<boolean|null>(null);
  const completed=useRef(false);
  const done=useRef(onDone);
  done.current=onDone;
  const finish=React.useCallback(()=>{
   if(completed.current)return;
-  completed.current=true;value.stopAnimation();done.current();
+  completed.current=true;cancelAnimation(value);done.current();
  },[value]);
  useEffect(()=>{
   let active=true;
@@ -62,21 +63,20 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  useEffect(()=>{
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
-  const anim=Animated.timing(value,{toValue:1,duration:780,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false});
-  anim.start(({finished})=>{if(finished)finish()});
-  const deadline=setTimeout(finish,1250);
+  value.value=withTiming(1,{duration:640,easing:Easing.bezier(.23,1,.32,1)},finished=>{if(finished)runOnJS(finish)()});
+  const deadline=setTimeout(finish,1050);
   const state=AppState.addEventListener('change',next=>{if(next==='background')finish()});
-  return()=>{clearTimeout(deadline);state.remove();anim.stop()};
+  return()=>{clearTimeout(deadline);state.remove();cancelAnimation(value)};
  },[ready,motion,value,finish]);
 
  // One native-driven horizontal foreshortening of the original door leaf.
  // No extreme zoom, perspective rotation, second screen, or status-bar layout jump.
  // The cutout reveals the actual Home while the door opens.
- const leafScale=value.interpolate({inputRange:[0,.06,.82,1],outputRange:[1,1,.025,.025],extrapolate:'clamp'});
- const light=value.interpolate({inputRange:[0,.10,.55,.78],outputRange:[1,1,.12,0],extrapolate:'clamp'});
- const opacity=value.interpolate({inputRange:[0,.68,1],outputRange:[1,1,0],extrapolate:'clamp'});
+ const leafStyle=useAnimatedStyle(()=>({transform:[{translateX:hinge},{scaleX:interpolate(value.value,[0,.82,1],[1,.025,.025],Extrapolation.CLAMP)},{translateX:-hinge}]}),[hinge]);
+ const lightStyle=useAnimatedStyle(()=>({opacity:interpolate(value.value,[0,.10,.55,.78],[1,1,.12,0],Extrapolation.CLAMP)}));
+ const overlayStyle=useAnimatedStyle(()=>({opacity:interpolate(value.value,[0,.55,1],[1,1,0],Extrapolation.CLAMP)}));
  const marginX=Math.max(0,(width-size)/2),marginY=Math.max(0,(height-size)/2);
- return <Animated.View accessibilityViewIsModal style={[styles.overlay,{opacity}]}>
+ return <Animated.View accessibilityViewIsModal style={[styles.overlay,overlayStyle]}>
   <StatusBar barStyle="light-content"/>
   <View pointerEvents="none" style={{position:'absolute',left:0,top:0,bottom:0,width:marginX,backgroundColor:background}}/>
   <View pointerEvents="none" style={{position:'absolute',right:0,top:0,bottom:0,width:marginX,backgroundColor:background}}/>
@@ -84,8 +84,8 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
   <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:marginY,backgroundColor:background}}/>
   <Animated.View pointerEvents="none" style={{position:'absolute',left:(width-size)/2,top:(height-size)/2,width:size,height:size}}>
    <Image source={logo} resizeMode="contain" onLoadEnd={onArtworkReady} style={{position:'absolute',width:size,height:size,opacity:0}} accessible={false}/>
-   <Animated.View style={[StyleSheet.absoluteFill,{opacity:light}]}><PortalLight/></Animated.View>
-   <Animated.View style={[StyleSheet.absoluteFill,{transform:[{translateX:hinge},{scaleX:leafScale},{translateX:-hinge}]}]}>
+   <Animated.View style={[StyleSheet.absoluteFill,lightStyle]}><PortalLight/></Animated.View>
+   <Animated.View style={[StyleSheet.absoluteFill,leafStyle]}>
     <ArtworkLayer part="leaf"/>
    </Animated.View>
    <ArtworkLayer part="frame"/>
