@@ -118,7 +118,8 @@ export default function ChatWithFathersScreen({navigation}:any) {
  useEffect(()=>{let active=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(active)setReduceMotion(v)}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{active=false;sub.remove()};},[]);
  function displayAnswer(content:string){return showGreek?content:content.replace(/\nGreek: [^\n]+/g,'');}
  const [menuOpen,setMenuOpen]=useState(false);
- const nearBottom=useRef(true);
+ const answerOffsets=useRef<Record<string,number>>({});
+ const nextAnswer=useRef<string|null>(null);
  const [keyboardOpen,setKeyboardOpen]=useState(false);
  const composerRef=useRef<React.ComponentRef<typeof TextInput>>(null);
  useEffect(()=>{
@@ -150,13 +151,13 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const [loading, setLoading] = useState(false);
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
-  useEffect(() => {
-    if((messages.length||pending)&&nearBottom.current)scrollViewRef.current?.scrollToEnd({animated:!reduceMotion});
-  }, [messages,keyboardOpen,pending]);
+  useEffect(()=>{answerOffsets.current={};nextAnswer.current=null;scrollViewRef.current?.scrollTo({y:0,animated:false});},[thread]);
+  function showAnswer(id:string,y:number){answerOffsets.current[id]=y;if(nextAnswer.current===id){nextAnswer.current=null;scrollViewRef.current?.scrollTo({y:Math.max(0,y-12),animated:false});}}
+  function latestAnswer(){const answer=[...messages].reverse().find(m=>m.role==='father');if(answer&&answerOffsets.current[answer.id]!==undefined)scrollViewRef.current?.scrollTo({y:Math.max(0,answerOffsets.current[answer.id]-12),animated:!reduceMotion});}
 
   const handleSendMessage = async () => {
     if (!inputText.trim() || inFlight.current || (mode==='live'&&(!session||!consent))) return;
-    setDetails(false);setMenuOpen(false);nearBottom.current=true;
+    setDetails(false);setMenuOpen(false);
     Keyboard.dismiss();
     inFlight.current=true;
     const token=session?.access_token; const owner=session?.user.id; setErrorText('');
@@ -186,6 +187,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
       };
 
       if(mounted.current && sessionRef.current?.user.id===owner) {
+        nextAnswer.current=fatherMessage.id;
         dispatch(addMessage({thread,message:userMessage}));
         dispatch(addMessage({thread,message:fatherMessage}));
         setInputText("");
@@ -210,12 +212,12 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const openAccount=()=>{close();navigation.navigate('AccountTab');};
   const swipeBack=useEdgeBack(true,close);
   const sendDisabled=loading||!inputText.trim()||(mode==='live'&&(!session||!consent));
-  const scrollLatest=()=>{if((messages.length||pending)&&!details&&nearBottom.current)scrollViewRef.current?.scrollToEnd({animated:false});};
+
   const action=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:12,opacity:pressed?.6:1})}><Text style={{color:c.gold,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
   return <>
    <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{
     if(inFlight.current)return;
-    setProfile(id);nearBottom.current=true;setMenuOpen(false);setMode('library');setInputText('');setErrorText('');setDetails(false);setExpandedSources({});setShowFatherGallery(false);
+    setProfile(id);nextAnswer.current=null;setMenuOpen(false);setMode('library');setInputText('');setErrorText('');setDetails(false);setExpandedSources({});setShowFatherGallery(false);
    }}/>
    <Modal visible={!showFatherGallery} presentationStyle="fullScreen" animationType={reduceMotion?'none':'fade'} onRequestClose={close}>
     <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}>
@@ -239,7 +241,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
          <Pressable disabled={loading} accessibilityRole="button" accessibilityLabel={mode==='live'?'Open offline research':'Optional live AI (activation required)'} onPress={()=>{setMode(mode==='live'?'library':'live');setErrorText('');setDetails(false)}} style={{minHeight:44,justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'600',color:c.gold}}>{mode==='live'?'Study':'Live AI'}</Text></Pressable>
         </View>
         {menuOpen&&<View style={{margin:12,padding:12,gap:6,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.panel}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:c.text,fontWeight:'600'}}>Reading size</Text>{action('A−',()=>setReadingSize(v=>Math.max(15,v-1)))}{action('A+',()=>setReadingSize(v=>Math.min(25,v+1)))}</View>{mode==='library'&&action(showGreek?'Hide original Greek':'Show original Greek',()=>setShowGreek(v=>!v))}{session&&consent&&!loading&&action('Withdraw AI consent',()=>Alert.alert('Withdraw AI consent?','Future questions will not be sent to the AI provider unless you consent again. Previously submitted requests cannot be recalled.',[{text:'Cancel',style:'cancel'},{text:'Withdraw',onPress:()=>void withdrawAI()}]))}{action('New conversation',()=>Alert.alert('Start a new conversation?','This clears the current session thread.',[{text:'Cancel',style:'cancel'},{text:'Start new',style:'destructive',onPress:()=>{if(!loading){handleClearChat();setMenuOpen(false);setErrorText('')}}}]))}</View>}
-        <ScrollView ref={scrollViewRef} style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:18,paddingVertical:16,gap:16}} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'} onContentSizeChange={scrollLatest} onLayout={scrollLatest} scrollEventThrottle={100} onScroll={e=>{const n=e.nativeEvent;nearBottom.current=n.contentSize.height-n.layoutMeasurement.height-n.contentOffset.y<130}}>
+        <ScrollView ref={scrollViewRef} style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:18,paddingVertical:16,gap:16}} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'} contentInsetAdjustmentBehavior="never">
          {details&&<View style={{gap:12,padding:16,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,backgroundColor:c.panel}}>
           <Text style={{...d.type.eyebrow,color:c.gold}}>HISTORICAL BACKGROUND</Text>
           <Text style={{...d.type.section,color:c.text}}>{historicalBackground[profile]?.[0]}</Text>
@@ -261,7 +263,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
           <Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='live'?'BEGIN A CONVERSATION':'ASK A STUDY QUESTION'}</Text>
           {(starters[profile]||['What is union with God?','What should I study?']).map(q=><Pressable key={q} accessibilityRole="button" disabled={loading||(mode==='live'&&(!session||!consent))} onPress={()=>{setInputText(q);setDetails(false);composerRef.current?.focus()}} style={({pressed})=>({padding:13,minHeight:52,borderWidth:1,borderColor:c.border,borderRadius:14,backgroundColor:c.panel,opacity:pressed?.7:1,flexDirection:'row',alignItems:'center',gap:12})}><Text style={{...d.type.body,fontSize:15,lineHeight:22,color:c.text,flex:1}}>{q}</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></Pressable>)}
          </View>}
-         {messages.map(msg=><View key={msg.id} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'86%':'100%',maxWidth:700,gap:8}}>
+         {messages.map(msg=><View key={msg.id} onLayout={e=>{if(msg.role==='father')showAnswer(msg.id,e.nativeEvent.layout.y)}} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'86%':'100%',maxWidth:700,gap:8}}>
           {msg.role==='father'&&<Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='library'?'SCRIPTURE & TRADITION':(person?.name||'Historical teacher')+' · AI'}</Text>}
           <View style={{padding:msg.role==='user'?15:4,borderRadius:18,backgroundColor:msg.role==='user'?c.raised:'transparent',borderWidth:msg.role==='user'?1:0,borderColor:c.border}}>
            <Text selectable style={{fontSize:readingSize,lineHeight:readingSize*1.56,color:c.text,fontFamily:msg.role==='father'&&Platform.OS==='ios'?'Georgia':undefined}}>{msg.role==='father'&&mode==='library'?displayAnswer(msg.content):msg.content}</Text>
@@ -282,6 +284,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
          {loading&&<View style={{flexDirection:'row',alignItems:'center',gap:10}}><ActivityIndicator color={c.gold}/><Text style={{...d.type.supporting,color:c.muted}}>Considering your question…</Text></View>}
 
         </ScrollView>
+        {messages.some(m=>m.role==='father')&&!keyboardOpen&&<View style={{flexDirection:'row',justifyContent:'space-between',paddingHorizontal:14,borderTopWidth:1,borderColor:c.border}}>{action('↑ Beginning',()=>scrollViewRef.current?.scrollTo({y:0,animated:!reduceMotion}))}{action('Latest answer ›',latestAnswer)}</View>}
         {!!errorText&&<View style={{paddingHorizontal:16,paddingVertical:6,gap:4}}><Text accessibilityLiveRegion="polite" style={{color:c.text,fontSize:13}}>{errorText}</Text>{(mode==='library'||(session&&consent))&&!!inputText.trim()&&action('Retry question',()=>void handleSendMessage())}</View>}
         {mode==='live'&&session&&!consent?<View style={{padding:16,gap:8,borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.headline,color:c.text}}>AI study privacy</Text><Text style={{...d.type.supporting,color:c.muted}}>Your questions, recent conversation and relevant library passages are sent to OpenAI to generate a historically inspired dialogue. This is an educational simulation, not contact with the actual Father. Avoid confidential information. References may be incomplete or inaccurate.</Text><Pressable accessibilityRole="button" disabled={!consentReady} onPress={()=>void allowAI()} style={{minHeight:44,backgroundColor:c.gold,borderRadius:12,justifyContent:'center',alignItems:'center',opacity:consentReady?1:.5}}><Text style={{color:c.inverse,fontWeight:'600'}}>Begin conversation</Text></Pressable></View>:mode==='library'||session?<View style={{flexShrink:0,paddingHorizontal:12,paddingTop:10,paddingBottom:keyboardOpen?8:10,borderTopWidth:1,borderColor:c.border,backgroundColor:c.background}}>
          <View style={{flexDirection:'row',alignItems:'flex-end',gap:8,padding:7,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.panel}}>
