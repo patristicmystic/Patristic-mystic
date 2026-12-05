@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),dir=path.join(root,'src/data/generated');
 fs.mkdirSync(dir,{recursive:true});
 const source=path.join(root,'private-scripture','TVT-NT.json');
@@ -43,5 +43,14 @@ fs.writeFileSync(path.join(dir,'nasb.json'),JSON.stringify(nasb));
 fs.writeFileSync(path.join(dir,'nasbCredit.json'),JSON.stringify(nasbCredit));
 fs.writeFileSync(path.join(dir,'tvt.json'),JSON.stringify(installed?rows:null));
 fs.writeFileSync(path.join(dir,'tvtDetails.json'),JSON.stringify(details));
+const audio=[];
+for(const [book,chapters] of Object.entries(rows))for(const [ch,verses] of Object.entries(chapters)){
+ const id=book+'-'+ch,relative='../../../private-scripture-audio/'+id+'.mp3',file=path.join(root,'private-scripture-audio',id+'.mp3'),stamp=file+'.text.sha256';
+ const hash=crypto.createHash('sha256').update(verses.map(r=>r[1]).join('\n')).digest('hex');
+ if(fs.existsSync(file)&&fs.statSync(file).size>1024&&fs.existsSync(stamp)&&fs.readFileSync(stamp,'utf8').trim()===hash)audio.push(JSON.stringify(id)+':require('+JSON.stringify(relative)+')');
+}
+fs.writeFileSync(path.join(dir,'tvtAudio.ts'),'// Generated from reviewed local recordings. Never commit private audio.\nexport const tvtAudio:Record<string,number>={'+audio.join(',')+'};\n');
+console.log('TVT recordings verified against installed text: '+audio.length+'/260');
+if(process.argv.includes('--require-tvt-audio')&&audio.length!==260){console.error('Complete TVT recordings are not installed.');process.exitCode=1;}
 if(process.argv.includes('--require-tvt')&&!installed){console.error('Private TVT export missing: private-scripture/TVT-NT.json');process.exitCode=1;}
 console.log(installed?'Private TVT: 27 books, 260 chapters, 7953 verses.':'TVT not installed in this checkout.');
