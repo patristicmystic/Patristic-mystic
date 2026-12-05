@@ -10,7 +10,7 @@ import { Linking, Alert, Share } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
 import React, { useState, useRef, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {View,Text,TextInput,ScrollView,Pressable,KeyboardAvoidingView,Keyboard,Modal,ActivityIndicator,Platform,Image,useWindowDimensions,PanResponder} from 'react-native';
+import {View,Text,TextInput,ScrollView,Pressable,KeyboardAvoidingView,Keyboard,Modal,ActivityIndicator,Platform,Image,useWindowDimensions,PanResponder,AccessibilityInfo} from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/Auth';
 import type { RootState, AppDispatch } from '@store/index';
@@ -111,6 +111,11 @@ export default function ChatWithFathersScreen({navigation}:any) {
  const {colors:c,dark}=useAppearance();
  const [details,setDetails]=useState(false);
  const [readingSize,setReadingSize]=useState(17);
+ const [showGreek,setShowGreek]=useState(false);
+ const [expandedSources,setExpandedSources]=useState<Record<string,boolean>>({});
+ const [reduceMotion,setReduceMotion]=useState(true);
+ useEffect(()=>{let active=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(active)setReduceMotion(v)}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{active=false;sub.remove()};},[]);
+ function displayAnswer(content:string){return showGreek?content:content.replace(/\nGreek: [^\n]+/g,'');}
  const [menuOpen,setMenuOpen]=useState(false);
  const nearBottom=useRef(true);
  const [keyboardOpen,setKeyboardOpen]=useState(false);
@@ -145,7 +150,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
-    if((messages.length||pending)&&nearBottom.current)scrollViewRef.current?.scrollToEnd({animated:true});
+    if((messages.length||pending)&&nearBottom.current)scrollViewRef.current?.scrollToEnd({animated:!reduceMotion});
   }, [messages,keyboardOpen,pending]);
 
   const handleSendMessage = async () => {
@@ -210,9 +215,9 @@ export default function ChatWithFathersScreen({navigation}:any) {
   return <>
    <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{
     if(inFlight.current)return;
-    setProfile(id);nearBottom.current=true;setMenuOpen(false);setMode('library');setInputText('');setErrorText('');setDetails(false);setShowFatherGallery(false);
+    setProfile(id);nearBottom.current=true;setMenuOpen(false);setMode('library');setInputText('');setErrorText('');setDetails(false);setExpandedSources({});setShowFatherGallery(false);
    }}/>
-   <Modal visible={!showFatherGallery} presentationStyle="fullScreen" animationType="fade" onRequestClose={close}>
+   <Modal visible={!showFatherGallery} presentationStyle="fullScreen" animationType={reduceMotion?'none':'fade'} onRequestClose={close}>
     <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}>
      <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,backgroundColor:c.background}}>
       <SafeAreaView {...swipeBack.panHandlers} edges={keyboardOpen?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
@@ -233,7 +238,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
          <Text style={{flex:1,color:c.muted,fontSize:11,lineHeight:16}}>{mode==='live'?'AI historical reconstruction':'Scripture and primary-source research · offline'}</Text>
          <Pressable disabled={loading} accessibilityRole="button" accessibilityLabel={mode==='live'?'Open offline research':'Optional live AI (activation required)'} onPress={()=>{setMode(mode==='live'?'library':'live');setErrorText('');setDetails(false)}} style={{minHeight:44,justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'600',color:c.gold}}>{mode==='live'?'Study':'Live AI'}</Text></Pressable>
         </View>
-        {menuOpen&&<View style={{margin:12,padding:12,gap:6,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.panel}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:c.text,fontWeight:'600'}}>Reading size</Text>{action('A−',()=>setReadingSize(v=>Math.max(15,v-1)))}{action('A+',()=>setReadingSize(v=>Math.min(25,v+1)))}</View>{session&&consent&&!loading&&action('Withdraw AI consent',()=>Alert.alert('Withdraw AI consent?','Future questions will not be sent to the AI provider unless you consent again. Previously submitted requests cannot be recalled.',[{text:'Cancel',style:'cancel'},{text:'Withdraw',onPress:()=>void withdrawAI()}]))}{action('New conversation',()=>Alert.alert('Start a new conversation?','This clears the current session thread.',[{text:'Cancel',style:'cancel'},{text:'Start new',style:'destructive',onPress:()=>{if(!loading){handleClearChat();setMenuOpen(false);setErrorText('')}}}]))}</View>}
+        {menuOpen&&<View style={{margin:12,padding:12,gap:6,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.panel}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:c.text,fontWeight:'600'}}>Reading size</Text>{action('A−',()=>setReadingSize(v=>Math.max(15,v-1)))}{action('A+',()=>setReadingSize(v=>Math.min(25,v+1)))}</View>{mode==='library'&&action(showGreek?'Hide original Greek':'Show original Greek',()=>setShowGreek(v=>!v))}{session&&consent&&!loading&&action('Withdraw AI consent',()=>Alert.alert('Withdraw AI consent?','Future questions will not be sent to the AI provider unless you consent again. Previously submitted requests cannot be recalled.',[{text:'Cancel',style:'cancel'},{text:'Withdraw',onPress:()=>void withdrawAI()}]))}{action('New conversation',()=>Alert.alert('Start a new conversation?','This clears the current session thread.',[{text:'Cancel',style:'cancel'},{text:'Start new',style:'destructive',onPress:()=>{if(!loading){handleClearChat();setMenuOpen(false);setErrorText('')}}}]))}</View>}
         <ScrollView ref={scrollViewRef} style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:18,paddingVertical:16,gap:16}} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'} onContentSizeChange={scrollLatest} onLayout={scrollLatest} scrollEventThrottle={100} onScroll={e=>{const n=e.nativeEvent;nearBottom.current=n.contentSize.height-n.layoutMeasurement.height-n.contentOffset.y<130}}>
          {details&&<View style={{gap:12,padding:16,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,backgroundColor:c.panel}}>
           <Text style={{...d.type.eyebrow,color:c.gold}}>HISTORICAL BACKGROUND</Text>
@@ -259,14 +264,17 @@ export default function ChatWithFathersScreen({navigation}:any) {
          {messages.map(msg=><View key={msg.id} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'86%':'100%',maxWidth:700,gap:8}}>
           {msg.role==='father'&&<Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='library'?'SCRIPTURE & TRADITION':(person?.name||'Historical teacher')+' · AI'}</Text>}
           <View style={{padding:msg.role==='user'?15:4,borderRadius:18,backgroundColor:msg.role==='user'?c.raised:'transparent',borderWidth:msg.role==='user'?1:0,borderColor:c.border}}>
-           <Text selectable style={{fontSize:readingSize,lineHeight:readingSize*1.56,color:c.text,fontFamily:msg.role==='father'&&Platform.OS==='ios'?'Georgia':undefined}}>{msg.role==='father'&&mode==='library'?msg.content.replace(/\nGreek: [^\n]+/g,'').replace(/^KJV reference: /gm,'').replace(/ \(Greek NT\)\s*/g,' '):msg.content}</Text>
+           <Text selectable style={{fontSize:readingSize,lineHeight:readingSize*1.56,color:c.text,fontFamily:msg.role==='father'&&Platform.OS==='ios'?'Georgia':undefined}}>{msg.role==='father'&&mode==='library'?displayAnswer(msg.content):msg.content}</Text>
            {msg.role==='father'&&mode==='library'&&<View style={{gap:4,marginTop:12,borderTopWidth:1,borderColor:c.border,paddingTop:10}}>
-            <Text style={{...d.type.eyebrow,color:c.gold}}>OPEN THE SOURCES</Text>
-            {!!msg.links?.length&&msg.links.map((link,index)=><Pressable key={'source-'+index} accessibilityRole="link" onPress={()=>{close();if(link.kind==='scripture')navigation.navigate('BibleTab',{studyReference:{book:link.book,chapter:link.chapter,verse:link.verse,edition:link.edition}});else navigation.navigate('Home',{screen:'AncientLibrary',params:{workId:link.workId,readingPage:link.page,query:'',collection:'Christian'}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{link.label} ›</Text></Pressable>)}
+            <Pressable accessibilityRole="button" accessibilityState={{expanded:!!expandedSources[msg.id]}} onPress={()=>setExpandedSources(old=>({...old,[msg.id]:!old[msg.id]}))} style={{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text style={{...d.type.headline,color:c.gold}}>Sources {msg.links?.length?'('+msg.links.length+')':''}</Text><Text style={{color:c.gold,fontSize:19}}>{expandedSources[msg.id]?'−':'+'}</Text></Pressable>
+            {expandedSources[msg.id]&&<>
+            {!!msg.links?.length&&msg.links.map((link,index)=><Pressable key={'source-'+index} accessibilityRole="link" onPress={()=>{close();if(link.kind==='scripture')navigation.navigate('BibleTab',{studyReference:{book:link.book,chapter:link.chapter,verse:link.verse,edition:link.edition}});else navigation.navigate('Home',{screen:'AncientLibrary',params:{workId:link.workId,readingPage:link.page,query:'',collection:link.collection||'All'}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{link.label} ›</Text></Pressable>)}
             {!msg.links?.length&&(msg.source||'').split('; ').map((label,index)=>{const m=label.match(/^(.+?) (\d+):(\d+) \((?:Greek NT|Brenton LXX)/);if(!m)return null;const code=findBook(m[1]);if(!code)return null;const ref=m[1]+' '+m[2]+':'+m[3];return <Pressable key={index} accessibilityRole="link" onPress={()=>{close();navigation.navigate('Home',{screen:'BibleLibrary',params:{studyReference:{book:code,chapter:m[2],verse:m[3],edition:isNewTestament(code)?'Greek NT':'Brenton'}}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{ref} ›</Text></Pressable>})}
             {!msg.links?.some(link=>link.kind==='work')&&(readingLinks[profile]||[]).filter(([,url])=>!url.includes('biblegateway.com')).map(([title,url])=><Pressable key={url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{title} ↗</Text></Pressable>)}
+            </>}
+            <Pressable accessibilityRole="button" onPress={()=>void Share.share({message:msg.content+(msg.source?'\n\nSources: '+msg.source:'')}).catch(()=>{})} style={{minHeight:44,alignSelf:'flex-start',justifyContent:'center'}}><Text style={{color:c.muted,fontWeight:'600'}}>Share study with sources</Text></Pressable>
            </View>}
-           {msg.role==='father'&&<NarrationControl text={mode==='library'?msg.content.replace(/\nGreek: [^\n]+/g,'').replace(/^KJV reference: /gm,'').replace(/ \(Greek NT\)\s*/g,' '):msg.content} active={!showFatherGallery&&!loading} voiceProfile="study" label="Listen to study"/>}
+           {msg.role==='father'&&<NarrationControl text={mode==='library'?displayAnswer(msg.content):msg.content} active={!showFatherGallery&&!loading} voiceProfile="study" label="Listen to study"/>}
            {!!msg.source&&mode!=='library'&&<Text selectable style={{...d.type.supporting,color:c.muted,marginTop:10}}>Sources: {msg.source}</Text>}{msg.role==='father'&&mode==='live'&&<Pressable accessibilityRole="button" onPress={()=>reportAnswer(msg.content)} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><Text style={{color:c.muted,fontSize:12}}>Report answer</Text></Pressable>}
           </View>
          </View>)}
