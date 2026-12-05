@@ -1,4 +1,5 @@
 import React from 'react';
+import {BrandMark} from '../BrandIdentity';
 import {View,Text,Pressable} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg,{Path} from 'react-native-svg';
@@ -15,10 +16,12 @@ export const Header:React.FC<HeaderProps>=({title,subtitle,onSettings,onBack,sho
   style={({pressed})=>({width:44,height:44,borderRadius:14,backgroundColor:c.panel,borderWidth:1,borderColor:c.border,alignItems:'center',justifyContent:'center',opacity:pressed?.65:1})}>
   <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}><Path d={path} fill="none" stroke={c.gold} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"/></Svg>
  </Pressable>;
- return <View style={{backgroundColor:c.background,paddingTop:Math.max(insets.top+8,16),paddingBottom:d.space.base,paddingHorizontal:d.space.edge,borderBottomWidth:1,borderBottomColor:c.border}}>
+ return <View style={{backgroundColor:c.background,paddingTop:16,paddingBottom:d.space.base,paddingHorizontal:d.space.edge,borderBottomWidth:1,borderBottomColor:c.border}}>
   <View style={{width:'100%',maxWidth:1100,alignSelf:'center',flexDirection:'row',alignItems:'center',gap:d.space.md}}>
    {showBack&&onBack&&action('Go back','M15 5L8 12L15 19',onBack)}
+   <BrandMark size={44}/>
    <View style={{flex:1,gap:3}}>
+    <Text style={[d.type.eyebrow,{color:c.gold}]}>TORN VEIL MINISTRIES</Text>
     <Text accessibilityRole="header" style={[d.type.title,{color:c.text}]}>{title}</Text>
     {!!subtitle&&<Text style={[d.type.supporting,{color:c.muted}]}>{subtitle}</Text>}
    </View>
