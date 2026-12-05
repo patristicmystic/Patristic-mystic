@@ -94,11 +94,11 @@ function CompleteBook({book,owner,study,request,onReaderJump}:{book:Audiobook;ow
   </>}
  </View>;
 }
-function RecordedPlayer({source,storageKey,autoPlay,onNext}:{source:number;storageKey:string;autoPlay:boolean;onNext:()=>void}){
+export function RecordedPlayer({source,storageKey,autoPlay=false,onNext,active=true,label='book'}:{source:number;storageKey:string;autoPlay?:boolean;onNext?:()=>void;active?:boolean;label?:string}){
  const {colors:c}=useAppearance();const focused=useIsFocused();
  const player=useAudioPlayer(source,{updateInterval:500});const status=useAudioPlayerStatus(player);
  const [ready,setReady]=useState(false),[rate,setRate]=useState(1),[error,setError]=useState('');
- const focusRef=useRef(focused);focusRef.current=focused;const playRef=useRef(autoPlay);playRef.current=autoPlay;
+ const focusRef=useRef(focused&&active);focusRef.current=focused&&active;const playRef=useRef(autoPlay);playRef.current=autoPlay;
  const restoring=useRef(false),restored=useRef(false),completed=useRef(false),last=useRef(0),alive=useRef(true);
  const [sleep,setSleep]=useState(0);const sleepTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>()=>{if(sleepTimer.current)clearTimeout(sleepTimer.current)},[]);
@@ -108,18 +108,18 @@ function RecordedPlayer({source,storageKey,autoPlay,onNext}:{source:number;stora
  const persist=()=>{const v=latest.current;if(restored.current&&v.duration>0)void AsyncStorage.setItem(storageKey,String(v.time>=v.duration-.5?0:v.time)).catch(()=>{});};
  useEffect(()=>{alive.current=true;void setAudioModeAsync({playsInSilentMode:true}).catch(()=>setError('Unable to configure audio.'));return()=>{alive.current=false;persist();};},[]);
  useEffect(()=>{if(!status.isLoaded||duration<=0||restoring.current||restored.current)return;restoring.current=true;void AsyncStorage.getItem(storageKey).then(async raw=>{if(!alive.current)return;const saved=Number(raw||0);if(Number.isFinite(saved)&&saved>0&&saved<duration-1)await player.seekTo(saved);}).catch(()=>{}).finally(()=>{restoring.current=false;if(alive.current){restored.current=true;setReady(true);if(playRef.current&&focusRef.current&&AppState.currentState==='active')try{player.play()}catch{setError('Unable to play recording.')}}});},[status.isLoaded,duration]);
- useEffect(()=>{if(!focused){try{player.pause()}catch{}persist();}},[focused]);
+ useEffect(()=>{if(!focused||!active){try{player.pause()}catch{}persist();}},[focused,active]);
  useEffect(()=>{const sub=AppState.addEventListener('change',s=>{if(s!=='active'){try{player.pause()}catch{}persist();}});return()=>sub.remove();},[]);
  useEffect(()=>{if(ready&&Date.now()-last.current>=5000){last.current=Date.now();persist();}},[time,ready]);
- useEffect(()=>{if(ready&&status.didJustFinish&&focusRef.current&&!completed.current){completed.current=true;persist();onNext();}},[status.didJustFinish,ready]);
- function toggle(){try{if(status.playing){player.pause();persist();}else{completed.current=false;if(time>=duration-.5)void player.seekTo(0).then(()=>player.play()).catch(()=>setError('Unable to restart.'));else player.play();}}catch{setError('Unable to play recording.');}}
+ useEffect(()=>{if(ready&&status.didJustFinish&&focusRef.current&&!completed.current){completed.current=true;persist();onNext?.();}},[status.didJustFinish,ready]);
+ function toggle(){if(!focused||!active||AppState.currentState!=='active')return;try{if(status.playing){player.pause();persist();}else{completed.current=false;if(time>=duration-.5)void player.seekTo(0).then(()=>player.play()).catch(()=>setError('Unable to restart.'));else player.play();}}catch{setError('Unable to play recording.');}}
  function seek(delta:number){void player.seekTo(Math.max(0,Math.min(duration,time+delta))).catch(()=>setError('Unable to seek.'));}
  const small=(label:string,fn:()=>void)=><Pressable accessibilityRole="button" disabled={!ready} onPress={fn} style={{minHeight:44,minWidth:60,alignItems:'center',justifyContent:'center'}}><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;
  return <View style={{gap:14,alignItems:'center'}}>
   <View style={{width:'100%',height:5,backgroundColor:c.border,borderRadius:3,overflow:'hidden'}}><View style={{width:(duration>0?Math.min(1,time/duration)*100:0)+'%',height:5,backgroundColor:c.gold}}/></View>
   <View style={{width:'100%',flexDirection:'row',justifyContent:'space-between'}}><Text style={{color:c.muted}}>{formatTime(time)}</Text><Text style={{color:c.muted}}>{formatTime(duration)}</Text></View>
-  <View style={{flexDirection:'row',alignItems:'center',gap:24}}>{small('−15s',()=>seek(-15))}<Pressable accessibilityRole="button" accessibilityLabel={status.playing?'Pause book':'Play book'} disabled={!ready} onPress={toggle} style={{width:80,height:80,borderRadius:40,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:ready?1:.4}}><Svg width={36} height={36} viewBox="0 0 24 24"><Path d={status.playing?'M8 4H11V20H8Z M14 4H17V20H14Z':'M8 4L20 12L8 20Z'} fill={c.inverse}/></Svg></Pressable>{small('+15s',()=>seek(15))}</View>
+  <View style={{flexDirection:'row',alignItems:'center',gap:24}}>{small('−15s',()=>seek(-15))}<Pressable accessibilityRole="button" accessibilityLabel={(status.playing?'Pause ':'Play ')+label} disabled={!ready||!active||!focused} onPress={toggle} style={{width:80,height:80,borderRadius:40,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:ready?1:.4}}><Svg width={36} height={36} viewBox="0 0 24 24"><Path d={status.playing?'M8 4H11V20H8Z M14 4H17V20H14Z':'M8 4L20 12L8 20Z'} fill={c.inverse}/></Svg></Pressable>{small('+15s',()=>seek(15))}</View>
   <View style={{flexDirection:'row',justifyContent:'center',gap:22}}>{small(rate+'×',()=>{const next=rate===1?1.25:rate===1.25?1.5:1;try{player.playbackRate=next;setRate(next)}catch{setError('Unable to change speed.')}})}{small(sleep?'Sleep '+sleep+'m':'Sleep timer',cycleSleep)}</View>
-  <Text style={[d.type.supporting,{color:c.muted}]}>Recorded audiobook · AI narration when synthesized</Text>{!!(error||status.error)&&<Text style={{color:c.muted}}>{error||'Unable to load this recording.'}</Text>}
+  <Text style={[d.type.supporting,{color:c.muted}]}>Recorded narration · AI voice when synthesized</Text>{!!(error||status.error)&&<Text style={{color:c.muted}}>{error||'Unable to load this recording.'}</Text>}
  </View>;
 }
