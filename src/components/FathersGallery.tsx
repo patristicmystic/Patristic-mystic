@@ -40,7 +40,7 @@ function normalize(value:string){
   .replace(/[^a-z]/g,'');
 }
 
-function findAuthor(name:string){
+export function findAuthor(name:string){
  const n=normalize(name);
 
  const authors:string[]=Array.from(
