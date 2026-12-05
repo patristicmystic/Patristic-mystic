@@ -6,6 +6,7 @@ import {featuredTeachings} from '../data/featuredTeachings';
 import Svg,{Path} from 'react-native-svg';
 import {AppearancePicker,DashboardWidgets,useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
+import studyPaths from '../data/studyPaths.json';
 import React,{useEffect,useState,useRef,useCallback} from 'react';
 import {useFocusEffect} from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
@@ -37,7 +38,20 @@ export function Button({label,onPress,disabled=false}:{label:string;onPress:()=>
 export function Card({title,body,onPress}:{title:string;body:string;onPress?:()=>void}){return <Pressable accessibilityRole={onPress?'button':undefined} disabled={!onPress} onPress={onPress} style={({pressed})=>[S.card,{opacity:pressed?.75:1}]}><Text style={S.heading}>{title}{onPress?'  ›':''}</Text><Text style={S.muted}>{body}</Text></Pressable>}
 const lessons=[{title:'Sonship',description:'Adoption, inheritance and identity in Christ.',reading:'Romans 8:14–17; Galatians 4:4–7; John 1:12–13',reflection:'Christ is Son by nature; we receive adoption by grace. How does the Spirit bear witness to our adoption?'},{title:'Union with God',description:'Communion with the Father through the Son in the Holy Spirit.',reading:'John 17:20–26; 2 Peter 1:3–4; 2 Corinthians 3:18',reflection:'Participation in God’s life does not erase the Creator–creature distinction. What does transformation in Christ mean in practice?'},{title:'Church Fathers',description:'Read the ancient Christian witnesses in context.',reading:'Irenaeus, Against Heresies III.19.1; Athanasius, On the Incarnation 54.3; Ignatius, Ephesians 9',reflection:'Compare each author’s argument in context. How does incarnation shape Christian salvation?'},{title:'Living Spirit',description:'Prayer, spiritual gifts, hearing God and discernment.',reading:'1 Corinthians 12–14; 1 Thessalonians 5:19–22; 1 John 4:1',reflection:'Practice prayer and humility. Test impressions rather than treating them as automatically divine; seek wise counsel.'},{title:'Living Temple',description:'Humanity as dwelling place, priest and son.',reading:'Exodus 25:8; John 2:19–21; 1 Corinthians 3:16–17; 6:19–20',reflection:'Distinguish Christ as temple, the corporate Church as temple, and the body as temple in their respective contexts.'}];
 export function SanctuaryHome({navigation}:any){return <TodayDashboard navigation={navigation}/>;}
-export function Academy({route,navigation}:any){const {session}=useAuth();const [msg,setMsg]=useState('');return <Page><Text style={S.title}>Mystic Academy</Text><Text style={S.muted}>Starter study paths — editorial summaries, not direct patristic quotations.</Text>{lessons.filter(x=>!route.params?.pillar||x.title===route.params.pillar).map(x=><View key={x.title} style={S.card}><Text style={S.heading}>{x.title}</Text><Text style={S.body}>{x.description}</Text><Text style={S.muted}>{x.reading}</Text><Text style={S.body}>{x.reflection}</Text><Button label="Save study progress" onPress={async()=>{if(!session){navigation.navigate('AccountTab');return;}try{await api('/rest/v1/sanctuary_entries','POST',{kind:'progress',title:x.title,body:'Completed starter reflection'},session.access_token);setMsg('Progress saved.');}catch(e){setMsg(String(e));}}}/></View>)}<Text style={S.muted}>{msg}</Text></Page>}
+export function Academy({route,navigation}:any){
+ const pillar=route.params?.pillar;
+ return <Page>
+  <Text style={S.eyebrow}>GUIDED FORMATION</Text>
+  <Text style={S.title}>{pillar||'Mystic Academy'}</Text>
+  <Text style={S.muted}>Introductory reflections and guided lessons. Completion is tracked in The Journey, not in your private journal.</Text>
+  {!pillar&&<Button label="Begin the Path of Sonship" onPress={()=>navigation.navigate('Journey')}/>}
+  {lessons.filter(x=>!pillar||x.title===pillar).map(x=><View key={x.title} style={S.card}>
+   <Text style={S.heading}>{x.title}</Text><Text style={S.body}>{x.description}</Text><Text style={S.muted}>{x.reading}</Text><Text style={S.body}>{x.reflection}</Text>
+   {studyPaths.filter(p=>p.pillar===x.title).map(p=><Button key={p.id} label={p.title+' ›'} onPress={()=>navigation.push('Journey',{id:p.id})}/>)}
+  </View>)}
+  <Button label="View all guided study" onPress={()=>navigation.navigate('Journey')}/>
+ </Page>;
+}
 async function openLink(url:string){if(!/^https:\/\//i.test(url)){Alert.alert('Not configured','The ministry must provide the official link.');return;}try{await Linking.openURL(url);}catch{Alert.alert('Unable to open link');}}
 export function Shop(){return <Page><Text style={S.title}>Patristic Mystic Shop</Text><Text style={S.body}>Explore ministry merchandise and publications through the official storefront.</Text><Button label="Open official shop" disabled={!ministry.shop} onPress={()=>void openLink(ministry.shop)}/>{!ministry.shop&&<Text style={S.muted}>Store URL pending ministry configuration.</Text>}<Card title="A House Not Made With Hands" body="Explore the book and its themes of dwelling, priesthood and sonship." onPress={()=>void openLink(ministry.book)}/></Page>}
 type Teaching={id:string;title:string;description:string;pillar:string;youtube_url:string;featured:boolean;minutes?:number};
