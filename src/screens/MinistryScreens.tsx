@@ -11,7 +11,7 @@ import {useFocusEffect} from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {View,Text,ScrollView,Pressable,TextInput} from '@theme/Appearance';
-import {Image,Linking,StyleSheet,Alert,Share,Platform,useWindowDimensions} from 'react-native';
+import {Image,Linking,StyleSheet,Alert,Share,Platform,useWindowDimensions,View as NativeView,Pressable as NativePressable,Text as NativeText,ScrollView as NativeScrollView} from 'react-native';
 import {api,configured,useAuth} from '../auth/Auth';
 import {ministry,palette as p} from '../config/ministry';
 import {useDispatch} from 'react-redux';
@@ -87,20 +87,20 @@ function teachingVideoId(url:string){
 function TeachingVideo({item,onPlay,featured=false}:{item:Teaching;onPlay:()=>void;featured?:boolean}){
  const {colors:c}=useAppearance();
  const videoId=teachingVideoId(item.youtube_url);
- return <Pressable accessibilityRole="button" accessibilityLabel={'Watch '+item.title} onPress={onPlay} style={({pressed})=>({backgroundColor:featured?c.hero:c.panel,borderRadius:featured?d.radius.hero:d.radius.panel,borderColor:featured?c.heroLine:c.border,borderWidth:1,overflow:'hidden',opacity:pressed?.8:1})}>
-  <View style={{aspectRatio:16/9,backgroundColor:c.hero,justifyContent:'center',alignItems:'center'}}>
-   {videoId&&<Image source={{uri:'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg'}} resizeMode="contain" style={{position:'absolute',width:'100%',height:'100%'}}/>}
-   <View style={{width:58,height:58,borderRadius:29,backgroundColor:'rgba(21,19,16,0.8)',borderColor:'#E5C78C',borderWidth:1,alignItems:'center',justifyContent:'center'}}>
+ return <NativePressable accessibilityRole="button" accessibilityLabel={'Watch '+item.title} onPress={onPlay} style={({pressed})=>({backgroundColor:featured?c.hero:c.panel,borderRadius:featured?d.radius.hero:d.radius.panel,borderColor:featured?c.heroLine:c.border,borderWidth:1,overflow:'hidden',opacity:pressed?.8:1})}>
+  <NativeView style={{aspectRatio:16/9,backgroundColor:c.hero,justifyContent:'center',alignItems:'center'}}>
+   {videoId&&<Image source={{uri:'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg'}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>}
+   <NativeView style={{width:58,height:58,borderRadius:29,backgroundColor:'rgba(21,19,16,0.8)',borderColor:'#E5C78C',borderWidth:1,alignItems:'center',justifyContent:'center'}}>
     <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M7 4L20 12L7 20Z" fill="#E5C78C"/></Svg>
-   </View>
-  </View>
-  <View style={{padding:featured?20:16,gap:8}}>
-   <Text style={{...d.type.eyebrow,color:featured?'#E5C78C':c.gold}}>{featured?'FEATURED TEACHING':item.pillar.toUpperCase()}{item.minutes?' · '+item.minutes+' MIN':''}</Text>
-   <Text style={{...d.type.section,color:featured?c.onHero:c.text}}>{item.title}</Text>
-   {featured&&<Text style={{...d.type.supporting,color:'#D6C4A5'}}>{item.description}</Text>}
-   <Text style={{color:featured?'#E5C78C':c.gold,fontWeight:'600'}}>Watch in Patristic Mystic  ›</Text>
-  </View>
- </Pressable>;
+   </NativeView>
+  </NativeView>
+  <NativeView style={{padding:featured?20:16,gap:8}}>
+   <NativeText style={{...d.type.eyebrow,color:featured?'#E5C78C':c.gold}}>{featured?'FEATURED TEACHING':item.pillar.toUpperCase()}{item.minutes?' · '+item.minutes+' MIN':''}</NativeText>
+   <NativeText style={{...d.type.section,color:featured?c.onHero:c.text}}>{item.title}</NativeText>
+   {featured&&<NativeText style={{...d.type.supporting,color:'#D6C4A5'}}>{item.description}</NativeText>}
+   <NativeText style={{color:featured?'#E5C78C':c.gold,fontWeight:'600'}}>Watch in Patristic Mystic  ›</NativeText>
+  </NativeView>
+ </NativePressable>;
 }
 export function Teachings({navigation}:any){
  const {colors:c}=useAppearance();
@@ -130,9 +130,9 @@ export function Teachings({navigation}:any){
   </View>
   {hero&&<TeachingVideo item={hero} featured onPlay={()=>setPlaying(hero)}/>}
   <TextInput style={S.input} value={search} onChangeText={setSearch} placeholder="Find a teaching" accessibilityLabel="Search teachings" placeholderTextColor={c.muted}/>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>
+  <NativeView style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
    {['All',...ministryCollections.map(x=>x.title)].map(x=><Pressable key={x} accessibilityRole="button" accessibilityState={{selected:filter===x}} onPress={()=>setFilter(x)} style={[S.chip,filter===x&&{backgroundColor:c.gold,borderColor:c.gold}]}><Text style={filter===x?S.buttonText:S.body}>{x}</Text></Pressable>)}
-  </ScrollView>
+  </NativeView>
   <Text style={S.heading}>{filter==='All'?'Selected teachings':filter}</Text>
   <View style={{flexDirection:width>=760?'row':'column',flexWrap:'wrap',justifyContent:'space-between',gap:16}}>
    {videos.filter(x=>x.id!==hero?.id).map(x=><View key={x.id} style={{width:width>=760?'48.5%':'100%'}}><TeachingVideo item={x} onPlay={()=>setPlaying(x)}/></View>)}
@@ -312,7 +312,7 @@ function AccountProfile({session,onDeleted}:{session:{access_token:string;user:{
   try{
    const result=await api('/functions/v1/delete-account','POST',{password:deletePassword,confirmation:deleteWord},session.access_token);
    if(result?.deleted!==true)throw new Error('Deletion not confirmed.');
-   try{await AsyncStorage.multiRemove(['pm.personal.journal.v2.'+session.user.id,'pm.ai.consent.v1.'+session.user.id]);}
+   try{await AsyncStorage.multiRemove(['pm.personal.journal.v2.'+session.user.id,'pm.ai.consent.v1.'+session.user.id,'pm.ai.openai.consent.v1.'+session.user.id]);}
    catch{Alert.alert('Local cleanup','Your online account was deleted. Some device-only data may remain on this device.');}
    onDeleted();
   }catch{setError('Account deletion could not be confirmed. Sign in again and contact the ministry if the problem continues.');}
