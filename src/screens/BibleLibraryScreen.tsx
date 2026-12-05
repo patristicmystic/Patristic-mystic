@@ -1,3 +1,4 @@
+import {bibleBookName,resolveBook} from '../data/scriptureBooks';
 import {BrandSignature} from '../components/BrandIdentity';
 import BiblePassagePicker from '../components/BiblePassagePicker';
 import GreekStudyVerse from '../components/GreekStudyVerse';
@@ -16,52 +17,13 @@ import corpus from '../data/scriptureLibrary.json';
 type Books = Record<string,Record<string,string[][]>>;
 const library = corpus as unknown as Record<string,Books>;
 
-const names:Record<string,string> = {
-gen:'Genesis',exo:'Exodus',exod:'Exodus',lev:'Leviticus',
-num:'Numbers',deu:'Deuteronomy',deut:'Deuteronomy',
-jos:'Joshua',josh:'Joshua',jdt:'Judith',
-psa:'Psalms',ps:'Psalms',pro:'Proverbs',prov:'Proverbs',
-wis:'Wisdom',sir:'Sirach',tob:'Tobit',isa:'Isaiah',
-mat:'Matthew',matt:'Matthew',mar:'Mark',mark:'Mark',mrk:'Mark',
-luk:'Luke',luke:'Luke',joh:'John',john:'John',jhn:'John',
-act:'Acts',acts:'Acts',rom:'Romans',gal:'Galatians',
-eph:'Ephesians',heb:'Hebrews',rev:'Revelation'
-};
 
-
-Object.assign(names,{
-  rut:'Ruth','1sa':'1 Samuel','2sa':'2 Samuel',
-  '1ki':'1 Kings','2ki':'2 Kings',
-  '1ch':'1 Chronicles','2ch':'2 Chronicles',
-  ezr:'Ezra',neh:'Nehemiah',est:'Esther',
-  job:'Job',ecc:'Ecclesiastes',sng:'Song of Songs',
-  lam:'Lamentations',bar:'Baruch',ezk:'Ezekiel',
-  dan:'Daniel',hos:'Hosea',jol:'Joel',amo:'Amos',
-  oba:'Obadiah',jon:'Jonah',mic:'Micah',
-  nam:'Nahum',hab:'Habakkuk',zep:'Zephaniah',
-  hag:'Haggai',zec:'Zechariah',mal:'Malachi',
-  '1ma':'1 Maccabees','2ma':'2 Maccabees',
-  '3ma':'3 Maccabees','4ma':'4 Maccabees',
-  '1es':'1 Esdras','2es':'2 Esdras',
-  man:'Prayer of Manasseh',oda:'Odes',
-  ps2:'Psalm 151',sus:'Susanna',
-  bel:'Bel and the Dragon',dag:'Greek Daniel',
-  esg:'Greek Esther',s3y:'Song of the Three',
-  '1co':'1 Corinthians','2co':'2 Corinthians',
-  php:'Philippians',col:'Colossians',
-  '1th':'1 Thessalonians','2th':'2 Thessalonians',
-  '1ti':'1 Timothy','2ti':'2 Timothy',
-  tit:'Titus',phm:'Philemon',jas:'James',
-  '1pe':'1 Peter','2pe':'2 Peter',
-  '1jn':'1 John','2jn':'2 John','3jn':'3 John',
-  jud:'Jude',jer:'Jeremiah',jdg:'Judges'
-});
 const bookmarkKey='pm.scripture.bookmarks.v1';
 type VerseRef={edition:string;book:string;chapter:string;number:string;text:string};
 const normalize=(t:string)=>t.normalize('NFD')
  .replace(/[\u0300-\u036f]/g,'').toLowerCase()
  .replace(/ς/g,'σ');
-const title=(b:string)=>names[b.toLowerCase()]||b;
+const title=bibleBookName;
 
 export default function BibleLibraryScreen({route}:any){
  const [edition,setEdition]=useState('Brenton');
@@ -142,22 +104,7 @@ const ed=typeof requested.edition==='string'&&
  Object.prototype.hasOwnProperty.call(library,requested.edition)
  ?requested.edition:'KJV Reference';
 
-  const aliases:Record<string,string[]> = {
-   JHN:['JHN','JOH','JOHN'],
-   LUK:['LUK','LUKE'],
-   ROM:['ROM','ROMANS'],
-   GAL:['GAL','GALATIANS'],
-   '2CO':['2CO','2COR'],
-   '1JN':['1JN','1JO'],
-   '1PE':['1PE','1PET'],
-   '2PE':['2PE','2PET']
-  };
-
-  const codes=aliases[requested.book]||[requested.book];
-
-  const match=Object.keys(library[ed]).find(
-   k=>codes.includes(k.toUpperCase())
-  );
+  const match=resolveBook(library[ed],requested.book);
 
   if(!match||!library[ed][match][requested.chapter]){
    setNotice('Requested chapter unavailable.');
@@ -196,11 +143,9 @@ const ed=typeof requested.edition==='string'&&
  const other=edition==='Brenton'?'Greek LXX':
   edition==='Greek LXX'?'Brenton':
   edition==='Greek NT'?'KJV Reference':
-  library['Greek LXX'][book]?'Greek LXX':'Greek NT';
+  resolveBook(library['Greek LXX'],book)?'Greek LXX':'Greek NT';
 
- const otherBook=Object.keys(library[other]).find(
-  b=>b.toLowerCase()===book.toLowerCase()
- );
+ const otherBook=resolveBook(library[other],book);
  const comparison=otherBook
   ?library[other][otherBook]?.[chapter]||[]:[];
 
