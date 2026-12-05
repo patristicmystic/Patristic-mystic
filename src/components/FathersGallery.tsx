@@ -98,7 +98,8 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
 
  const usable=Math.min(width,1100)-d.space.edge*2;
 
- const columns=fontScale>1.25?1:width>=900?3:width>=650?2:1;
+ const columns=fontScale>1.25?1:width>=900?3:width>=600?2:width>=360?2:1;
+ const compact=columns>1&&width<600;
 
  const cardWidth=Math.floor((usable-(columns-1)*12)/columns);
 
@@ -106,7 +107,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
   ?'Georgia':'serif';
 
  return <SafeAreaView
-  edges={[]}
+  edges={['top','left','right']}
   style={{
    flex:1,backgroundColor:c.background
   }}>
@@ -114,7 +115,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
   <ScrollView
    keyboardShouldPersistTaps="handled"
    contentContainerStyle={{
-    padding:d.space.edge,paddingBottom:64,
+    padding:d.space.edge,paddingBottom:30,
     gap:d.space.base,width:'100%',
     maxWidth:1100,alignSelf:'center'
    }}>
@@ -163,19 +164,19 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
        width:'100%',minWidth:0,opacity:pressed?.76:1,
        borderRadius:d.radius.panel,borderCurve:'continuous',
        overflow:'hidden',borderWidth:1,borderColor:c.border,
-       backgroundColor:c.panel,padding:12,flexDirection:'row',alignItems:'center',gap:10
+       backgroundColor:c.panel,padding:compact?0:14,flexDirection:compact?'column':'row',alignItems:compact?'stretch':'center',gap:compact?0:12
       })}>
 
       {image?<Image
        source={image}
-       resizeMode="contain"
+       resizeMode={compact?'cover':'contain'}
        style={{
-        width:76,
-        height:92,
-        borderRadius:12,borderWidth:1,borderColor:dark?'#85704B':'#C8B18B',
+        width:compact?'100%':88,
+        height:compact?158:108,
+        borderRadius:compact?0:12,borderWidth:compact?0:1,borderColor:dark?'#85704B':'#C8B18B',
         backgroundColor:c.quiet
        }}/>:<View style={{
-        width:76,height:92,
+        width:compact?'100%':88,height:compact?158:108,
         backgroundColor:c.border,
         alignItems:'center',
         justifyContent:'center'
@@ -187,18 +188,18 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
        </View>}
 
       <View style={{
-       flex:1,paddingVertical:8,paddingRight:26,gap:5
+       flex:1,paddingVertical:compact?12:8,paddingHorizontal:compact?12:0,paddingRight:compact?12:38,gap:5,minHeight:compact?100:0
       }}>
        <Text style={{
-        ...d.type.section,fontSize:19,lineHeight:24,color:c.text
+        ...d.type.section,fontSize:compact?18:20,lineHeight:compact?23:26,color:c.text
        }}>{p.name}</Text>
 
        <Text style={{color:c.muted,fontSize:12,lineHeight:18}}>{themes[p.id]||'Ancient Christian wisdom'}</Text>
-       <Text style={{color:c.gold,fontSize:13,fontWeight:'600',paddingTop:4}}>Study ›</Text>
+       <Text style={{color:c.gold,fontSize:13,fontWeight:'600',paddingTop:2}}>Study ›</Text>
       </View>
      </Pressable>
-     <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{position:'absolute',top:13,right:13,width:44,height:44,borderRadius:22,backgroundColor:'#211913',borderWidth:1,borderColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}>
-      <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke="#E5C78C" strokeWidth={1.5} strokeLinejoin="round" fill={marked?'#E5C78C':'none'}/></Svg>
+     <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{position:'absolute',top:8,right:8,width:44,height:44,borderRadius:22,backgroundColor:compact?'#211913':c.panel,borderWidth:1,borderColor:compact?'#E5C78C':c.border,alignItems:'center',justifyContent:'center'}}>
+      <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke={compact?'#E5C78C':c.gold} strokeWidth={1.5} strokeLinejoin="round" fill={marked?(compact?'#E5C78C':c.gold):'none'}/></Svg>
      </Pressable></View>;
     })}
    </View>
