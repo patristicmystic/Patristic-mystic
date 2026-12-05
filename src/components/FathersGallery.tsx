@@ -1,3 +1,4 @@
+import {BrandSignature} from './BrandIdentity';
 import {resolveFatherPortrait} from './FatherPortraits';
 
 import React,{useState} from 'react';
@@ -89,7 +90,7 @@ export default function FathersGallery({
   ?'Georgia':'serif';
 
  return <SafeAreaView
-  edges={['top']}
+  edges={[]}
   style={{
    flex:1,backgroundColor:c.background
   }}>
@@ -98,14 +99,11 @@ export default function FathersGallery({
    keyboardShouldPersistTaps="handled"
    contentContainerStyle={{
     padding:d.space.edge,paddingBottom:d.space.xxl,
-    gap:d.space.lg,width:'100%',
+    gap:d.space.base,width:'100%',
     maxWidth:1100,alignSelf:'center'
    }}>
 
-   <Text style={{
-    color:c.gold,fontSize:11,
-    letterSpacing:2
-   }}>PATRISTIC MYSTIC</Text>
+   <BrandSignature/>
 
    <Text style={{
     ...d.type.title,color:c.text
