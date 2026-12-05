@@ -1,3 +1,4 @@
+import {BrandSignature} from '../components/BrandIdentity';
 import {Alert as SourceAlert} from 'react-native';
 import {useWindowDimensions} from 'react-native';
 
@@ -269,9 +270,7 @@ export default function AncientLibraryScreen(
    alignSelf:'center'
   }}>
 
-  <Text style={{
-   color:c.gold,fontSize:11,letterSpacing:2
-  }}>PATRISTIC MYSTIC</Text>
+  <BrandSignature/>
 
   <Text style={{
    ...d.type.title,color:c.text
