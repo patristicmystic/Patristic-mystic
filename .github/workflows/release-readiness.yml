@@ -1,0 +1,50 @@
+name: Beta release readiness
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:server
+      - name: Check brand assets and native configuration
+        run: |
+          node - <<'JS'
+          const fs=require('node:fs');
+          const c=require('./app.json').expo;
+          const splash=c.plugins.find(x=>Array.isArray(x)&&x[0]==='expo-splash-screen')[1];
+          for (const p of [c.icon,splash.image,splash.dark.image,'assets/images/original-door.webp']) {
+            if (!fs.existsSync(p)||fs.statSync(p).size===0) throw Error('Missing brand asset: '+p);
+          }
+          if(c.icon!=='./assets/images/icon.png')throw Error('Unexpected app icon');
+          if(splash.backgroundColor!==splash.dark.backgroundColor)throw Error('Inconsistent splash theme');
+          console.log('Brand asset and native splash configuration checks passed');
+          JS
+      - name: Audit runtime dependencies
+        run: |
+          npm audit --omit=dev --json > runtime-audit.json || true
+          node - <<'JS'
+          const a=require('./runtime-audit.json');
+          if(a.error) throw Error(a.error.summary||'Audit unavailable');
+          console.log(JSON.stringify(a.metadata?.vulnerabilities||{},null,2));
+          for(const [name,v] of Object.entries(a.vulnerabilities||{})){
+            console.log(name,v.severity,v.isDirect?'direct':'transitive',v.range);
+          }
+          JS
+      - name: Upload dependency audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-dependency-audit
+          path: runtime-audit.json
+          if-no-files-found: ignore
