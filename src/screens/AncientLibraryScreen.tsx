@@ -35,9 +35,7 @@ export default function AncientLibraryScreen(
 
  const usableWidth=Math.min(width,1050)-40;
 
- const columns=fontScale>1.2?1:
-  width>=850?3:
-  width>=420?2:1;
+ const columns=fontScale>1.2?1:width>=850?2:1;
 
  const cardWidth=(
   usableWidth-(columns-1)*12
@@ -50,6 +48,7 @@ export default function AncientLibraryScreen(
 
  const [query,setQuery]=useState(input);
  const [author,setAuthor]=useState('All');
+ const [authorMenu,setAuthorMenu]=useState(false);
  const [collectionType,setCollectionType]=
   useState('All');
  
@@ -333,34 +332,8 @@ export default function AncientLibraryScreen(
    )}
   </View>
 
-  <View style={{
-   flexDirection:'row',
-   flexWrap:'wrap',gap:8
-  }}>
-   {['All',...authors.filter(a=>
-   library.some(w=>w.author===a&&
-    (collectionType==='All'||
-     w.collection===collectionType))
-   )].map(a=>
-    <Pressable key={a}
-     accessibilityRole="button"
-     accessibilityState={{
-      selected:author===a
-     }}
-     onPress={()=>{
-      setAuthor(a);setLimit(25);
-     }}
-     style={{
-      backgroundColor:
-       a===author?c.gold:c.panel,
-      padding:12,borderRadius:d.radius.pill,borderWidth:1,borderColor:c.border
-     }}>
-     <Text style={{
-      color:a===author?c.inverse:c.text
-     }}>{a}</Text>
-    </Pressable>
-   )}
-  </View>
+  <Pressable accessibilityRole="button" accessibilityState={{expanded:authorMenu}} onPress={()=>setAuthorMenu(v=>!v)} style={{minHeight:44,paddingVertical:10,borderBottomWidth:1,borderColor:c.border,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:c.text,fontWeight:'600',flex:1}}>{author==='All'?'All authors':author}</Text><Text style={{color:c.gold}}>{authorMenu?'−':'⌄'}</Text></Pressable>
+  {authorMenu&&<View style={{gap:4}}>{['All',...authors.filter(a=>library.some(w=>w.author===a&&(collectionType==='All'||(w.collection||'Christian')===collectionType)))].map(a=><Pressable key={a} accessibilityRole="button" accessibilityState={{selected:author===a}} onPress={()=>{setAuthor(a);setLimit(25);setAuthorMenu(false)}} style={{minHeight:44,padding:12,borderRadius:10,backgroundColor:a===author?c.raised:c.panel}}><Text style={{color:c.text}}>{a==='All'?'All authors':a}</Text></Pressable>)}</View>}
 
   <Text style={{color:c.gold,fontSize:12}}>
    {q
@@ -409,13 +382,10 @@ export default function AncientLibraryScreen(
      onPress={()=>open(work)}
      style={[
       surface,{
-       width:cardWidth,minWidth:0,
-       minHeight:160
+       width:columns===1?'100%':cardWidth,minWidth:0,
+       minHeight:100,borderWidth:1,borderColor:c.border,borderRadius:12,padding:15
       }
      ]}>
-     <Text style={{
-      ...d.type.eyebrow,color:c.gold
-     }}>ORIGINAL WRITINGS</Text>
      <Text style={{
       color:c.gold,fontSize:12
      }}>{work.author}</Text>
