@@ -1,6 +1,6 @@
 import React,{useMemo,useState,useRef} from 'react';
 import {View,Text,Pressable,PanResponder} from 'react-native';
-import Svg,{Polygon,Ellipse,Rect,Defs,LinearGradient,Stop,Path} from 'react-native-svg';
+import Svg,{Polygon,Ellipse,Rect,Defs,LinearGradient,Stop,Path,Circle,Text as SvgText,G} from 'react-native-svg';
 import {useAppearance} from '../theme/Appearance';
 
 type Point=[number,number,number];
@@ -8,6 +8,14 @@ type Face={points:Point[];fill:string};
 type Block={x:number;y:number;z:number;w:number;d:number;h:number;color:string};
 const stone='#C4A779',gold='#C89A47',wood='#80542F',linen='#E2D6BA',purple='#74496F';
 const box=(x:number,y:number,z:number,w:number,d:number,h:number,color:string):Block=>({x,y,z,w,d,h,color});
+// These marker positions belong to our illustrative geometry, not surveyed coordinates.
+const landmarks:Point[][]=[
+ [[0,5.4,.05],[-4,-.4,.05],[-2,2,.08],[0,1,2.5]],
+ [[0,4.4,.9],[0,3.5,.95],[0,2.1,.7],[-1.55,-.15,.95],[1.53,-.15,.85],[0,-1,.95],[1.5,-1.9,2.5],[0,-2.8,.95]],
+ [[0,1.4,.4],[-4.1,2.7,.9],[0,3.4,1.2],[0,-.3,.4],[0,-3.3,.7]],
+ [[-5.8,3,.1],[0,4,.1],[0,2,.1],[0,1,.4],[0,-.7,.4],[0,-3.3,.4]],
+ [[0,4.4,.2],[0,1.5,.2],[-2.8,-1.95,1.72],[-1.65,-1.95,1.72],[0,-1.8,2.4],[1.65,-1.95,1.72],[2.8,-1.95,1.72],[0,-3.1,1.1]]
+];
 function geometry(scene:number){
  const blocks:Block[]=[box(-8,-6,-.35,16,12,.35,scene===0?'#536749':stone)];
  const add=(...b:Block[])=>blocks.push(...b);
@@ -15,13 +23,23 @@ function geometry(scene:number){
   add(box(x,y,0,w,.15,h,color),box(x,y+d,0,w,.15,h,color),box(x,y,0,.15,d,h,color),box(x+w,y,0,.15,d,h,color));
  }
  function column(x:number,y:number,h=2.7,color=stone){add(box(x-.15,y-.15,0,.3,.3,h,color),box(x-.24,y-.24,0,.48,.48,.18,color),box(x-.24,y-.24,h-.15,.48,.48,.15,color))}
+ function menorah(x:number,y:number,z:number){
+  add(box(x-.26,y-.17,z,.52,.34,.09,gold),box(x-.055,y-.055,z+.09,.11,.11,.75,gold));
+  for(let i=-3;i<=3;i++){const dx=i*.14;const h=.24+Math.abs(i)*.09;
+   if(i!==0){add(box(x+Math.min(0,dx),y-.035,z+.79-h,Math.abs(dx),.07,.075,gold),box(x+dx-.033,y-.033,z+.79-h,.066,.066,h,gold));}
+   add(box(x+dx-.055,y-.055,z+.78,.11,.11,.09,'#E9C46C'),box(x+dx-.025,y-.025,z+.87,.05,.05,.08,'#F9D98C'));
+  }
+ }
  if(scene===0){
   add(box(-7,-1,0,14,1.2,.03,'#6B9AA3'));
   [[-5,-3],[-3,3],[4,3],[6,-3],[0,-3],[0,1]].forEach(([x,y],i)=>{add(box(x-.12,y-.12,0,.24,.24,1.5,wood),box(x-.6,y-.6,1.15,1.2,1.2,1.3,i===5?'#A9A15C':'#74865A'))});
  }else if(scene===1){
   fence(-6,-4.5,12,9,.85,linen);
   add(box(-2.3,-3.8,0,4.6,5.2,.12,wood),box(-2.3,-3.8,.12,.18,5.2,2.4,gold),box(-2.3,-3.8,.12,4.6,.18,2.4,gold),box(2.12,-3.8,.12,.18,5.2,2.4,gold),box(-2.3,-1.9,.12,4.6,.12,2.35,purple));
-  add(box(-.8,3,0,1.6,1.1,.9,'#986D42'),box(-.4,1.8,0,.8,.6,.65,'#AF8B5A'),box(-.65,-3.1,.12,1.3,.65,.7,gold),box(-1.9,-.5,.12,.65,.7,.8,gold),box(1.2,-.5,.12,.65,.7,.75,gold),box(-.35,-1.25,.12,.7,.65,.9,gold));
+  add(box(-.8,3,0,1.6,1.1,.9,'#986D42'),box(-.4,1.8,0,.8,.6,.65,'#AF8B5A'),box(-.65,-3.1,.12,1.3,.65,.7,gold),box(1.2,-.5,.12,.65,.7,.75,gold),box(-.35,-1.25,.12,.7,.65,.9,gold));
+  menorah(-1.55,-.15,.12);
+  for(let i=0;i<6;i++)add(box(1.25+(i%3)*.19,-.45+Math.floor(i/3)*.27,.88,.15,.18,.045,'#CFA76F'));
+  for(let i=0;i<4;i++)add(box(-.91+(i%2)*1.55,2.96+Math.floor(i/2)*1.05,.86,.16,.16,.14,'#B8894C'));
  }else if(scene===2||scene===3){
   fence(-7,-5,14,10,scene===3?1.15:.65,stone);
   add(box(-3.8,-4.5,0,7.6,6,.35,'#D8C6A5'),box(-3,-4.1,.35,.32,5.3,3.6,stone),box(2.68,-4.1,.35,.32,5.3,3.6,stone),box(-3,-4.1,.35,6,.32,3.6,stone),box(-3,-2,.35,6,.18,3.5,scene===3?linen:gold));
@@ -40,9 +58,10 @@ function geometry(scene:number){
  return blocks;
 }
 function shade(hex:string,factor:number){const n=parseInt(hex.slice(1),16);return '#'+[n>>16&255,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*factor))).toString(16).padStart(2,'0')).join('')}
+function projector(angle:number){const a=angle*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a);return ([x,y,z]:Point)=>[180+(x*cs-y*sn)*12,145+(x*sn+y*cs)*6.7-z*19];}
 function renderFaces(blocks:Block[],angle:number){
  const a=angle*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a);
- const project=([x,y,z]:Point)=>[180+(x*cs-y*sn)*12,145+(x*sn+y*cs)*6.7-z*19];
+ const project=projector(angle);
  const faces:{points:string;fill:string;depth:number}[]=[];
  for(const b of blocks){
   const {x,y,z,w,d,h,color}=b;
@@ -52,9 +71,13 @@ function renderFaces(blocks:Block[],angle:number){
  }
  return faces.sort((a,b)=>a.depth-b.depth);
 }
-export default function SacredSpaceModel({scene,title}:{scene:number;title:string}){
+export default function SacredSpaceModel({scene,title,station,onSelect,stationNames}:{scene:number;title:string;station:number;onSelect:(index:number)=>void;stationNames:string[]}){
  const {colors:c}=useAppearance();const [angle,setAngle]=useState(35);const start=useRef(35);const current=useRef(angle);current.current=angle;
- const faces=useMemo(()=>renderFaces(geometry(scene),angle),[scene,angle]);
+ const blocks=useMemo(()=>geometry(scene),[scene]);
+ const faces=useMemo(()=>renderFaces(blocks,angle),[blocks,angle]);
+ const project=projector(angle);
+ const markers=(landmarks[scene]||[]).map(project);
+ const [showMarkers,setShowMarkers]=useState(true);
  const drag=useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>Math.abs(g.dx)>12&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderGrant:()=>{start.current=current.current},onPanResponderMove:(_,g)=>setAngle(start.current+g.dx*.55)}),[]);
  return <View style={{gap:10}}>
   <View accessibilityLabel={'Illustrative three-dimensional architectural model of '+title} style={{borderRadius:20,overflow:'hidden',borderWidth:1,borderColor:c.heroLine,backgroundColor:'#211913'}} {...drag.panHandlers}>
@@ -63,11 +86,14 @@ export default function SacredSpaceModel({scene,title}:{scene:number;title:strin
     <Rect width={360} height={280} fill="url(#sceneGround)"/>
     <Ellipse cx={180} cy={201} rx={135} ry={35} fill="#0C0907" opacity={.65}/>
     {faces.map((f,i)=><Polygon key={i} points={f.points} fill={f.fill} stroke="#3F3328" strokeWidth={.45} strokeLinejoin="round"/>)}
+    {showMarkers&&markers.map(([x,y],i)=><G key={i} onPress={()=>onSelect(i)} accessibilityLabel={stationNames[i]}><Path d={'M'+x+' '+(y-10)+'V'+y} stroke="#E5C78C" strokeWidth={1.4}/><Circle cx={x} cy={y-19} r={12} fill={station===i?'#E5C78C':'#211913'} stroke="#E5C78C" strokeWidth={1.3}/><SvgText x={x} y={y-15} fontSize={10} fontWeight="bold" textAnchor="middle" fill={station===i?'#211913':'#FFF4DF'}>{i+1}</SvgText></G>)}
    </Svg>
   </View>
   <View style={{flexDirection:'row',gap:8,alignItems:'center',justifyContent:'space-between'}}>
    {[-45,0,45].map((delta,i)=><Pressable key={i} accessibilityRole="button" accessibilityLabel={delta===0?'Reset view':delta<0?'Rotate left':'Rotate right'} onPress={()=>setAngle(v=>delta===0?35:v+delta)} style={{flex:1,minHeight:44,borderWidth:1,borderColor:c.border,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:c.panel}}><Text style={{color:c.gold,fontWeight:'600'}}>{delta===0?'Reset':delta<0?'‹ Rotate':'Rotate ›'}</Text></Pressable>)}
   </View>
-  <Text style={{color:c.muted,fontSize:12,lineHeight:18}}>Interactive 3-D study model · illustrative cutaway, not a scale reconstruction. Drag horizontally to rotate.</Text>
+  <Pressable accessibilityRole="button" accessibilityState={{selected:showMarkers}} onPress={()=>setShowMarkers(v=>!v)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{showMarkers?'Hide numbered stations':'Show numbered stations'}</Text></Pressable>
+  <Text style={{color:c.text,fontSize:15,fontWeight:'600'}}>{stationNames[station]}</Text>
+  <Text style={{color:c.muted,fontSize:12,lineHeight:18}}>Illustrative cutaway · not a scale reconstruction. Drag to rotate; tap a number to study its station.</Text>
  </View>;
 }
