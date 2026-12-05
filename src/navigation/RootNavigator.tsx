@@ -69,7 +69,7 @@ const HomeStackNavigator = () => {
       screenOptions={{
         headerShown: false,
         headerTintColor: palette.text,
-        headerBackTitle:'Home',
+        headerBackTitle:'Back',
         gestureEnabled:true,
         fullScreenGestureEnabled:false,
         headerBackTitleVisible:false,
@@ -94,7 +94,7 @@ const HomeStackNavigator = () => {
       <Stack.Screen name="Bookmarks" component={BookmarksScreen} options={{headerShown:true,title:"Saved Research"}} />
       <Stack.Screen name="Admin" component={AdminScreen} options={{headerShown:true,title:"Ministry Studio"}} />
       <Stack.Screen name="Teachings" component={Teachings} options={{headerShown:true,title:"Teaching Vault"}} />
-      <Stack.Screen name="Shop" component={Shop} options={{headerShown:true}} />
+      <Stack.Screen name="Shop" component={Shop} options={{headerShown:true,title:"Ministry Shop"}} />
       <Stack.Screen name="Search" component={SearchScreen} options={{headerShown:true}} />
       <Stack.Screen name="LexiconDetail" component={LexiconDetailScreen} />
       <Stack.Screen name="Psalter" component={PsalterScreen} options={{headerShown:true}} />
@@ -112,7 +112,7 @@ const CalendarStackNavigator = () => {
       screenOptions={{
         headerShown: false,
         gestureEnabled:true,
-        fullScreenGestureEnabled:true,
+        fullScreenGestureEnabled:false,
       }}
     >
       <Stack.Screen name="CalendarTab" component={CalendarScreen} />
@@ -151,6 +151,7 @@ export const RootNavigator = () => {
         tabBarActiveTintColor: palette.gold,
         tabBarInactiveTintColor: palette.muted,
         tabBarHideOnKeyboard: true,
+        tabBarLabelPosition:'below-icon',
         tabBarBackground:()=> <NavigationGlassBackdrop/>,
         tabBarStyle: {
           marginHorizontal: width>=760?Math.max(24,(width-660)/2):12,
@@ -171,7 +172,7 @@ export const RootNavigator = () => {
           height: 64,
         },
         tabBarItemStyle:{minWidth:0,borderRadius:22,marginHorizontal:2,marginVertical:2},
-        tabBarActiveBackgroundColor:Platform.OS==='ios'?'transparent':palette.raised,
+        tabBarActiveBackgroundColor:palette.raised,
         tabBarLabelStyle: {
           fontSize: width>=760?12:width<375?9:10,
           fontWeight:'600',
