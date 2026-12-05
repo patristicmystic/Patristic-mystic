@@ -326,7 +326,13 @@ function AccountProfile({session,onDeleted}:{session:{access_token:string;user:{
   try{
    const result=await api('/functions/v1/delete-account','POST',{password:deletePassword,confirmation:deleteWord},session.access_token);
    if(result?.deleted!==true)throw new Error('Deletion not confirmed.');
-   try{await AsyncStorage.multiRemove(['pm.personal.journal.v2.'+session.user.id,'pm.ai.consent.v1.'+session.user.id,'pm.ai.openai.consent.v1.'+session.user.id]);}
+   try{
+    const id=session.user.id;
+    const exact=['pm.personal.journal.v2.','pm.ai.consent.v1.','pm.ai.openai.consent.v1.','pm.scripture.bookmarks.v2.','pm.reading.progress.v2.','pm.daily.practice.v2.','pm.sacred.visited.v2.','pm.fathers.favorites.v2.'].map(prefix=>prefix+id);
+    const keys=await AsyncStorage.getAllKeys();
+    const owned=keys.filter(key=>exact.includes(key)||key.startsWith('pm.tvt.draft.v2.'+id+'.'));
+    if(owned.length)await AsyncStorage.multiRemove(owned);
+   }
    catch{Alert.alert('Local cleanup','Your online account was deleted. Some device-only data may remain on this device.');}
    onDeleted();
   }catch{setError('Account deletion could not be confirmed. Sign in again and contact the ministry if the problem continues.');}
