@@ -1,48 +1,36 @@
-// src/screens/LiturgyScreen.tsx
 import React from 'react';
-import {View,Text,ScrollView} from '@theme/Appearance';
-import {StyleSheet} from 'react-native';
-import { lightTheme } from '@theme/theme';
+import {View,Text,ScrollView,useWindowDimensions} from 'react-native';
+import Svg,{Path} from 'react-native-svg';
 import Header from '@components/Shared/Header';
+import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 
-export const LiturgyScreen: React.FC<any> = () => {
-  const currentHour = new Date().getHours();
-  const getHourName = () => {
-    if (currentHour >= 6 && currentHour < 9) return 'First Hour (6 AM)';
-    if (currentHour >= 9 && currentHour < 12) return 'Third Hour (9 AM)';
-    if (currentHour >= 12 && currentHour < 15) return 'Sixth Hour (Noon)';
-    if (currentHour >= 15 && currentHour < 18) return 'Ninth Hour (3 PM)';
-    return 'Vespers (Evening)';
-  };
-
-  return (
-    <View style={[styles.container, { backgroundColor: lightTheme.colors.background }]}>
-      <Header title="Canonical Hours" subtitle="Sample prayers · not a complete office" showBack={false} />
-      <ScrollView style={styles.content}>
-        <Text style={styles.currentHour}>{getHourName()}</Text>
-        <View style={[styles.card, { backgroundColor: lightTheme.colors.surface }]}>
-          <Text style={styles.title}>Opening Prayer</Text>
-          <Text style={styles.prayer}>
-            O come, let us worship the Lord, our King and God...
-          </Text>
-        </View>
-        <View style={[styles.card, { backgroundColor: lightTheme.colors.surface }]}>
-          <Text style={styles.title}>Selected Psalm</Text>
-          <Text style={styles.psalm}>Blessed are those whose way is blameless, who walk in the law of the Lord...</Text>
-        </View>
-      </ScrollView>
-    </View>
-  );
+export const LiturgyScreen:React.FC<any>=()=>{
+ const {colors:c}=useAppearance();
+ const {width}=useWindowDimensions();
+ const hour=new Date().getHours();
+ const current=hour>=6&&hour<9?'First Hour (6 AM)':hour>=9&&hour<12?'Third Hour (9 AM)':hour>=12&&hour<15?'Sixth Hour (Noon)':hour>=15&&hour<18?'Ninth Hour (3 PM)':'Vespers (Evening)';
+ return <View style={{flex:1,backgroundColor:c.background}}>
+  <Header title="The Hours" subtitle="A rhythm of prayer" showBack={false}/>
+  <ScrollView contentContainerStyle={{width:'100%',maxWidth:width>=760?760:1100,alignSelf:'center',padding:d.space.edge,paddingBottom:d.space.xxl,gap:d.space.lg}}>
+   <View style={{borderRadius:d.radius.hero,borderCurve:'continuous',backgroundColor:c.hero,borderColor:c.heroLine,borderWidth:1,padding:d.space.xl,gap:d.space.base,alignItems:'center'}}>
+    <Svg width={54} height={54} viewBox="0 0 48 48" accessible={false}>
+     <Path d="M24 3V45 M10 17H38 M3 24A21 21 0 1 0 45 24A21 21 0 1 0 3 24" stroke="#E5C78C" strokeWidth="1.2" strokeLinecap="round" fill="none"/>
+    </Svg>
+    <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>A MOMENT IN HIS PRESENCE</Text>
+    <Text style={[d.type.title,{color:c.onHero,textAlign:'center'}]}>{current}</Text>
+    <Text style={[d.type.supporting,{color:'#D6C4A5',textAlign:'center'}]}>Set aside a quiet moment for worship and reflection.</Text>
+   </View>
+   <View style={{gap:d.space.md}}>
+    <Text style={[d.type.eyebrow,{color:c.gold}]}>01 · OPENING PRAYER</Text>
+    <Text selectable style={[d.type.section,{color:c.text,lineHeight:36,fontStyle:'italic'}]}>O come, let us worship the Lord, our King and God...</Text>
+   </View>
+   <View style={{height:1,backgroundColor:c.border}}/>
+   <View style={{gap:d.space.md}}>
+    <Text style={[d.type.eyebrow,{color:c.gold}]}>02 · SELECTED PSALM</Text>
+    <Text selectable style={[d.type.section,{color:c.text,lineHeight:36}]}>Blessed are those whose way is blameless, who walk in the law of the Lord...</Text>
+   </View>
+   <Text style={[d.type.supporting,{color:c.muted}]}>Sample prayer excerpts · not a complete canonical office.</Text>
+  </ScrollView>
+ </View>;
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { flex: 1, padding: 16 },
-  currentHour: { fontSize: 18, fontWeight: '700', marginBottom: 16, color: '#333' },
-  card: { borderRadius: 8, padding: 16, marginBottom: 12 },
-  title: { fontSize: 16, fontWeight: '700', color: lightTheme.colors.primary, marginBottom: 12 },
-  prayer: { fontSize: 14, lineHeight: 20, color: '#555', fontStyle: 'italic' },
-  psalm: { fontSize: 14, lineHeight: 20, color: '#555' },
-});
-
 export default LiturgyScreen;
