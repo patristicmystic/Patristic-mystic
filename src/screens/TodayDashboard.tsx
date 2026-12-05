@@ -54,7 +54,8 @@ const collections:Record<string,Item[]>={
  {title:'The Journey',detail:'Spiritual formation',icon:'compass',route:'Journey'},
  {title:'My Journal',detail:'Personal reflections',icon:'journal',route:'PersonalSanctuary'},
  {title:'The Hours',detail:'Daily prayer',icon:'prayer',route:'Liturgy',tab:true},
- {title:'Calendar',detail:'Daily resources',icon:'book',route:'Daily'},
+ {title:'Calendar',detail:'Daily calendar',icon:'book',route:'Calendar',tab:true},
+ {title:'Daily resources',detail:'Readings and reflections',icon:'book',route:'Daily'},
  {title:'Church Fathers',detail:'Guided theology',icon:'fathers',route:'Academy',params:{pillar:'Church Fathers'}}
  ],
  Ministry:[
@@ -148,7 +149,7 @@ export default function TodayDashboard({navigation}:any){
 
  return <ScrollView style={{flex:1,backgroundColor:c.background}}
   contentContainerStyle={{width:'100%',maxWidth:1100,alignSelf:'center',paddingHorizontal:tablet?d.space.xl:d.space.edge,
-   paddingTop:Math.max(insets.top+8,d.space.edge),paddingBottom:d.space.xxl,gap:d.space.lg}} keyboardShouldPersistTaps="handled">
+   paddingTop:Math.max(insets.top,d.space.edge),paddingBottom:d.space.xxl,gap:d.space.lg}} keyboardShouldPersistTaps="handled">
 
   <View style={{flexDirection:'row',alignItems:'center',gap:d.space.md}}>
    <Image source={logo} accessibilityLabel="Torn Veil Ministries original logo" style={{width:48,height:48,borderRadius:13}}/>
@@ -181,7 +182,7 @@ export default function TodayDashboard({navigation}:any){
    <View style={{flexDirection:tablet?'row':'column',alignItems:'stretch',gap:d.space.lg}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Read daily reflection" onPress={()=>navigation.navigate('BookCompanion')}
      style={({pressed})=>({flex:1,backgroundColor:c.hero,borderColor:c.heroLine,borderWidth:1,borderRadius:d.radius.hero,
-      borderCurve:'continuous',overflow:'hidden',padding:d.space.lg,gap:d.space.base,opacity:pressed?.85:1,minHeight:260})}>
+      borderCurve:'continuous',overflow:'hidden',padding:d.space.edge,gap:d.space.md,opacity:pressed?.85:1,minHeight:220})}>
      <View pointerEvents="none" style={{position:'absolute',top:0,right:0,bottom:0,left:0}}>
       <Svg width="100%" height="100%" viewBox="0 0 360 340" preserveAspectRatio="xMidYMid slice">
        <Defs><LinearGradient id="wash" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#211913"/><Stop offset="1" stopColor="#3C2B1B"/></LinearGradient></Defs>
