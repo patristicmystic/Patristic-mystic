@@ -53,7 +53,7 @@ export function AppearanceProvider({children}:{
  children:React.ReactNode
 }){
  const system=RN.useColorScheme();
- const [mode,setMode]=useState<Mode>('system');
+ const [mode,setMode]=useState<Mode>('dark');
  const [ready,setReady]=useState(false);
 
  useEffect(()=>{
