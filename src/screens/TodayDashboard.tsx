@@ -11,7 +11,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useFocusEffect} from '@react-navigation/native';
 import {useAuth} from '../auth/Auth';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
-import wisdom from '../data/dailyWisdom.json';
 import {dailyScripture,wordOfDay} from '../data/dailyScripture';
 
 const logo=require('../../assets/images/original-door.webp');
@@ -106,11 +105,9 @@ function Dashboard({navigation}:any){
 
  const now=new Date();
  const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
- const daily=wisdom[day%wisdom.length];
  const date=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const verse=dailyScripture(now);
  const reading=[verse.label,verse.book,verse.chapter];
- const verseRef=verse.label;
  const word=wordOfDay(now);
  function openDailyWord(){if(word.kind==='book'){navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId:word.trackId}});}else navigation.getParent()?.navigate('BibleTab',{studyReference:{edition:word.edition,book:word.book,chapter:word.chapter,verse:word.verse}});}
  const hour=now.getHours();
@@ -277,11 +274,6 @@ function Dashboard({navigation}:any){
     </View>
     <Text style={{...d.type.supporting,color:c.muted}}>A personal rhythm, not a spiritual score. Progress is saved on this device.</Text>
    </View>
-   <Pressable accessibilityRole="button" onPress={()=>openBook('Study')} style={{gap:8,padding:18,borderLeftWidth:2,borderColor:c.gold,backgroundColor:c.panel}}>
-    {label('DAILY WISDOM · A HOUSE NOT MADE WITH HANDS')}
-    <Text style={[d.type.section,{color:c.text}]}>“{daily.quote}”</Text>
-    <Text style={[d.type.supporting,{color:c.muted}]}>{daily.chapter}, p. {daily.page} · Study the book ›</Text>
-   </Pressable>
 
    <View style={{gap:d.space.md}}>
     {heading('From the Teaching Vault')}
