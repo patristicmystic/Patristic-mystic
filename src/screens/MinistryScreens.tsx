@@ -53,7 +53,41 @@ export function Academy({route,navigation}:any){
  </Page>;
 }
 async function openLink(url:string){if(!/^https:\/\//i.test(url)){Alert.alert('Not configured','The ministry must provide the official link.');return;}try{await Linking.openURL(url);}catch{Alert.alert('Unable to open link');}}
-export function Shop(){return <Page><Text style={S.title}>Patristic Mystic Shop</Text><Text style={S.body}>Explore ministry merchandise and publications through the official storefront.</Text><Button label="Open official shop" disabled={!ministry.shop} onPress={()=>void openLink(ministry.shop)}/>{!ministry.shop&&<Text style={S.muted}>Store URL pending ministry configuration.</Text>}<Card title="A House Not Made With Hands" body="Explore the book and its themes of dwelling, priesthood and sonship." onPress={()=>void openLink(ministry.book)}/></Page>}
+export function Shop({navigation}:any){
+ const {colors:c}=useAppearance();
+ const [opening,setOpening]=useState(false);
+ const [notice,setNotice]=useState('');
+ const openingRef=useRef(false);
+ async function visit(){
+  if(openingRef.current)return;
+  openingRef.current=true;setOpening(true);setNotice('');
+  try{
+   const url=ministry.shop.trim();
+   if(!/^https:\/\//i.test(url))throw Error('Invalid store address');
+   await Linking.openURL(url);
+  }catch{setNotice('Unable to open the store. Check your connection and try again.');}
+  finally{openingRef.current=false;setOpening(false);}
+ }
+ return <Page>
+  <BrandSignature subtitle="Official ministry store"/>
+  <NativeView style={{borderRadius:d.radius.hero,borderCurve:'continuous',backgroundColor:c.hero,borderWidth:1,borderColor:c.heroLine,overflow:'hidden'}}>
+   <Image source={banner} resizeMode="cover" accessibilityLabel="Torn Veil Ministries banner" style={{width:'100%',aspectRatio:2.7,backgroundColor:c.hero}}/>
+   <NativeView style={{padding:d.space.lg,gap:d.space.md}}>
+    <NativeText style={[d.type.eyebrow,{color:'#E5C78C'}]}>PATRISTIC MYSTIC · SHOP</NativeText>
+    <NativeText accessibilityRole="header" style={[d.type.title,{color:c.onHero}]}>Carry the message with you</NativeText>
+    <NativeText style={[d.type.body,{color:'#D6C4A5'}]}>Explore the official collection of ministry merchandise and apparel.</NativeText>
+    <NativePressable accessibilityRole="link" accessibilityState={{disabled:opening,busy:opening}} disabled={opening} onPress={()=>void visit()} style={({pressed})=>({minHeight:52,borderRadius:d.radius.pill,backgroundColor:'#E5C78C',alignItems:'center',justifyContent:'center',padding:12,opacity:opening?.55:pressed?.75:1})}><NativeText style={[d.type.headline,{color:'#211913'}]}>{opening?'Opening Shopify…':'Visit the official shop ↗'}</NativeText></NativePressable>
+   </NativeView>
+  </NativeView>
+  {!!notice&&<NativeText accessibilityLiveRegion="polite" style={[d.type.supporting,{color:c.text}]}>{notice}</NativeText>}
+  <NativeView style={{flexDirection:'row',alignItems:'center',gap:12,padding:d.space.base,borderBottomWidth:1,borderColor:c.border}}>
+   <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M5 10H19V21H5Z M8 10V6A4 4 0 0 1 16 6V10" stroke={c.gold} strokeWidth={1.5} strokeLinejoin="round" fill="none"/></Svg>
+   <NativeView style={{flex:1,gap:3}}><NativeText style={[d.type.headline,{color:c.text}]}>Checkout through Shopify</NativeText><NativeText style={[d.type.supporting,{color:c.muted}]}>Current products, sizes, prices and shipping are managed by the official store. Opens in your browser.</NativeText></NativeView>
+  </NativeView>
+  <Card title="Read the book" body="Return to the in-app library for A House Not Made With Hands." onPress={()=>navigation.getParent()?.navigate('BookTab')}/>
+  <NativeText selectable style={[d.type.supporting,{color:c.muted,textAlign:'center'}]}>{ministry.shop}</NativeText>
+ </Page>;
+}
 type Teaching={id:string;title:string;description:string;pillar:string;youtube_url:string;featured:boolean;minutes?:number};
 
 const ministryCollections=[
@@ -535,7 +569,7 @@ function AccountContent({navigation}:any){const {session,signIn,signOut}=useAuth
  useFocusEffect(useCallback(()=>{let alive=true;if(session)api('/rest/v1/sanctuary_entries?select=*&order=created_at.desc','GET',undefined,session.access_token).then(x=>{if(alive&&Array.isArray(x))setEntries(x);}).catch(e=>{if(alive)setMsg(String(e));});return()=>{alive=false;};},[session?.user.id,session?.access_token]));
  async function login(register:boolean){if(!email.trim()||password.length<8){setMsg('Enter an email and a password of at least 8 characters.');return;}setBusy(true);try{setMsg(await signIn(email.trim(),password,register));setPassword('');dispatch(clearChat());}catch(e){setMsg(String(e));}finally{setBusy(false);}}
  async function save(){if(!session||!title.trim())return;setBusy(true);try{const x=await api('/rest/v1/sanctuary_entries'+(editingEntry?'?id=eq.'+editingEntry:''),editingEntry?'PATCH':'POST',{kind,title:title.trim(),body},session.access_token);if(!Array.isArray(x)||!x[0])throw Error('No saved entry returned.');setEntries(old=>editingEntry?old.map(e=>e.id===editingEntry?x[0]:e):[x[0],...old]);setEditingEntry(null);setTitle('');setBody('');setMsg('Saved.');}catch(e){setMsg(String(e));}finally{setBusy(false);}}
- return <Page><Text style={S.eyebrow}>PATRISTIC MYSTIC</Text><Text style={S.title}>My Sanctuary</Text><AppearancePicker/><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Home',{screen:'Settings'})} style={S.chip}><Text style={S.body}>App preferences and settings ›</Text></Pressable>{!session&&recovering?
+ return <Page><Text style={S.eyebrow}>PATRISTIC MYSTIC</Text><Text style={S.title}>My Sanctuary</Text><AppearancePicker/><Card title="Patristic Mystic Shop" body="Official Shopify merchandise store" onPress={()=>navigation.navigate('Home',{screen:'Shop'})}/><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Home',{screen:'Settings'})} style={S.chip}><Text style={S.body}>App preferences and settings ›</Text></Pressable>{!session&&recovering?
  <PasswordRecovery initialEmail={email}
  onClose={()=>setRecovering(false)}
  onDone={()=>{setRecovering(false);setPassword('');setMsg('Password updated. Sign in with your new password.');}}/>
