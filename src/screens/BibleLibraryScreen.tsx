@@ -60,7 +60,7 @@ function BibleReader({route,navigation}:any){
  const [size,setSize]=useState(20);
  const [authorStudio,setAuthorStudio]=useState(false);
  const [toolsOpen,setToolsOpen]=useState(false);
- const [focusReading,setFocusReading]=useState(false);
+ const [focusReading,setFocusReading]=useState(true);
 
  const {width}=useWindowDimensions();
  const {colors:c}=useAppearance();
@@ -108,7 +108,7 @@ function BibleReader({route,navigation}:any){
 
  function openVerse(r:VerseRef){
   setPlansOpen(false);setActiveVerse(null);setEdition(r.edition);setBook(r.book);setParallel(false);
-  setChapter(r.chapter);setFocusVerse(r.number);setFocusReading(true);setSelecting(false);
+  setChapter(r.chapter);setFocusVerse(r.number);setFocusReading(true);setToolsOpen(false);setSelecting(false);
   setResults([]);setSearched(false);setShowSaved(false);
  }
 
@@ -160,7 +160,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
   setPlansOpen(false);setEdition(ed);
   setBook(match);
   setChapter(String(requested.chapter));
-  setFocusReading(!!requested.verse);
+  setFocusReading(true);setToolsOpen(false);setEditionsOpen(false);setParallel(false);
   setFocusVerse(typeof requested.verse==='string'&&/^\d{1,3}$/.test(requested.verse)?requested.verse:undefined);
   setSelecting(false);
   setActiveVerse(null);
@@ -213,7 +213,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
  }
  function closePicker(){setSelecting(false);setPickerEdition(null);}
  function selectPassage(b:string,ch:string,ed:string){
-  setPlansOpen(false);setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(undefined);setActiveVerse(null);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
+  setPlansOpen(false);setFocusReading(true);setToolsOpen(false);setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(undefined);setActiveVerse(null);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
  }
  const passagePicker=selecting?<BiblePassagePicker edition={pickerEdition||edition} book={book} chapter={chapter} onClose={closePicker} onSelect={selectPassage}/>:null;
 
@@ -247,7 +247,8 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
     <Pressable accessibilityRole="button" onPress={()=>setEditionsOpen(v=>!v)} style={S.chip}><Text style={S.body}>{edition==='KJV Reference'?'KJV':edition} ▾</Text></Pressable>
    </View>
    {editionsOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{publicEditions.map(e=><Pressable key={e} accessibilityRole="button" onPress={()=>{changeEdition(e);setEditionsOpen(false)}} style={S.chip}><Text style={S.body}>{e}</Text></Pressable>)}</View>}
-   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[['Search',()=>{setPlansOpen(false);setFocusReading(false);setToolsOpen(true);setShowSaved(false)}],['Compare',()=>{setFocusReading(false);setParallel(v=>!v)}],['Saved',()=>{setPlansOpen(false);setFocusReading(false);setToolsOpen(true);setShowSaved(true)}],['Study',()=>{setFocusReading(false);setToolsOpen(v=>!v)}],['Aa',()=>{setFocusReading(false);setToolsOpen(true);setParallel(false);setPlansOpen(false)}],['Plans',()=>{setPlansOpen(v=>!v);setToolsOpen(false)}]].map(([label,fn])=><Pressable key={String(label)} accessibilityRole="button" onPress={fn as ()=>void} style={S.chip}><Text style={S.body}>{String(label)}</Text></Pressable>)}</View>
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,alignItems:'center'}}>{[['Read',()=>{setFocusReading(true);setToolsOpen(false);setParallel(false);setPlansOpen(false)},focusReading&&!plansOpen],['Study',()=>{setFocusReading(false);setToolsOpen(true);setParallel(false);setPlansOpen(false)},!focusReading&&toolsOpen&&!parallel&&!plansOpen],['Compare',()=>{setFocusReading(false);setToolsOpen(false);setParallel(v=>!v);setPlansOpen(false)},parallel],['Plans',()=>{setPlansOpen(v=>!v);setToolsOpen(false);setParallel(false)},plansOpen]].map(([label,fn,selected])=><Pressable key={String(label)} accessibilityRole="button" accessibilityState={{selected:!!selected}} onPress={fn as ()=>void} style={[S.chip,{flexGrow:1},selected?{borderColor:c.gold,backgroundColor:c.raised}:null]}><Text style={[S.body,{fontSize:14,color:selected?c.gold:c.text,fontWeight:selected?'600':'400'}]}>{String(label)}</Text></Pressable>)}</View>
+   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>‹</Text></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={size<=16} style={[S.chip,{opacity:size<=16?.4:1}]} onPress={()=>setSize(v=>Math.max(16,v-2))}><Text style={S.body}>A−</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={size>=32} style={[S.chip,{opacity:size>=32?.4:1}]} onPress={()=>setSize(v=>Math.min(32,v+2))}><Text style={S.body}>A+</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>{setChapter(chapters[index+1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>›</Text></Pressable></View>
    {passagePicker}
   </View>
   {plansOpen&&<ReadingPlans owner={owner} onRead={openVerse}/>}
@@ -332,16 +333,16 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
    divisions may differ between editions.
   </Text>}
   <View style={{flexDirection:parallel&&width>=760?'row':'column',gap:16,width:'100%',maxWidth:parallel?1100:760,alignSelf:'center'}}>
-   <View style={[S.card,{flex:1,paddingHorizontal:focusReading?4:width>=760?32:18,gap:14},focusReading&&{backgroundColor:c.background,borderWidth:0,paddingVertical:6}]}>
+   <View style={[S.card,{flex:1,paddingHorizontal:width>=760?24:8,gap:15},!parallel&&{backgroundColor:c.background,borderWidth:0,paddingVertical:6}]}>
     <Text style={S.eyebrow}>{edition}</Text>
-    {!focusReading&&<Text style={S.heading}>{title(book)} {chapter}</Text>}
+    {parallel&&<Text style={S.heading}>{title(book)} {chapter}</Text>}
     {verses.map(([number,text],i)=>{
      const r={edition,book,chapter,number,text};
      const marked=saved.some(x=>refKey(x)===refKey(r));
      return <View key={number+i}
       style={{flexDirection:'row',gap:10,alignItems:'flex-start',borderRadius:10,paddingVertical:3,backgroundColor:annotations[refKey(r)]?.highlight||focusVerse===String(number)?c.raised:'transparent',borderLeftWidth:focusVerse===String(number)?2:0,borderLeftColor:c.gold}}>
       <GreekStudyVerse TextComponent={NativeText} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
-       color:c.text,fontSize:size,lineHeight:size*1.72}}>
+       color:c.text,fontSize:size,lineHeight:size*1.65}}>
        <NativeText style={{color:c.gold,fontSize:13}}>{number}  </NativeText>
        {text}
       </GreekStudyVerse>
