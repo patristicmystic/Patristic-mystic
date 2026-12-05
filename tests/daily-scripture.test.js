@@ -6,3 +6,17 @@ test('fourteen daily Scripture cards are exact bundled verses with matching edit
 test('all canonical Hour Psalm selections are present in Brenton',()=>{const b=require('../src/data/scriptureLibrary.json').Brenton,ps=Object.keys(b).find(k=>['psa','ps','psalm','psalms'].includes(k.toLowerCase()));for(const n of ['5','89','100','16','24','50','53','54','90','83','84','85','140'])assert.ok(b[ps][n]?.length,n);});
 
 test('Word of the Day uses real installed verses or exact book excerpts, never missing NASB',()=>{for(let d=1;d<=40;d++){const w=wordOfDay(new Date(2026,11,d));assert.ok(w.text.trim());if(w.kind==='scripture'){assert.equal(installed[w.edition][w.book][w.chapter].find(r=>r[0]===w.verse)[1],w.text);}else{const {bundledBook}=load('../src/data/bundledBook.ts');assert.ok(bundledBook.tracks.find(t=>t.id===w.trackId).text.replace(/\s+/g,' ').includes(w.text.replace(/\s+/g,' ')));}}});
+
+test('available Word of the Day sources rotate evenly, including device-installed book excerpts',()=>{
+ const {verifiedBookWords}=load('../src/data/dailyScripture.ts');
+ const wisdom=require('../src/data/dailyWisdom.json');
+ const example={format:'pm-audiobook-v1',title:'Test fixture',edition:'test',tracks:[{id:'chapter-1',title:'Example',text:wisdom[0].quote}]};
+ const words=verifiedBookWords(example);
+ assert.ok(words.length>0);
+ const sources=new Set([words[0].source,'Septuagint · Brenton']);
+ if(installed.TVT)sources.add('TVT');if(installed.NASB&&Object.keys(installed.NASB).length)sources.add('NASB');
+ const rotation=Array.from({length:sources.size},(_,i)=>wordOfDay(new Date(2026,11,i+1),words).source);
+ assert.equal(new Set(rotation).size,sources.size);
+ assert.deepEqual(new Set(rotation),sources);
+ assert.equal(verifiedBookWords({...example,tracks:[]}).length,0);
+});
