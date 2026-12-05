@@ -18,7 +18,7 @@ import {useWindowDimensions,Linking,Alert,Share,Modal,ScrollView,KeyboardAvoidin
 import Svg,{Path} from 'react-native-svg';
 import {useAppearance} from '../theme/Appearance';
 import {Page,S} from './MinistryScreens';
-import {scriptureCorpus as library,preferredNT,hasTVT,TVT,tvtDetail} from '../data/scriptureCorpus';
+import {scriptureCorpus as library,preferredNT,hasTVT,TVT,tvtDetail,nasbCredit} from '../data/scriptureCorpus';
 const metadata=(ed:string)=>library[ed]||{};
 const publicEditions=Object.keys(library);
 const scoped=(name:string,owner:string)=>name+'.v2.'+owner;
@@ -61,7 +61,7 @@ function BibleReader({route,navigation}:any){
  const [focusReading,setFocusReading]=useState(true);
 
  const {width}=useWindowDimensions();
- const {colors:c}=useAppearance();
+ const {colors:c,dark}=useAppearance();
  const [parallel,setParallel]=useState(false);
  const [comparisonEdition,setComparisonEdition]=useState<string|null>(null);
  const [plansOpen,setPlansOpen]=useState(false);
@@ -314,7 +314,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
       <GreekStudyVerse TextComponent={NativeText} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
        color:c.text,fontSize:size,lineHeight:size*1.65}}>
        <NativeText style={{color:c.gold,fontSize:13}}>{number}  </NativeText>
-       {detail?.segments?.length?detail.segments.map((seg,j)=>seg.note?<NativeText key={j} style={{fontSize:12,color:c.gold}}> [{seg.note}]</NativeText>:<NativeText key={j} style={{color:seg.red?(c.background==='#000000'?'#FF8A80':'#B3261E'):c.text,fontStyle:seg.italic?'italic':'normal',fontWeight:seg.ot_quote?'600':'normal'}}>{seg.text}</NativeText>):text}
+       {detail?.segments?.length?detail.segments.map((seg,j)=>seg.note?<NativeText key={j} style={{fontSize:12,color:c.gold}}> [{seg.note}]</NativeText>:<NativeText key={j} style={{color:seg.red?(dark?'#FF8A80':'#B3261E'):c.text,fontStyle:seg.italic?'italic':'normal',fontWeight:seg.ot_quote?'600':'normal'}}>{seg.text}</NativeText>):text}
       </GreekStudyVerse>
       <Pressable accessibilityRole="button"
        accessibilityLabel={'Verse actions for '+number}
@@ -354,6 +354,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
 
   <Text style={S.muted}>Source: eBible.org. Verse-text imports omit some original formatting and apparatus. Edition numbering requires verification.</Text>
   <Text style={S.muted}>SBLGNT © 2010 Society of Biblical Literature and Logos Bible Software. CC BY 4.0. https://creativecommons.org/licenses/by/4.0/</Text>
+  {!!nasbCredit&&<Text style={S.muted}>{nasbCredit}</Text>}
   {hasTVT?<Text style={S.muted}>The Torn Veil Translation (TVT) · Torn Veil Ministries. Base text: SBL Greek New Testament. Cross references from OpenBible.info (CC BY). Pre-publication private preview.</Text>:<Text style={S.muted}>TVT is available after installing the private author export. KJV Reference and Brenton remain available offline.</Text>}
   </>}
  </Page>
