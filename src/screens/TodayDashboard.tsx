@@ -3,7 +3,7 @@ import React,{useState,useCallback} from 'react';
 import {BrandMark} from '../components/BrandIdentity';
 import {AudioPlayer} from '../components/EarlyTeachings';
 import {earlyTeachings,type EarlyTeaching} from '../data/earlyTeachings';
-import {View,Text,Image,Pressable,ScrollView,Platform,useWindowDimensions,Share,Alert} from 'react-native';
+import {View,Text,Image,Pressable,ScrollView,Platform,useWindowDimensions,Share,Alert,Linking} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -126,10 +126,9 @@ function Dashboard({navigation}:any){
   finally{practiceLock.current=false;}
  }
  const verseChoices=[
-  {name:'John',codes:['JHN','JOH','JOHN'],book:'JHN',chapter:'8',verse:'12'},
-  {name:'Romans',codes:['ROM','ROMANS'],book:'ROM',chapter:'8',verse:'14'},
-  {name:'Galatians',codes:['GAL','GALATIANS'],book:'GAL',chapter:'4',verse:'6'},
-  {name:'2 Corinthians',codes:['2CO','2COR'],book:'2CO',chapter:'3',verse:'18'}
+  {name:'John',book:'JHN',chapter:'8',verse:'12',text:'I am the Light of the world; the one who follows Me will not walk in the darkness, but will have the Light of life.',excerpt:true},
+  {name:'Romans',book:'ROM',chapter:'8',verse:'14',text:'For all who are being led by the Spirit of God, these are sons and daughters of God.',excerpt:false},
+  {name:'Galatians',book:'GAL',chapter:'4',verse:'6',text:'Because you are sons, God has sent the Spirit of His Son into our hearts, crying out, “Abba! Father!”',excerpt:false}
  ];
  const verse=verseChoices[day%verseChoices.length];
  const verseRef=verse.name+' '+verse.chapter+':'+verse.verse;
@@ -218,23 +217,19 @@ function Dashboard({navigation}:any){
     <Text style={[d.type.display,{color:c.text,fontSize:32,lineHeight:40}]}>Face to face with God</Text>
     <Text style={[d.type.supporting,{color:c.muted}]}>{greeting}. A place for Scripture, prayer and the ancient faith.</Text>
    </View>
-   <View style={{backgroundColor:c.hero,borderRadius:d.radius.hero,overflow:'hidden',borderWidth:1,borderColor:c.heroLine}}>
-    <Image source={logo} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%',opacity:.48}} accessibilityIgnoresInvertColors/>
-    <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(20,13,8,.66)'}}/>
+   <Pressable accessibilityRole="button" accessibilityLabel={'Read Scripture of the day: '+verseRef} onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{edition:'NASB 2020 (online)',book:verse.book,chapter:verse.chapter,verse:verse.verse}})} style={({pressed})=>({backgroundColor:c.hero,borderRadius:d.radius.hero,overflow:'hidden',borderWidth:1,borderColor:c.heroLine,opacity:pressed?.85:1})}>
+    <Image source={logo} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%',opacity:.20}} accessibilityIgnoresInvertColors/>
     <View style={{padding:20,gap:12}}>
-     <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>SCRIPTURE FOR TODAY</Text>
-     <Text selectable style={[d.type.title,{color:'#FFF4DF',fontSize:26,lineHeight:37}]}>{verseRef}</Text>
-     <Text style={[d.type.headline,{color:'#E5C78C'}]}>NASB 2020 · New Testament</Text>
-     <View style={{flexDirection:'row',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-      <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{edition:'NASB 2020 (online)',book:verse.book,chapter:verse.chapter}})} style={{minHeight:44,justifyContent:'center',paddingHorizontal:14,borderRadius:22,backgroundColor:'#E5C78C'}}><Text style={{color:'#211913',fontWeight:'600'}}>Read chapter ›</Text></Pressable>
-      {<Pressable accessibilityRole="button" onPress={()=>void Share.share({message:verseRef+' (NASB)\nhttps://www.biblegateway.com/passage/?search='+encodeURIComponent(verseRef)+'&version=NASB'}).catch(()=>{})} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:'#F4E9D5',fontWeight:'600'}}>Share reference</Text></Pressable>}
-     </View>
+     <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>SCRIPTURE OF THE DAY</Text>
+     <Text style={{fontFamily:serif,fontSize:23,lineHeight:34,color:'#FFF4DF'}}>“{verse.text}”</Text>
+     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text style={{color:'#E5C78C',fontWeight:'600',flex:1}}>{verseRef}{verse.excerpt?' · excerpt':''}</Text><Text style={{color:'#E5C78C',fontSize:14}}>Read ›</Text></View>
     </View>
-   </View>
+   </Pressable>
+   <Pressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://www.lockman.org/permission-to-quote-copyright-trademark-information/').catch(()=>{})}><Text style={{color:c.muted,fontSize:10,lineHeight:15}}>Scripture quotations taken from the (NASB®) New American Standard Bible®, Copyright © 1960, 1971, 1977, 1995, 2020 by The Lockman Foundation. Used by permission. All rights reserved. www.Lockman.org</Text></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel="Converse with the Fathers" onPress={()=>navigation.getParent()?.navigate('ChatWithFathers')} style={({pressed})=>({backgroundColor:c.panel,borderColor:c.border,borderWidth:1,borderRadius:d.radius.hero,padding:18,gap:14,opacity:pressed?.76:1})}>
     <View style={{flexDirection:'row',alignItems:'center',gap:15}}>
      <View style={{width:82,height:100,borderRadius:12,borderWidth:1.5,borderColor:c.gold,backgroundColor:c.quiet,overflow:'hidden'}}><Image source={require('../../assets/images/fathers/paul.jpg')} resizeMode="contain" style={{width:'100%',height:'100%'}}/></View>
-     <View style={{flex:1,gap:5}}>{label('THE PATRISTIC STUDY ROOM')}<Text style={[d.type.section,{color:c.text}]}>Converse with the Fathers</Text><Text style={[d.type.supporting,{color:c.muted}]}>Explore the ancient faith through historically inspired AI dialogue.</Text></View>
+     <View style={{flex:1,gap:5}}>{label('THE PATRISTIC STUDY ROOM')}<Text style={[d.type.section,{color:c.text}]}>Converse with the Fathers</Text><Text style={[d.type.supporting,{color:c.muted}]}>Explore Scripture and the original writings of the ancient teachers.</Text></View>
     </View>
     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',borderTopWidth:1,borderColor:c.border,paddingTop:12}}><Text style={{color:c.gold,fontWeight:'600',fontSize:15}}>Enter the study room</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></View>
    </Pressable>
