@@ -41,7 +41,7 @@ export function BrandedLoading(){
 }
 export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;onDone:()=>void;onArtworkReady:()=>void}){
  const {width,height}=useWindowDimensions();
- const size=Math.max(1,Math.min(width*.90/.386,height*.90/.73,1800));
+ const size=Math.max(1,Math.min(width*.72/.386,height*.78/.73,1300));
  const hinge=(420/1254-.5)*size;
  const value=useRef(new Animated.Value(0)).current;
  const [motion,setMotion]=useState<boolean|null>(null);
@@ -62,9 +62,9 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  useEffect(()=>{
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
-  const animation=Animated.timing(value,{toValue:1,duration:680,easing:Easing.bezier(.23,1,.32,1),useNativeDriver:true,isInteraction:false});
+  const animation=Animated.timing(value,{toValue:1,duration:820,easing:Easing.bezier(.23,1,.32,1),useNativeDriver:true,isInteraction:false});
   animation.start(({finished})=>{if(finished)finish()});
-  const deadline=setTimeout(finish,1050);
+  const deadline=setTimeout(finish,1250);
   const state=AppState.addEventListener('change',next=>{if(next==='background')finish()});
   return()=>{clearTimeout(deadline);state.remove();animation.stop()};
  },[ready,motion,value,finish]);
@@ -72,9 +72,9 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  // One native-driven horizontal foreshortening of the original door leaf.
  // No extreme zoom, perspective rotation, second screen, or status-bar layout jump.
  // The cutout reveals the actual Home while the door opens.
- const leafStyle={transform:[{translateX:hinge},{scaleX:value.interpolate({inputRange:[0,.82,1],outputRange:[1,.025,.025],extrapolate:'clamp'})},{translateX:-hinge}]};
+ const leafStyle={transform:[{translateX:hinge},{scaleX:value.interpolate({inputRange:[0,.78,1],outputRange:[1,.025,.025],extrapolate:'clamp'})},{translateX:-hinge}]};
  const lightStyle={opacity:value.interpolate({inputRange:[0,.10,.55,.78],outputRange:[1,1,.12,0],extrapolate:'clamp'})};
- const overlayStyle={opacity:value.interpolate({inputRange:[0,.55,1],outputRange:[1,1,0],extrapolate:'clamp'})};
+ const overlayStyle={opacity:value.interpolate({inputRange:[0,.64,1],outputRange:[1,1,0],extrapolate:'clamp'})};
  const marginX=Math.max(0,(width-size)/2),marginY=Math.max(0,(height-size)/2);
  return <Animated.View accessibilityViewIsModal style={[styles.overlay,overlayStyle]}>
   <StatusBar barStyle="light-content"/>
