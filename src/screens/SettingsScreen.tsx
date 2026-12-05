@@ -7,7 +7,7 @@ export const SettingsScreen:React.FC<any>=({navigation})=>{
  const {colors:c}=useAppearance();
  const panel={padding:16,gap:10,borderRadius:d.radius.panel,backgroundColor:c.panel,borderWidth:1,borderColor:c.border} as const;
  return <View style={{flex:1,backgroundColor:c.background}}>
-  <Header title="Settings" showBack onBack={()=>navigation.goBack()}/>
+
   <ScrollView contentContainerStyle={{padding:d.space.edge,gap:16,paddingBottom:36,width:'100%',maxWidth:760,alignSelf:'center'}}>
    <AppearancePicker/>
    <View style={panel}><Text style={{...d.type.section,color:c.text}}>About</Text><Text style={{...d.type.body,color:c.text}}>Patristic Mystic {Constants.expoConfig?.version||'9.0.0'}</Text><Text style={{...d.type.supporting,color:c.muted}}>A patristic evangelical ministry of Torn Veil Ministries.</Text><Text style={{...d.type.supporting,color:c.muted}}>Notifications are not available in this preview. No notification permission is needed.</Text></View>

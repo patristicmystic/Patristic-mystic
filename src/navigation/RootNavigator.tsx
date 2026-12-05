@@ -152,7 +152,7 @@ export const RootNavigator = () => {
         tabBarHideOnKeyboard: true,
         tabBarBackground:()=> <NavigationGlassBackdrop/>,
         tabBarStyle: {
-          marginHorizontal: width>=760?Math.max(24,(width-660)/2):12,
+          marginHorizontal: width>=760?Math.max(24,(width-660)/2):8,
           marginBottom: Math.max(insets.bottom,8),
           borderRadius: 26,
           borderCurve:'continuous',
@@ -169,7 +169,7 @@ export const RootNavigator = () => {
           paddingBottom: 6,
           height: 62,
         },
-        tabBarItemStyle:{minWidth:0,borderRadius:20,marginHorizontal:2,marginVertical:1},
+        tabBarItemStyle:{minWidth:0,borderRadius:22,marginHorizontal:1,marginVertical:1},
         tabBarActiveBackgroundColor:palette.raised,
         tabBarLabelStyle: {
           fontSize: width>=760?12:10,

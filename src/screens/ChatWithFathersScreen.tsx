@@ -3,7 +3,7 @@ import {openFatherWork} from '../data/FatherReading';
 import {useState as useGalleryState} from 'react';
 import FathersGallery,{findAuthor} from '../components/FathersGallery';
 import {BrandMark} from '../components/BrandIdentity';
-import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
+import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import Svg,{Path} from 'react-native-svg';
 import { Linking, Alert, Share } from 'react-native';
@@ -217,8 +217,8 @@ export default function ChatWithFathersScreen({navigation}:any) {
      <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,backgroundColor:c.background}}>
       <SafeAreaView {...swipeBack.panHandlers} edges={keyboardOpen?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
        <View style={{flex:1,minHeight:0,width:'100%',maxWidth:850,alignSelf:'center'}}>
-        <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:7,borderBottomWidth:1,borderColor:c.border,backgroundColor:c.panel}}>
-         <Pressable accessibilityRole="button" accessibilityLabel="Back to Fathers" onPress={close} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M15 5L8 12L15 19" stroke={c.gold} strokeWidth={2} strokeLinecap="round" fill="none"/></Svg></Pressable>
+        <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:7,borderBottomWidth:1,borderColor:c.border,overflow:'hidden'}}>
+         <GlassBackdrop radius={0}/><Pressable accessibilityRole="button" accessibilityLabel="Back to Fathers" onPress={close} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M15 5L8 12L15 19" stroke={c.gold} strokeWidth={2} strokeLinecap="round" fill="none"/></Svg></Pressable>
          {portrait?<Image source={portrait} resizeMode="contain" style={{width:44,height:44,borderRadius:22,backgroundColor:c.quiet,borderWidth:2,borderColor:c.gold}}/>:<BrandMark size={40}/>}
          <View style={{flex:1,minWidth:0,gap:2}}>
           <Text numberOfLines={2} style={{fontSize:16,lineHeight:21,fontWeight:'600',color:c.text}}>{person?.name}</Text>
@@ -257,7 +257,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
           {(starters[profile]||['What is union with God?','What should I study?']).map(q=><Pressable key={q} accessibilityRole="button" disabled={loading||(mode==='live'&&(!session||!consent))} onPress={()=>{setInputText(q);setDetails(false);composerRef.current?.focus()}} style={({pressed})=>({padding:13,minHeight:52,borderWidth:1,borderColor:c.border,borderRadius:14,backgroundColor:c.panel,opacity:pressed?.7:1,flexDirection:'row',alignItems:'center',gap:12})}><Text style={{...d.type.body,fontSize:15,lineHeight:22,color:c.text,flex:1}}>{q}</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></Pressable>)}
          </View>}
          {messages.map(msg=><View key={msg.id} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'86%':'100%',maxWidth:700,gap:8}}>
-          <Text style={{...d.type.eyebrow,color:c.gold,textAlign:msg.role==='user'?'right':'left'}}>{msg.role==='user'?'YOU':mode==='library'?'LIBRARY SOURCES':(person?.name||'Historical teacher')+' · AI'}</Text>
+          {msg.role==='father'&&<Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='library'?'SOURCE-BASED STUDY':(person?.name||'Historical teacher')+' · AI'}</Text>}
           <View style={{padding:msg.role==='user'?15:4,borderRadius:18,backgroundColor:msg.role==='user'?c.raised:'transparent',borderWidth:msg.role==='user'?1:0,borderColor:c.border}}>
            <Text selectable style={{fontSize:readingSize,lineHeight:readingSize*1.56,color:c.text,fontFamily:msg.role==='father'&&Platform.OS==='ios'?'Georgia':undefined}}>{msg.content}</Text>
            {msg.role==='father'&&mode==='library'&&<View style={{gap:4,marginTop:12,borderTopWidth:1,borderColor:c.border,paddingTop:10}}>
