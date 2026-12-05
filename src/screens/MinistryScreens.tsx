@@ -53,38 +53,40 @@ export function Academy({route,navigation}:any){
  </Page>;
 }
 async function openLink(url:string){if(!/^https:\/\//i.test(url)){Alert.alert('Not configured','The ministry must provide the official link.');return;}try{await Linking.openURL(url);}catch{Alert.alert('Unable to open link');}}
+const shopHighlights=[
+ {title:'A House Not Made with Hands',detail:'Signed paperback',handle:'a-house-not-made-with-hands',image:'https://cdn.shopify.com/s/files/1/0872/3211/9026/files/IMG_0223.jpg?v=1796175367'},
+ {title:'Heart of Gold Promise Cross',detail:'Handcrafted steel',handle:'the-heart-of-gold-promise-cross',image:'https://cdn.shopify.com/s/files/1/0872/3211/9026/files/D83232C5-51E0-45CB-8BAC-6E4D1BDFE429_1_201_a.jpg?v=1795840675'},
+ {title:'Decorative Metal Cross',detail:'Handmade in Haiti',handle:'decorative-cross-wall-art',image:'https://cdn.shopify.com/s/files/1/0872/3211/9026/files/LargeDecorativeCross.png?v=1795840674'},
+ {title:'Holy Anointing Oil',detail:'Exodus blend',handle:'holy-anointing-oil-exodus-blend',image:'https://cdn.shopify.com/s/files/1/0872/3211/9026/files/Exodus.png?v=1795840667'}
+];
 export function Shop({navigation}:any){
- const {colors:c}=useAppearance();
- const [opening,setOpening]=useState(false);
- const [notice,setNotice]=useState('');
+ const {colors:c}=useAppearance();const {width,fontScale}=useWindowDimensions();
+ const [opening,setOpening]=useState(false),[notice,setNotice]=useState(''),[failed,setFailed]=useState<string[]>([]);
  const openingRef=useRef(false);
- async function visit(){
+ async function visit(path=''){
   if(openingRef.current)return;
   openingRef.current=true;setOpening(true);setNotice('');
-  try{
-   const url=ministry.shop.trim();
-   if(!/^https:\/\//i.test(url))throw Error('Invalid store address');
-   await Linking.openURL(url);
-  }catch{setNotice('Unable to open the store. Check your connection and try again.');}
+  try{const url=ministry.shop.trim().replace(/\/$/,'');if(!/^https:\/\//i.test(url))throw Error('Invalid store address');await Linking.openURL(url+path);}
+  catch{setNotice('Unable to open the store. Check your connection and try again.');}
   finally{openingRef.current=false;setOpening(false);}
  }
  return <Page>
-  <NativeView style={{borderRadius:d.radius.hero,borderCurve:'continuous',backgroundColor:c.hero,borderWidth:1,borderColor:c.heroLine,overflow:'hidden'}}>
-   <NativeView style={{padding:20,paddingBottom:4,flexDirection:'row',alignItems:'center',gap:14}}><Image source={logo} resizeMode="contain" accessibilityLabel="Original ministry door logo" style={{width:64,height:64,borderRadius:14}}/><NativeView style={{flex:1,gap:4}}><NativeText style={[d.type.eyebrow,{color:'#E5C78C'}]}>OFFICIAL MINISTRY STORE</NativeText><NativeText style={[d.type.section,{color:c.onHero}]}>Patristic Mystic Shop</NativeText></NativeView></NativeView>
-   <NativeView style={{padding:d.space.lg,gap:d.space.md}}>
-    <NativeText style={[d.type.eyebrow,{color:'#E5C78C'}]}>PATRISTIC MYSTIC · SHOP</NativeText>
-    <NativeText accessibilityRole="header" style={[d.type.title,{color:c.onHero}]}>Carry the message</NativeText>
-    <NativeText style={[d.type.body,{color:'#D6C4A5'}]}>Explore the official collection of ministry merchandise and apparel.</NativeText>
-    <NativePressable accessibilityRole="link" accessibilityState={{disabled:opening,busy:opening}} disabled={opening} onPress={()=>void visit()} style={({pressed})=>({minHeight:52,borderRadius:d.radius.pill,backgroundColor:'#E5C78C',alignItems:'center',justifyContent:'center',padding:12,opacity:opening?.55:pressed?.75:1})}><NativeText style={[d.type.headline,{color:'#211913'}]}>{opening?'Opening Shopify…':'Visit the official shop ↗'}</NativeText></NativePressable>
-   </NativeView>
+  <NativeView style={{borderRadius:d.radius.hero,borderCurve:'continuous',backgroundColor:c.hero,borderWidth:1,borderColor:c.heroLine,padding:d.space.lg,gap:18}}>
+   <NativeView style={{flexDirection:'row',alignItems:'center',gap:14}}><Image source={logo} resizeMode="contain" accessibilityLabel="Original ministry door logo" style={{width:64,height:64,borderRadius:14}}/><NativeView style={{flex:1,gap:4}}><NativeText style={[d.type.eyebrow,{color:'#E5C78C'}]}>TORN VEIL MINISTRIES</NativeText><NativeText accessibilityRole="header" style={[d.type.title,{color:c.onHero}]}>Patristic Mystic Shop</NativeText></NativeView></NativeView>
+   <NativeText style={[d.type.body,{color:'#E8D7B9'}]}>Books, apparel and sacred art for your home and life of prayer.</NativeText>
+   <NativePressable accessibilityRole="link" accessibilityState={{disabled:opening,busy:opening}} disabled={opening} onPress={()=>void visit('/collections/all')} style={({pressed})=>({minHeight:52,borderRadius:d.radius.pill,backgroundColor:'#E5C78C',alignItems:'center',justifyContent:'center',padding:12,opacity:opening?.55:pressed?.75:1})}><NativeText style={[d.type.headline,{color:'#211913'}]}>Browse the full shop ↗</NativeText></NativePressable>
   </NativeView>
   {!!notice&&<NativeText accessibilityLiveRegion="polite" style={[d.type.supporting,{color:c.text}]}>{notice}</NativeText>}
-  <NativeView style={{flexDirection:'row',alignItems:'center',gap:12,padding:d.space.base,borderBottomWidth:1,borderColor:c.border}}>
-   <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M5 10H19V21H5Z M8 10V6A4 4 0 0 1 16 6V10" stroke={c.gold} strokeWidth={1.5} strokeLinejoin="round" fill="none"/></Svg>
-   <NativeView style={{flex:1,gap:3}}><NativeText style={[d.type.headline,{color:c.text}]}>Checkout through Shopify</NativeText><NativeText style={[d.type.supporting,{color:c.muted}]}>Browse current merchandise and check out securely on the official Shopify storefront.</NativeText></NativeView>
+  <NativeText accessibilityRole="header" style={[d.type.section,{color:c.text}]}>Featured from the shop</NativeText>
+  <NativeView style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:14}}>
+   {shopHighlights.map(p=><NativePressable key={p.handle} accessibilityRole="link" accessibilityLabel={'View '+p.title+' in Shopify'} disabled={opening} onPress={()=>void visit('/products/'+p.handle)} style={({pressed})=>({width:fontScale>1.35?'100%':width>=900?'48.8%':'48%',backgroundColor:c.panel,borderWidth:1,borderColor:c.border,borderRadius:d.radius.panel,overflow:'hidden',opacity:pressed?.75:1})}>
+    {failed.includes(p.handle)?<NativeView style={{height:160,backgroundColor:c.raised,alignItems:'center',justifyContent:'center'}}><Svg width={42} height={42} viewBox="0 0 24 24"><Path d="M5 8H19L21 22H3Z M8 8V5A4 4 0 0 1 16 5V8" fill="none" stroke={c.gold} strokeWidth={1.5}/></Svg></NativeView>:<Image source={{uri:p.image}} onError={()=>setFailed(old=>[...old,p.handle])} resizeMode="contain" style={{width:'100%',aspectRatio:1,backgroundColor:'#F7F3EB'}}/>}
+    <NativeView style={{padding:12,gap:6}}><NativeText style={[d.type.headline,{color:c.text}]}>{p.title}</NativeText><NativeText style={[d.type.supporting,{color:c.muted}]}>{p.detail}</NativeText><NativeText style={{color:c.gold,fontWeight:'600',fontSize:14}}>View product ›</NativeText></NativeView>
+   </NativePressable>)}
   </NativeView>
-  <Card title="Read the book" body="Return to the in-app library for A House Not Made With Hands." onPress={()=>navigation.getParent()?.navigate('BookTab')}/>
-  <NativeText selectable style={[d.type.supporting,{color:c.muted,textAlign:'center'}]}>{ministry.shop}</NativeText>
+  <NativeText style={[d.type.supporting,{color:c.muted}]}>Featured selections are a curated snapshot. Current prices, availability, delivery and secure checkout are shown on Shopify.</NativeText>
+  <Card title="Read the book in the app" body="Return to A House Not Made With Hands." onPress={()=>{const parent=navigation.getParent?.();if(parent)parent.navigate('BookTab');else navigation.navigate('BookTab');}}/>
+  <NativePressable accessibilityRole="link" onPress={()=>void visit()} style={{minHeight:44,alignItems:'center',justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Visit the official storefront ↗</NativeText></NativePressable>
  </Page>;
 }
 type Teaching={id:string;title:string;description:string;pillar:string;youtube_url:string;featured:boolean;minutes?:number};
