@@ -190,7 +190,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
    </Pressable>
 
    {(editing||title||body)&&<Pressable accessibilityRole="button" disabled={busy} style={S.chip}
-    onPress={()=>Alert.alert('Discard this draft?','Your saved reflections will remain unchanged.',[{text:'Keep writing',style:'cancel'},{text:'Discard',style:'destructive',onPress:()=>{reset();setSection('journal')}}}])}>
+    onPress={()=>Alert.alert('Discard this draft?','Your saved reflections will remain unchanged.',[{text:'Keep writing',style:'cancel'},{text:'Discard',style:'destructive',onPress:()=>{reset();setSection('journal')}}])}>
     <Text style={S.body}>Discard draft</Text>
    </Pressable>}
   </View>:<>
