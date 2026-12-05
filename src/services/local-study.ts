@@ -1,3 +1,4 @@
+import {resolveBook} from '../data/scriptureBooks';
 // Device-only source lookup. This is retrieval, NOT a generative model.
 type Work={id:string;author:string;title:string;edition:string;collection?:string;pages:string[]};
 export type StudyEvidence={label:string;excerpt:string};
@@ -11,7 +12,6 @@ const topics:Topic[]=[
  {pattern:/resurrect|immortal|death|glorif/i,label:'Resurrection and hope',refs:[['Romans','ROM','8','23'],['1 Corinthians','1CO','15','53'],['Philippians','PHP','3','21']]},
  {pattern:/grace|salvation|sin|justif|faith|works/i,label:'Grace and life in Christ',refs:[['Romans','ROM','6','11'],['Romans','ROM','5','1'],['Galatians','GAL','2','16'],['Ephesians','EPH','2','8']]}
 ];
-const aliases:Record<string,string[]>={JHN:['JHN','JOH','JOHN'],ROM:['ROM','ROMANS'],'1TH':['1TH','1THESS'],'1JN':['1JN','1JO'],'1CO':['1CO','1COR'],'2CO':['2CO','2COR'],'2PE':['2PE','2PET'],'1PE':['1PE','1PET'],PHP:['PHP','PHIL'],GAL:['GAL'],EPH:['EPH'],HEB:['HEB']};
 export function collectStudyEvidence(question:string,profile:string,author:string|undefined,previous:string[]):StudyEvidence[]{
  const q=question.trim();
  const corpus=require('../data/scriptureLibrary.json') as Record<string,Record<string,Record<string,string[][]>>>;
@@ -20,7 +20,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
  const evidence:StudyEvidence[]=[];
  if(topic){
   for(const [name,code,ch,v] of topic.refs){
-   const book=Object.keys(bible).find(k=>(aliases[code]||[code]).includes(k.toUpperCase()));
+   const book=resolveBook(bible,code);
    const verse=book?bible[book]?.[ch]?.find(row=>String(row[0])===v)?.[1]:undefined;
    if(verse){evidence.push({label:name+' '+ch+':'+v+' (KJV Reference)',excerpt:verse.slice(0,1000)});}
   }
