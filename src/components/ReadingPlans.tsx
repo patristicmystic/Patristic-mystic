@@ -3,7 +3,7 @@ import {View,Text,Pressable} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import plans from '../data/readingPlans.json';
-import {bibleBookName,resolveBook} from '../data/scriptureBooks';
+import {bibleBookName,resolveBook,isNewTestament} from '../data/scriptureBooks';
 import corpus from '../data/scriptureLibrary.json';
 type Ref={edition:string;book:string;chapter:string;number:string;text:string};
 const library=corpus as unknown as Record<string,Record<string,Record<string,string[][]>>>;
@@ -16,7 +16,7 @@ export default function ReadingPlans({owner,onRead}:{owner:string;onRead:(r:Ref)
  const plan=plans.find(p=>p.id===selected)||plans[0];
  const total=plan.days.filter((_,i)=>done.includes(plan.id+':'+i)).length;
  async function toggle(id:string){if(!ready||lock.current)return;lock.current=true;const next=done.includes(id)?done.filter(x=>x!==id):[...done,id];try{await AsyncStorage.setItem(key,JSON.stringify(next));setDone(next);setNotice('')}catch{setNotice('Unable to save reading progress.')}finally{lock.current=false}}
- function read(code:string,chapter:string,number:string){const edition='KJV Reference',book=resolveBook(library[edition],code);const row=book?library[edition][book]?.[chapter]?.find(([n])=>String(n)===number):undefined;if(!book||!row){setNotice('Passage unavailable in this edition.');return;}onRead({edition,book,chapter,number,text:row[1]});}
+ function read(code:string,chapter:string,number:string){const edition=isNewTestament(code)?'KJV Reference':'Brenton',book=resolveBook(library[edition],code);const row=book?library[edition][book]?.[chapter]?.find(([n])=>String(n)===number):undefined;if(!book||!row){setNotice('Passage unavailable in this edition.');return;}onRead({edition,book,chapter,number,text:row[1]});}
  return <View style={{gap:14,paddingVertical:8}}>
   <Text style={[d.type.section,{color:c.text}]}>Reading plans</Text>
   <Text style={[d.type.supporting,{color:c.muted}]}>Original Patristic Mystic study selections. Read in your own time; completion is not a spiritual score.</Text>
