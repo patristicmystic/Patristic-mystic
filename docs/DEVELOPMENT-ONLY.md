@@ -1,0 +1,6 @@
+# Owner approval required — development only
+Do not submit, publish or distribute the application to Apple App Store, TestFlight, Google Play or other production channels until the owner explicitly approves the finished app and separately authorizes that release. Keep work on feature/door-launch. No auto-submit or release workflow may be added. Development Expo Go testing and local static checks only unless owner authorizes other testing. No paid voice generation without approved cost and provider. Never commit the complete book, private recordings or credentials to the public repository.
+
+For device testing run npm ci, then npm run book:install -- --require-book. A missing manuscript must stop the test startup instead of silently showing an empty library. Hide the Expo Go Tools gear via its developer menu (not an application control). Do not suppress LogBox or runtime errors.
+
+Remaining release gates: real device regression review, complete-book content and cover on a fresh install, premium audio approved and recorded, navigable textured 3D environments, prayer source and license review, accessibility and safe-area QA, verified authentication/privacy and explicit owner sign-off. No gate is automatically equivalent to approval.

@@ -43,7 +43,7 @@ type Item={
 
 const collections:Record<string,Item[]>={
  Library:[
- {title:'Scripture',detail:'Greek and English',icon:'book',route:'BibleLibrary'},
+ {title:'Scripture',detail:'Greek and English',icon:'book',route:'BibleTab',tab:true},
  {title:'The Fathers',detail:'Ancient witnesses',icon:'fathers',route:'ChatWithFathers',tab:true},
  {title:'Greek Studies',detail:'Language of Scripture',icon:'book',route:'Lexicon',tab:true},
  {title:'Sacred Spaces',detail:'Eden and the Temple',icon:'temple',route:'SacredSpaces'},
@@ -136,7 +136,7 @@ function Dashboard({navigation}:any){
 
 
  function open(item:Item){
-  if(item.tab)navigation.getParent()?.navigate(item.route);
+  if(item.tab)navigation.getParent()?.navigate(item.route,item.params);
   else navigation.navigate(item.route,item.params);
  }
  function icon(name:string,size=24,color=c.gold){
@@ -179,7 +179,7 @@ function Dashboard({navigation}:any){
   </View>;
  }
  const actions:Item[]=[
-  {title:reading[0],detail:'Daily Scripture',icon:'book',route:'BibleLibrary',params:{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}}},
+  {title:reading[0],detail:'Daily Scripture',icon:'book',route:'BibleTab',tab:true,params:{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}}},
   {title:prayerLabel,detail:'The Hours',icon:'prayer',route:'Liturgy',tab:true},
   {title:'The Fathers',detail:'Ancient Christian wisdom',icon:'fathers',route:'ChatWithFathers',tab:true},
   {title:'My Journal',detail:'Reflect and remember',icon:'journal',route:'PersonalSanctuary'}
@@ -192,7 +192,7 @@ function Dashboard({navigation}:any){
    paddingTop:16,paddingBottom:56,gap:22}} keyboardShouldPersistTaps="handled">
 
   <View style={{flexDirection:'row',alignItems:'center',gap:d.space.md}}>
-   <BrandMark size={44}/>
+   <Pressable accessibilityRole="button" accessibilityLabel="Open my account" onPress={()=>navigation.getParent()?.navigate('AccountTab')} style={{minWidth:44,minHeight:44,justifyContent:'center'}}><BrandMark size={44}/></Pressable>
    <View style={{flex:1,gap:2}}>
     <Text style={[d.type.eyebrow,{color:c.gold}]}>TORN VEIL MINISTRIES</Text>
     <Text style={[d.type.section,{color:c.text,fontSize:22,lineHeight:27}]}>Patristic Mystic</Text>
@@ -219,7 +219,7 @@ function Dashboard({navigation}:any){
     <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0}}><Svg width="100%" height="100%"><Defs><LinearGradient id="todayShade" x1="0%" y1="0%" x2="0%" y2="100%"><Stop offset="0%" stopColor="#14100C" stopOpacity={.52}/><Stop offset="42%" stopColor="#14100C" stopOpacity={.69}/><Stop offset="100%" stopColor="#14100C" stopOpacity={.98}/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#todayShade)"/></Svg></View>
     <View style={{padding:22,gap:18}}>
      <View style={{gap:4}}><Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>{date.toUpperCase()}</Text><Text style={[d.type.section,{color:'#FFF4DF'}]}>Face to face with God</Text></View>
-     <Pressable accessibilityRole="button" accessibilityLabel={'Read Scripture of the day: '+verseRef} onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}})} style={({pressed})=>({gap:16,paddingTop:16,paddingBottom:8,opacity:pressed?.78:1})}>
+     <Pressable accessibilityRole="button" accessibilityLabel={'Read Scripture of the day: '+verseRef} onPress={()=>navigation.getParent()?.navigate('BibleTab',{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}})} style={({pressed})=>({gap:16,paddingTop:16,paddingBottom:8,opacity:pressed?.78:1})}>
       <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>SCRIPTURE OF THE DAY</Text>
       <Text style={{fontFamily:serif,fontSize:tablet?34:28,lineHeight:tablet?46:39,color:'#FFF4DF'}}>{verse.text?'“'+verse.text+'”':verseRef}</Text>
       <View style={{flexDirection:'row',justifyContent:'space-between',gap:12,alignItems:'center'}}><Text style={{color:'#E5C78C',fontSize:18,fontWeight:'600',flex:1}}>{verseRef}</Text><Text style={{color:'#FFF4DF',fontSize:15}}>Read ›</Text></View>
@@ -254,7 +254,7 @@ function Dashboard({navigation}:any){
     </View>
     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',borderTopWidth:1,borderColor:c.border,paddingTop:12}}><Text style={{color:c.gold,fontWeight:'600',fontSize:15}}>Enter the study room</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></View>
    </Pressable>
-   <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:readingParams})} style={{flexDirection:'row',alignItems:'center',gap:12,minHeight:60,paddingVertical:8,borderBottomWidth:1,borderColor:c.border}}>
+   <Pressable accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BibleTab',{studyReference:readingParams})} style={{flexDirection:'row',alignItems:'center',gap:12,minHeight:60,paddingVertical:8,borderBottomWidth:1,borderColor:c.border}}>
     {icon('bookmark',22)}<View style={{flex:1,gap:2}}><Text style={[d.type.headline,{color:c.text}]}>Continue Scripture reading</Text><Text style={[d.type.supporting,{color:c.muted}]}>{last?.label||reading[0]}</Text></View><Text style={{color:c.gold,fontSize:22}}>›</Text>
    </Pressable>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:moreToday}} onPress={()=>setMoreToday(v=>!v)} style={{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>{heading('More for today')}<Text style={{color:c.gold,fontSize:24}}>{moreToday?'−':'+'}</Text></Pressable>
@@ -296,8 +296,10 @@ function Dashboard({navigation}:any){
    </>}
    <View style={{gap:d.space.md}}>
     {heading('Explore the ancient faith')}
-    {collectionRows([collections.Formation[0],collections.Formation[1],collections.Formation[2],collections.Ministry[0]])}
-    <Pressable accessibilityRole="button" onPress={()=>setPage('Explore')} style={{minHeight:44,alignItems:'center',justifyContent:'center'}}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" contentContainerStyle={{gap:14,paddingVertical:4}}>
+     {([{item:collections.Formation[0],image:require('../../assets/images/fathers/paul.jpg')},{item:collections.Formation[1],image:require('../../assets/images/fathers/john.jpg')},{item:collections.Formation[2],image:require('../../assets/images/fathers/irenaeus.jpg')},{item:collections.Ministry[0],image:require('../../assets/images/original-banner.webp')}]).map(({item,image})=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={{width:tablet?270:210,gap:8}}><View style={{height:142,borderRadius:18,overflow:'hidden',backgroundColor:c.hero}}><Image source={image} resizeMode="cover" style={{width:'100%',height:'100%'}}/></View><Text style={[d.type.section,{color:c.text}]}>{item.title}</Text><Text style={[d.type.supporting,{color:c.muted}]}>{item.detail} ›</Text></Pressable>)}
+    </ScrollView>
+    <Pressable accessibilityRole="button" onPress={()=>{setPage('Explore');}} style={{minHeight:44,alignItems:'center',justifyContent:'center'}}>
      <Text style={[d.type.headline,{color:c.gold}]}>Explore all collections  ›</Text>
     </Pressable>
    </View>

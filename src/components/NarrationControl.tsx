@@ -4,6 +4,7 @@ import {useIsFocused} from '@react-navigation/native';
 import * as Speech from 'expo-speech';
 import {useAppearance} from '../theme/Appearance';
 
+import {splitNarration} from '../data/audiobook';
 import {speechOwnership} from '../services/speechOwnership';
 export function claimSpeech(stop:()=>void){speechOwnership.claim(stop);}
 export function releaseSpeech(stop:()=>void){return speechOwnership.release(stop);}
@@ -34,15 +35,13 @@ export default function NarrationControl({text,language='en-US',active=true,labe
    const candidates=voices.filter(v=>v.language.toLowerCase().startsWith(language.slice(0,2).toLowerCase()));
    const voice=candidates.find(v=>v.identifier===voiceId)||candidates.find(v=>v.quality==='Enhanced')||candidates[0];
    const max=Math.min(1800,Speech.maxSpeechInputLength||1800);
-   const chunks:string[]=[];let remaining=text.trim();
-   while(remaining){let cut=remaining.length<=max?remaining.length:remaining.lastIndexOf(' ',max);if(cut<1)cut=Math.min(max,remaining.length);chunks.push(remaining.slice(0,cut));remaining=remaining.slice(cut).trimStart();}
-   function next(index:number){
-    if(!alive.current||generation.current!==id||!speechOwnership.owns(stop))return;
-    if(index>=chunks.length){stop();return;}
-    try{Speech.speak(chunks[index],{language,voice:voice?.identifier,rate,pitch:1,onDone:()=>next(index+1),onStopped:()=>{if(generation.current===id)stop()},onError:()=>{if(generation.current===id){setNotice('Narration is unavailable. Check the device voice settings.');stop();}}});}
-    catch{setNotice('Narration is unavailable. Check the device voice settings.');stop();}
-   }
-   next(0);
+   const chunks=splitNarration(text,max);
+   let queued=0,finished=0;
+   function fill(){while(alive.current&&generation.current===id&&speechOwnership.owns(stop)&&queued<chunks.length&&queued-finished<2){
+    const index=queued++;try{Speech.speak(chunks[index],{language,voice:voice?.identifier,rate,pitch:1,onDone:()=>{if(generation.current!==id)return;finished++;if(finished===chunks.length)stop();else fill();},onStopped:()=>{if(generation.current===id)stop()},onError:()=>{if(generation.current===id){setNotice('Narration is unavailable. Check the device voice settings.');stop();}}});}
+    catch{setNotice('Narration is unavailable. Check the device voice settings.');stop();return;}
+   }}
+   fill();
   }catch{if(alive.current&&generation.current===id){setNotice('Unable to start narration.');stop();}}
  }
  if(!text.trim())return null;

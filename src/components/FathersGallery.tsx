@@ -98,10 +98,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
 
  const usable=Math.min(width,1100)-d.space.edge*2;
 
- const columns=fontScale>1.25?1:
-  width>=900?4:
-  width>=650?3:
-  width>=360?2:1;
+ const columns=fontScale>1.25?1:width>=900?3:width>=650?2:1;
 
  const cardWidth=Math.floor((usable-(columns-1)*12)/columns);
 
@@ -117,7 +114,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
   <ScrollView
    keyboardShouldPersistTaps="handled"
    contentContainerStyle={{
-    padding:d.space.edge,paddingBottom:d.space.xxl,
+    padding:d.space.edge,paddingBottom:64,
     gap:d.space.base,width:'100%',
     maxWidth:1100,alignSelf:'center'
    }}>
@@ -166,19 +163,19 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
        width:'100%',minWidth:0,opacity:pressed?.76:1,
        borderRadius:d.radius.panel,borderCurve:'continuous',
        overflow:'hidden',borderWidth:1,borderColor:c.border,
-       backgroundColor:c.panel,padding:6
+       backgroundColor:c.panel,padding:12,flexDirection:'row',alignItems:'center',gap:10
       })}>
 
       {image?<Image
        source={image}
        resizeMode="contain"
        style={{
-        width:'100%',
-        height:Math.min((cardWidth-14)*1.12,250),
+        width:76,
+        height:92,
         borderRadius:12,borderWidth:1,borderColor:dark?'#85704B':'#C8B18B',
         backgroundColor:c.quiet
        }}/>:<View style={{
-        height:cardWidth*0.85,
+        width:76,height:92,
         backgroundColor:c.border,
         alignItems:'center',
         justifyContent:'center'
@@ -190,7 +187,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
        </View>}
 
       <View style={{
-       padding:10,paddingTop:12,gap:5
+       flex:1,paddingVertical:8,paddingRight:26,gap:5
       }}>
        <Text style={{
         ...d.type.section,fontSize:19,lineHeight:24,color:c.text

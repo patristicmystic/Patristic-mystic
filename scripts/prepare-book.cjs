@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),generated=path.join(root,'src/data/generated');
-const source=path.resolve(process.argv[2]||path.join(root,'Patristic_Mystic_Complete_Book.json'));
+const source=path.resolve(process.argv.slice(2).find(a=>!a.startsWith('--'))||path.join(root,'Patristic_Mystic_Complete_Book.json'));
 const out=path.join(generated,'book.json'),audioIndex=path.join(generated,'bookAudio.ts');
 fs.mkdirSync(generated,{recursive:true});
 if(fs.existsSync(source)){
@@ -19,4 +19,5 @@ for(const id of b?.narrationTrackIds||[]){
  if(fs.existsSync(file)&&fs.statSync(file).size>1024)entries.push(JSON.stringify(id)+':require('+JSON.stringify('../../../private-book-audio/'+id+'.mp3')+')');
 }
 fs.writeFileSync(audioIndex,'// Generated local media manifest. Never commit author content.\nexport const bookAudio: Record<string,number> = {'+entries.join(',')+'};\n');
+if(process.argv.includes('--require-book')&&!b){console.error('Complete book package missing. Upload Patristic_Mystic_Complete_Book.json to the project root.');process.exitCode=1;}
 console.log(b?'Complete book: '+b.tracks.length+' readable sections; '+entries.length+' recordings bundled.':'No author book file in this checkout. Reader will show an honest unavailable state.');

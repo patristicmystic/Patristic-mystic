@@ -187,7 +187,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
   edition==='Greek NT'?'KJV Reference':
   resolveBook(library['Greek LXX'],book)?'Greek LXX':'Greek NT';
 
- const otherBook=other===NASB?undefined:resolveBook(metadata(other),book);
+ const otherBook=resolveBook(metadata(other),book);
  const comparison=otherBook
   ?library[other][otherBook]?.[chapter]||[]:[];
 
@@ -235,7 +235,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
     <Pressable accessibilityRole="button" onPress={()=>setEditionsOpen(v=>!v)} style={S.chip}><Text style={S.body}>{edition==='KJV Reference'?'KJV':edition} ▾</Text></Pressable>
    </View>
    {editionsOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{publicEditions.map(e=><Pressable key={e} accessibilityRole="button" onPress={()=>{changeEdition(e);setEditionsOpen(false)}} style={S.chip}><Text style={S.body}>{e}</Text></Pressable>)}</View>}
-   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[['Search',()=>{setFocusReading(false);setToolsOpen(true);setShowSaved(false)}],['Compare',()=>{setFocusReading(false);setParallel(v=>!v)}],['Saved',()=>{setFocusReading(false);setToolsOpen(true);setShowSaved(true)}],['Study',()=>{setFocusReading(false);setToolsOpen(v=>!v)}],['Aa',()=>{setFocusReading(v=>!v);setToolsOpen(false);setParallel(false)}]].map(([label,fn])=><Pressable key={String(label)} accessibilityRole="button" onPress={fn as ()=>void} style={S.chip}><Text style={S.body}>{String(label)}</Text></Pressable>)}</View>
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[['Search',()=>{setFocusReading(false);setToolsOpen(true);setShowSaved(false)}],['Compare',()=>{setFocusReading(false);setParallel(v=>!v)}],['Saved',()=>{setFocusReading(false);setToolsOpen(true);setShowSaved(true)}],['Study',()=>{setFocusReading(false);setToolsOpen(v=>!v)}],['Aa',()=>{setFocusReading(false);setToolsOpen(true);setParallel(false)}]].map(([label,fn])=><Pressable key={String(label)} accessibilityRole="button" onPress={fn as ()=>void} style={S.chip}><Text style={S.body}>{String(label)}</Text></Pressable>)}</View>
    {passagePicker}
   </View>
   {focusVerse&&verses.some(([n])=>String(n)===focusVerse)&&<View style={[S.card,{borderColor:c.gold,padding:16,gap:8}]}><Text style={S.eyebrow}>{title(book)} {chapter}:{focusVerse} · {edition}</Text><Text selectable style={[S.body,{fontSize:size,lineHeight:size*1.55,color:c.text}]}>{verses.find(([n])=>String(n)===focusVerse)?.[1]}</Text>{isNewTestament(book)&&edition!=='Greek NT'&&<Pressable accessibilityRole="link" onPress={()=>void readNasb(book,chapter,focusVerse)} style={S.chip}><Text style={S.body}>Read this verse in NASB ↗</Text></Pressable>}</View>}
@@ -275,6 +275,8 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
     onPress={()=>setShowSaved(!showSaved)}>
     <Text style={S.body}>Saved verses ({saved.length})</Text>
    </Pressable>
+   {showSaved&&<Text style={S.eyebrow}>BOOKMARKS</Text>}
+   {showSaved&&saved.length===0&&<Text style={S.muted}>No bookmarks yet. Use the verse actions to save one.</Text>}
    {showSaved&&saved.map(r=>
     <Pressable key={refKey(r)} style={S.card}
      onPress={()=>openVerse(r)}>
@@ -284,6 +286,8 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
      <Text style={S.muted}>{r.edition}</Text>
      <Text style={S.body}>{r.text}</Text>
     </Pressable>)}
+   {showSaved&&<Text style={S.eyebrow}>HIGHLIGHTS & NOTES</Text>}
+   {showSaved&&Object.entries(annotations).filter(([,a])=>a.highlight||a.note?.trim()).map(([key,a])=>{const [ed,b,ch,num]=key.split(':');const row=library[ed]?.[b]?.[ch]?.find(([n])=>String(n)===num);if(!row)return null;return <Pressable key={key} style={S.card} onPress={()=>openVerse({edition:ed,book:b,chapter:ch,number:num,text:row[1]})}><Text style={S.heading}>{title(b)} {ch}:{num}</Text><Text style={S.muted}>{a.highlight?'Highlighted · ':''}{ed}</Text><Text style={S.body}>{row[1]}</Text>{!!a.note&&<Text style={S.body}>{a.note}</Text>}</Pressable>})}
    {searched&&<Text style={S.muted}>
     {results.length} results{results.length===60?' (first 60)':''}
    </Text>}
@@ -344,14 +348,14 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
     </Text>}
     {comparison.map(([number,text],i)=>
      <Text key={number+i} selectable style={{fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
-      color:'#f0e4d1',fontSize:size,lineHeight:size*1.72}}>
+      color:c.text,fontSize:size,lineHeight:size*1.72}}>
       <Text style={{color:'#dbb578',fontSize:13}}>{number}  </Text>
       {text}
      </Text>)}
    </View>}
   </View>
 
-  <View style={{flexDirection:'row',justifyContent:'space-between'}}>
+  <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}>
    <Pressable disabled={index<=0} style={[S.card,{opacity:index<=0?.4:1}]}
     onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined)}}>
     <Text style={S.body}>‹ Previous</Text>
