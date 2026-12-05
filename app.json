@@ -34,7 +34,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#211913"
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }
