@@ -1,5 +1,6 @@
 
 import {useAuth} from '../auth/Auth';
+import {Image,View as NativeView,Text as NativeText,Pressable as NativePressable,Linking,Alert} from 'react-native';
 import React,{useState,useEffect,useRef} from 'react';
 import SacredSpaceModel from '../components/SacredSpaceModel';
 import {BrandSignature} from '../components/BrandIdentity';
@@ -196,12 +197,23 @@ const spaces:Space[]=[
  ]}
 ];
 
+// Source illustrations are not historical photographs of ancient buildings.
+const artwork=[
+ {uri:'https://upload.wikimedia.org/wikipedia/commons/0/09/Thomas_Cole_-_The_Garden_of_Eden_-_1828.jpg',credit:'Thomas Cole, The Garden of Eden (1828) · public domain painting',file:'Thomas_Cole_-_The_Garden_of_Eden_-_1828.jpg'},
+ {uri:'https://upload.wikimedia.org/wikipedia/commons/e/ec/Holman_The_Southeast_View_of_the_Tabernacle.jpg',credit:'Holman Bible (1890) · public-domain illustration',file:'Holman_The_Southeast_View_of_the_Tabernacle.jpg'},
+ {uri:'https://upload.wikimedia.org/wikipedia/commons/7/71/Plan_of_Solomon%27s_Temple.jpg',credit:'Gover, Plan of Solomon’s Temple · nineteenth-century illustration',file:"Plan_of_Solomon's_Temple.jpg"},
+ {uri:'https://upload.wikimedia.org/wikipedia/commons/6/62/Model_of_the_Herodian_Temple%2C_1st_century_AD.jpg',credit:'SalemOptix · modern Herodian Temple model photograph · CC0',file:'Model_of_the_Herodian_Temple,_1st_century_AD.jpg'},
+ {uri:'https://upload.wikimedia.org/wikipedia/commons/d/d7/ChurchInterior.jpg',credit:'Farquhar82 · church interior and iconostasis · CC0',file:'ChurchInterior.jpg'}
+];
 export default function SacredSpacesScreen(){const {session}=useAuth();return <SacredTour key={session?.user.id||'guest'}/>;}
 function SacredTour(){
  const {session}=useAuth();const owner=session?.user.id||'guest';
  const {colors:c}=useAppearance();
  const [space,setSpace]=useState(0);
  const [floorPlan,setFloorPlan]=useState(false);
+ const [showModel,setShowModel]=useState(false);
+ const [imageFailed,setImageFailed]=useState(false);
+ const [showSpaces,setShowSpaces]=useState(false);
  const [visited,setVisited]=useState<string[]>([]);
  const [loaded,setLoaded]=useState(false);
  const [saving,setSaving]=useState(false);
@@ -216,30 +228,24 @@ function SacredTour(){
  async function markVisited(){if(!loaded||savingRef.current||visited.includes(key))return;savingRef.current=true;setSaving(true);setNotice('');const next=[...visited,key];try{await AsyncStorage.setItem('pm.sacred.visited.v2.'+owner,JSON.stringify(next));setVisited(next)}catch{setNotice('Unable to save your study progress. Please retry.')}finally{savingRef.current=false;setSaving(false)}}
 
  return <Page>
-  <BrandSignature subtitle="Temple theology"/>
-  <Text style={S.title}>Sacred Spaces</Text>
-  <Text style={S.muted}>From Eden to the dwelling of God</Text>
-
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-   {spaces.map((item,i)=>
-    <Pressable key={item.title}
-     accessibilityRole="button"
-     accessibilityState={{selected:space===i}}
-     style={[S.chip,space===i&&{borderColor:'#dbb578'}]}
-     onPress={()=>{setSpace(i);setStation(0);setFloorPlan(false);}}>
-     <Text style={S.body}>{item.title}</Text>
-    </Pressable>)}
-  </View>
-
-  <View style={S.card}>
-   <Text style={S.eyebrow}>{current.era}</Text>
-   <Text style={S.title}>{current.title}</Text>
-   <Text style={S.body}>{current.intro}</Text>
-   <Text style={S.eyebrow}>{visitedCount} OF {current.stops.length} STATIONS STUDIED</Text>
-   <View style={{height:5,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:5,width:(visitedCount/current.stops.length*100)+'%',backgroundColor:c.gold}}/></View>
-
-   <SacredSpaceModel key={space} scene={space} title={current.title} station={station} onSelect={setStation} stationNames={current.stops.map(x=>x.name)}/>
-   <Pressable accessibilityRole="button" accessibilityState={{expanded:floorPlan}} style={S.chip} onPress={()=>setFloorPlan(v=>!v)}><Text style={S.body}>{floorPlan?'Hide floor plan':'Show floor plan and numbered stations'}</Text></Pressable>
+  <NativeView style={{gap:8}}>
+   <NativeText style={{fontSize:12,letterSpacing:1.2,fontWeight:'600',color:c.gold}}>FROM EDEN TO GOD'S DWELLING</NativeText>
+   <NativePressable accessibilityRole="button" accessibilityState={{expanded:showSpaces}} onPress={()=>setShowSpaces(v=>!v)} style={{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderColor:c.border,paddingVertical:8}}><NativeText style={{fontSize:19,fontWeight:'600',color:c.text,flex:1}}>{current.title}</NativeText><NativeText style={{color:c.gold}}>{showSpaces?'−':'⌄'}</NativeText></NativePressable>
+   {showSpaces&&spaces.map((item,i)=><NativePressable key={item.title} accessibilityRole="button" accessibilityState={{selected:space===i}} onPress={()=>{setSpace(i);setStation(0);setFloorPlan(false);setShowModel(false);setImageFailed(false);setShowSpaces(false)}} style={{padding:12,minHeight:44,backgroundColor:space===i?c.raised:c.panel,borderRadius:10}}><NativeText style={{color:c.text}}>{item.title}</NativeText></NativePressable>)}
+  </NativeView>
+  <NativeView style={{backgroundColor:c.hero,borderRadius:20,overflow:'hidden',borderWidth:1,borderColor:c.heroLine}}>
+   {!imageFailed?<Image key={space} source={{uri:artwork[space].uri}} onError={()=>setImageFailed(true)} resizeMode="cover" style={{width:'100%',aspectRatio:space===2?1:1.12}} accessibilityLabel={artwork[space].credit}/>:<NativeView style={{padding:24,gap:8}}><NativeText style={{color:c.onHero,fontSize:22}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5'}}>Artwork unavailable. The study model and readings are available offline.</NativeText></NativeView>}
+   <NativeView style={{padding:16,gap:6}}><NativeText style={{color:'#DFC18A',fontSize:12,letterSpacing:1}}>{current.era}</NativeText><NativeText style={{fontFamily:'Georgia',fontSize:25,color:c.onHero}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5',fontSize:14,lineHeight:21}}>{current.intro}</NativeText></NativeView>
+  </NativeView>
+  <NativePressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(artwork[space].file)).catch(()=>Alert.alert('Unable to open image source'))}><NativeText style={{fontSize:11,lineHeight:16,color:c.muted}}>{artwork[space].credit} ↗</NativeText></NativePressable>
+  <NativeText style={{color:c.gold,fontSize:12,fontWeight:'600'}}>{visitedCount} of {current.stops.length} stations studied</NativeText>
+  <NativeView style={{height:4,borderRadius:2,backgroundColor:c.border,overflow:'hidden'}}><NativeView style={{height:4,width:(visitedCount/current.stops.length*100)+'%',backgroundColor:c.gold}}/></NativeView>
+  <NativeView style={{flexDirection:'row',gap:8}}>
+   <NativePressable accessibilityRole="button" onPress={()=>setShowModel(v=>!v)} style={{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:c.border,borderRadius:12,padding:10}}><NativeText style={{color:c.gold,textAlign:'center'}}>{showModel?'Hide model':'Explore study model'}</NativeText></NativePressable>
+   <NativePressable accessibilityRole="button" onPress={()=>setFloorPlan(v=>!v)} style={{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:c.border,borderRadius:12,padding:10}}><NativeText style={{color:c.gold,textAlign:'center'}}>{floorPlan?'Hide plan':'Floor plan'}</NativeText></NativePressable>
+  </NativeView>
+  {showModel&&<SacredSpaceModel key={space} scene={space} title={current.title} station={station} onSelect={setStation} stationNames={current.stops.map(x=>x.name)}/>}
+  <View style={{gap:8}}>
    {floorPlan&&<>   <Svg width="100%" height={300} viewBox="0 0 360 260">
     {current.zones.map((z,i)=><React.Fragment key={i}>
      <Rect x={z.x} y={z.y} width={z.w} height={z.h}
@@ -271,17 +277,6 @@ function SacredTour(){
     Tap a numbered station or choose its name below.
    </Text>
    </>}
-  </View>
-
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-   {current.stops.map((item,i)=>
-    <Pressable key={item.name}
-     accessibilityRole="button"
-     accessibilityState={{selected:station===i}}
-     style={[S.chip,station===i&&{borderColor:'#dbb578'}]}
-     onPress={()=>setStation(i)}>
-     <Text style={S.body}>{i+1}. {item.name}</Text>
-    </Pressable>)}
   </View>
 
   <View style={S.card}>
