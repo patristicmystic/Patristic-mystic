@@ -107,7 +107,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
   ?'Georgia':'serif';
 
  return <SafeAreaView
-  edges={['top','left','right']}
+  edges={[]}
   style={{
    flex:1,backgroundColor:c.background
   }}>
