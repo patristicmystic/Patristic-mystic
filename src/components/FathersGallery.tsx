@@ -66,7 +66,7 @@ export default function FathersGallery({
  profiles,portraits,onSelect
 }:any){
 
- const {colors:c}=useAppearance();
+ const {colors:c,dark}=useAppearance();
  const {width,fontScale}=useWindowDimensions();
 
  const [query,setQuery]=useState('');
@@ -93,16 +93,14 @@ export default function FathersGallery({
    .includes(query.toLowerCase().trim())
  );
 
- const usable=Math.min(width,1100)-40;
+ const usable=Math.min(width,1100)-d.space.edge*2;
 
  const columns=fontScale>1.25?1:
   width>=900?4:
   width>=650?3:
   width>=360?2:1;
 
- const cardWidth=(
-  usable-(columns-1)*12
- )/columns;
+ const cardWidth=Math.floor((usable-(columns-1)*12)/columns);
 
  const serif=Platform.OS==='ios'
   ?'Georgia':'serif';
@@ -127,10 +125,10 @@ export default function FathersGallery({
    </View>
    <View style={{backgroundColor:c.hero,borderRadius:26,borderWidth:1,borderColor:c.heroLine,overflow:'hidden'}}>
     <Image source={door} resizeMode="cover" style={{position:'absolute',right:0,top:0,width:'100%',height:'100%',opacity:.30}}/>
-    <View style={{padding:22,gap:10,backgroundColor:'rgba(25,17,10,.48)'}}>
+    <View style={{padding:20,gap:8,backgroundColor:'rgba(19,17,15,.68)'}}>
      <Text style={{...d.type.eyebrow,color:'#E5C78C'}}>THE ANCIENT WITNESSES</Text>
-     <Text style={{...d.type.display,color:'#FFF4DF',fontSize:34,lineHeight:42}}>Converse with the Fathers</Text>
-     <Text style={{...d.type.supporting,color:'#E5D8C0',maxWidth:460}}>Explore faith, prayer and union with God through historically grounded AI dialogue.</Text>
+     <Text style={{...d.type.display,color:'#FFF4DF',fontSize:30,lineHeight:37}}>Converse with the Fathers</Text>
+     <Text style={{...d.type.supporting,color:'#E5D8C0',maxWidth:460}}>Study the ancient faith through Scripture, original writings and historical dialogue.</Text>
     </View>
    </View>
    <TextInput
@@ -172,7 +170,7 @@ export default function FathersGallery({
        width:'100%',minWidth:0,opacity:pressed?.76:1,
        borderRadius:d.radius.panel,borderCurve:'continuous',
        overflow:'hidden',borderWidth:1,borderColor:c.border,
-       backgroundColor:c.panel
+       backgroundColor:c.panel,padding:8
       })}>
 
       {image?<Image
@@ -180,7 +178,8 @@ export default function FathersGallery({
        resizeMode="contain"
        style={{
         width:'100%',
-        height:Math.min(cardWidth*1.12,228),
+        height:Math.min((cardWidth-18)*1.12,228),
+        borderRadius:12,borderWidth:1,borderColor:dark?'#85704B':'#C8B18B',
         backgroundColor:c.quiet
        }}/>:<View style={{
         height:cardWidth*0.85,
@@ -195,17 +194,17 @@ export default function FathersGallery({
        </View>}
 
       <View style={{
-       padding:d.space.base,gap:d.space.sm
+       padding:8,paddingTop:12,gap:5
       }}>
        <Text style={{
-        ...d.type.section,fontSize:20,lineHeight:26,color:c.text
+        ...d.type.section,fontSize:19,lineHeight:24,color:c.text
        }}>{p.name}</Text>
 
-       <Text style={{color:c.muted,fontSize:13,lineHeight:19}}>{themes[p.id]||'Ancient Christian wisdom'}</Text>
-       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4,minHeight:38}}><Text style={{color:c.gold,fontSize:13,fontWeight:'600',flex:1}}>Converse</Text><Text style={{color:c.gold,fontSize:20}}>›</Text></View>
+       <Text style={{color:c.muted,fontSize:12,lineHeight:18}}>{themes[p.id]||'Ancient Christian wisdom'}</Text>
+       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4,minHeight:36,borderTopWidth:1,borderColor:c.border,marginTop:4}}><Text style={{color:c.gold,fontSize:13,fontWeight:'600',flex:1}}>Converse</Text><Text style={{color:c.gold,fontSize:20}}>›</Text></View>
       </View>
      </Pressable>
-     <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{position:'absolute',top:8,right:8,width:44,height:44,borderRadius:22,backgroundColor:'#211913',borderWidth:1,borderColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}>
+     <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{position:'absolute',top:13,right:13,width:44,height:44,borderRadius:22,backgroundColor:'#211913',borderWidth:1,borderColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}>
       <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke="#E5C78C" strokeWidth={1.5} strokeLinejoin="round" fill={marked?'#E5C78C':'none'}/></Svg>
      </Pressable></View>;
     })}
