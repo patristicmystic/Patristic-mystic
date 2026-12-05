@@ -1,5 +1,6 @@
 
 import React,{useState,useEffect} from 'react';
+import SacredSpaceModel from '../components/SacredSpaceModel';
 import {BrandSignature} from '../components/BrandIdentity';
 import {View,Text,Pressable} from '@theme/Appearance';
 import Svg,{Rect,Circle,Path,Text as SvgText} from 'react-native-svg';
@@ -197,6 +198,7 @@ const spaces:Space[]=[
 export default function SacredSpacesScreen(){
  const {colors:c}=useAppearance();
  const [space,setSpace]=useState(0);
+ const [floorPlan,setFloorPlan]=useState(false);
  const [visited,setVisited]=useState<string[]>([]);
  const [loaded,setLoaded]=useState(false);
  useEffect(()=>{let active=true;AsyncStorage.getItem('pm.sacred.visited.v1').then(v=>{if(active){const x=v?JSON.parse(v):[];setVisited(Array.isArray(x)?x.filter(y=>typeof y==='string'):[]);setLoaded(true)}}).catch(()=>{});return()=>{active=false}},[]);
@@ -218,7 +220,7 @@ export default function SacredSpacesScreen(){
      accessibilityRole="button"
      accessibilityState={{selected:space===i}}
      style={[S.chip,space===i&&{borderColor:'#dbb578'}]}
-     onPress={()=>{setSpace(i);setStation(0);}}>
+     onPress={()=>{setSpace(i);setStation(0);setFloorPlan(false);}}>
      <Text style={S.body}>{item.title}</Text>
     </Pressable>)}
   </View>
@@ -230,7 +232,9 @@ export default function SacredSpacesScreen(){
    <Text style={S.eyebrow}>{visitedCount} OF {current.stops.length} STATIONS STUDIED</Text>
    <View style={{height:5,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:5,width:(visitedCount/current.stops.length*100)+'%',backgroundColor:c.gold}}/></View>
 
-   <Svg width="100%" height={300} viewBox="0 0 360 260">
+   <SacredSpaceModel key={space} scene={space} title={current.title}/>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:floorPlan}} style={S.chip} onPress={()=>setFloorPlan(v=>!v)}><Text style={S.body}>{floorPlan?'Hide floor plan':'Show floor plan and numbered stations'}</Text></Pressable>
+   {floorPlan&&<>   <Svg width="100%" height={300} viewBox="0 0 360 260">
     {current.zones.map((z,i)=><React.Fragment key={i}>
      <Rect x={z.x} y={z.y} width={z.w} height={z.h}
       rx={5} fill={['#28241d','#403321','#655033'][i]}
@@ -260,6 +264,7 @@ export default function SacredSpacesScreen(){
     Schematic floor plan · not to scale.
     Tap a numbered station or choose its name below.
    </Text>
+   </>}
   </View>
 
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
