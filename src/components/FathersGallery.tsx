@@ -1,4 +1,4 @@
-import {BrandSignature} from './BrandIdentity';
+import {BrandMark} from './BrandIdentity';
 import {resolveFatherPortrait} from './FatherPortraits';
 
 import React,{useState,useEffect,useRef} from 'react';
@@ -18,6 +18,8 @@ import {useNavigation} from
 import {useAppearance,sanctuaryDesign as d} from
  '../theme/Appearance';
 
+const door=require('../../assets/images/original-door.webp');
+const themes:Record<string,string>={paul:'Sonship · Grace',john:'Abiding · Divine life',peter:'Hope · Holiness',mary:'Incarnation · Discipleship',ignatius:'Christ · Unity',irenaeus:'Adam · Restoration',athanasius:'Incarnation · Theosis',basil:'Life in the Spirit',gregory:'Divine likeness',cyril:'Union with Christ',isaac:'Prayer · Mercy',ephrem:'Paradise · Symbolism',maximus:'Logos · Participation',chrysostom:'Scripture · Pastoral life'};
 const library=require(
  '../data/ancient-library.json'
 );
@@ -86,7 +88,7 @@ export default function FathersGallery({
  const people=makeProfiles(profiles);
 
  const visible=people.filter(p=>(!onlyFavorites||favorites.includes(p.id))&&
-  (p.name+' '+p.style)
+  (p.name+' '+p.style+' '+(themes[p.id]||''))
    .toLowerCase()
    .includes(query.toLowerCase().trim())
  );
@@ -96,7 +98,7 @@ export default function FathersGallery({
  const columns=fontScale>1.25?1:
   width>=900?4:
   width>=650?3:
-  width>=350?2:1;
+  width>=360?2:1;
 
  const cardWidth=(
   usable-(columns-1)*12
@@ -119,25 +121,23 @@ export default function FathersGallery({
     maxWidth:1100,alignSelf:'center'
    }}>
 
-   <BrandSignature/>
-
-   <Text style={{
-    ...d.type.title,color:c.text
-   }}>Voices of the Ancient Faith</Text>
-
-   <Text style={{
-    color:c.muted,fontSize:16,
-    lineHeight:25
-   }}>
-    Explore the Apostles and early
-    Christian teachers.
-   </Text>
-
+   <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+    <BrandMark size={42}/>
+    <View style={{flex:1}}><Text style={{...d.type.eyebrow,color:c.gold}}>TORN VEIL MINISTRIES</Text><Text style={{...d.type.supporting,color:c.muted}}>The Patristic Study Room</Text></View>
+   </View>
+   <View style={{backgroundColor:c.hero,borderRadius:26,borderWidth:1,borderColor:c.heroLine,overflow:'hidden'}}>
+    <Image source={door} resizeMode="cover" style={{position:'absolute',right:0,top:0,width:'100%',height:'100%',opacity:.30}}/>
+    <View style={{padding:22,gap:10,backgroundColor:'rgba(25,17,10,.48)'}}>
+     <Text style={{...d.type.eyebrow,color:'#E5C78C'}}>THE ANCIENT WITNESSES</Text>
+     <Text style={{...d.type.display,color:'#FFF4DF',fontSize:34,lineHeight:42}}>Converse with the Fathers</Text>
+     <Text style={{...d.type.supporting,color:'#E5D8C0',maxWidth:460}}>Explore faith, prayer and union with God through historically grounded AI dialogue.</Text>
+    </View>
+   </View>
    <TextInput
     accessibilityLabel="Find a historical figure"
     value={query}
     onChangeText={setQuery}
-    placeholder="Find a Father or Apostle"
+    placeholder="Search teachers or themes"
     placeholderTextColor={c.muted}
     style={{
      backgroundColor:c.panel,
@@ -150,7 +150,7 @@ export default function FathersGallery({
     {[false,true].map(filter=><Pressable key={String(filter)} accessibilityRole="button" accessibilityState={{selected:onlyFavorites===filter}} onPress={()=>setOnlyFavorites(filter)} style={{flex:1,minHeight:44,borderRadius:d.radius.pill,borderWidth:1,borderColor:c.border,backgroundColor:onlyFavorites===filter?c.gold:c.panel,justifyContent:'center',alignItems:'center'}}><Text style={{color:onlyFavorites===filter?c.inverse:c.text,fontWeight:'600'}}>{filter?'Favorites ('+favorites.filter(id=>people.some(p=>p.id===id)).length+')':'All profiles'}</Text></Pressable>)}
    </View>
    {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
-   <Text style={{color:c.gold,fontSize:13}}>{visible.length} historical profiles · favorites saved on this device</Text>
+   <View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:8}}><Text style={{...d.type.section,color:c.text}}>Choose a teacher</Text><Text style={{...d.type.supporting,color:c.muted}}>{visible.length} profiles</Text></View>
 
    <View style={{
     flexDirection:'row',
@@ -168,19 +168,19 @@ export default function FathersGallery({
        'Open profile of '+p.name
       }
       onPress={()=>onSelect(p.id)}
-      style={{
-       width:'100%',minWidth:0,
+      style={({pressed})=>({
+       width:'100%',minWidth:0,opacity:pressed?.76:1,
        borderRadius:d.radius.panel,borderCurve:'continuous',
        overflow:'hidden',borderWidth:1,borderColor:c.border,
        backgroundColor:c.panel
-      }}>
+      })}>
 
       {image?<Image
        source={image}
        resizeMode="contain"
        style={{
         width:'100%',
-        height:cardWidth*1.28,
+        height:Math.min(cardWidth*1.12,228),
         backgroundColor:c.quiet
        }}/>:<View style={{
         height:cardWidth*0.85,
@@ -198,13 +198,11 @@ export default function FathersGallery({
        padding:d.space.base,gap:d.space.sm
       }}>
        <Text style={{
-        ...d.type.section,color:c.text
+        ...d.type.section,fontSize:20,lineHeight:26,color:c.text
        }}>{p.name}</Text>
 
-       <Text style={{
-        color:c.gold,fontSize:13,
-        lineHeight:20
-       }}>Explore profile</Text>
+       <Text style={{color:c.muted,fontSize:13,lineHeight:19}}>{themes[p.id]||'Ancient Christian wisdom'}</Text>
+       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4,minHeight:38}}><Text style={{color:c.gold,fontSize:13,fontWeight:'600',flex:1}}>Converse</Text><Text style={{color:c.gold,fontSize:20}}>›</Text></View>
       </View>
      </Pressable>
      <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{position:'absolute',top:8,right:8,width:44,height:44,borderRadius:22,backgroundColor:'#211913',borderWidth:1,borderColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}>
