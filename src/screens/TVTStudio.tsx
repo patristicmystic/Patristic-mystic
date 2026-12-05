@@ -7,8 +7,8 @@ import {Page,S} from './MinistryScreens';
 type Book={code:string;label:string;chapters:string[]};
 type Revision={at:string;text:string};
 
-export default function TVTStudio({books,onClose}:{
- books:Book[];onClose:()=>void
+export default function TVTStudio({books,onClose,ownerId}:{
+ books:Book[];onClose:()=>void;ownerId:string
 }){
  const [book,setBook]=useState(books[0].code);
  const [chapter,setChapter]=useState('1');
@@ -21,7 +21,7 @@ export default function TVTStudio({books,onClose}:{
  const [picker,setPicker]=useState(false);
  const [revisions,setRevisions]=useState(false);
 
- const key='pm.tvt.draft.v1.'+book+'.'+chapter;
+ const key='pm.tvt.draft.v2.'+ownerId+'.'+book+'.'+chapter;
  const dirty=text!==(history[0]?.text||'');
  const current=books.find(b=>b.code===book);
 
