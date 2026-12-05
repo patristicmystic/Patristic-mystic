@@ -197,8 +197,14 @@ export const ScrollView=themed(RN.ScrollView) as unknown as typeof RN.ScrollView
 export type ScrollView=React.ComponentRef<typeof RN.ScrollView>;
 export const KeyboardAvoidingView=themed(RN.KeyboardAvoidingView) as unknown as typeof RN.KeyboardAvoidingView;
 
+function useReduceTransparency(){
+ const [reduce,setReduce]=useState(true);
+ useEffect(()=>{if(RN.Platform.OS!=='ios')return;let alive=true;RN.AccessibilityInfo.isReduceTransparencyEnabled().then(v=>{if(alive)setReduce(v)}).catch(()=>{});const sub=RN.AccessibilityInfo.addEventListener('reduceTransparencyChanged',setReduce);return()=>{alive=false;sub.remove()};},[]);
+ return reduce;
+}
+
 export function GlassBackdrop({radius=26}:{radius?:number}={}){
- const {dark,colors:c}=useAppearance();
+ const {dark,colors:c}=useAppearance();const reduceTransparency=useReduceTransparency();
 
  const style={
   position:'absolute' as const,top:0,right:0,bottom:0,left:0,
@@ -206,7 +212,7 @@ export function GlassBackdrop({radius=26}:{radius?:number}={}){
  };
 
  return <RN.View pointerEvents="none" style={style}>
-  {RN.Platform.OS==='ios'&&
+  {RN.Platform.OS==='ios'&&!reduceTransparency&&
    isLiquidGlassAvailable()&&
    isGlassEffectAPIAvailable()
    ?<GlassView
@@ -398,7 +404,7 @@ function ScopedDashboardWidgets({navigation}:any){
 
 
 export function NavigationGlassBackdrop(){
- const {dark,colors:c}=useAppearance();
+ const {dark,colors:c}=useAppearance();const reduceTransparency=useReduceTransparency();
 
  const style={
   position:'absolute' as const,
@@ -407,7 +413,7 @@ export function NavigationGlassBackdrop(){
  };
 
  return <RN.View pointerEvents="none" style={style}>
-  {RN.Platform.OS==='ios' &&
+  {RN.Platform.OS==='ios' && !reduceTransparency &&
    isLiquidGlassAvailable() &&
    isGlassEffectAPIAvailable()
    ? <GlassView
