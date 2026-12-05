@@ -1,6 +1,29 @@
-const test=require('node:test');const assert=require('node:assert/strict');const {handler}=require('../netlify/functions/fathers');
-test('non-POST rejected',async()=>assert.equal((await handler({httpMethod:'GET'})).statusCode,405));
-test('malformed JSON rejected',async()=>assert.equal((await handler({httpMethod:'POST',body:'{' })).statusCode,400));
-test('null body rejected',async()=>assert.equal((await handler({httpMethod:'POST',body:'null'})).statusCode,400));
-test('null message rejected',async()=>assert.equal((await handler({httpMethod:'POST',body:JSON.stringify({messages:[null]})})).statusCode,400));
-test('anonymous AI rejected',async()=>assert.equal((await handler({httpMethod:'POST',body:JSON.stringify({messages:[{role:'user',content:'Sonship?'}]})})).statusCode,401));
+// Exercise the actual deployable Supabase entry point with isolated network and environment mocks.
+const test=require('node:test');const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),ts=require('typescript');
+const dir=path.resolve(__dirname,'../supabase/functions/fathers-study');
+const profiles=require(path.join(dir,'profiles.json'));
+const source=ts.transpileModule(fs.readFileSync(path.join(dir,'index.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
+function fixture(options={}){
+ let handler;const calls=[];const env={SUPABASE_URL:'https://test.invalid',SUPABASE_ANON_KEY:'anon-test',SUPABASE_SERVICE_ROLE_KEY:'service-test',OPENAI_API_KEY:'secret-test',OPENAI_MODEL:'mock-model',...options.env};
+ const sandbox={exports:{},require:(file)=>require(path.resolve(dir,file)),Deno:{serve:fn=>{handler=fn},env:{get:key=>env[key]}},Response,Request,AbortSignal,console:{error(){}},fetch:async(url,opts)=>{
+  calls.push({url,opts});
+  if(url.endsWith('/auth/v1/user'))return Response.json({id:'test-user'},{status:options.authFail?401:200});
+  if(url.endsWith('/rpc/pm_consume_ai_quota'))return Response.json(!options.overQuota,{status:options.quotaFail?500:200});
+  if(url==='https://api.openai.com/v1/responses'){
+   if(options.timeout)throw new DOMException('Timed out','TimeoutError');
+   if(options.upstreamStatus)return Response.json({error:{code:'insufficient_quota'}},{status:options.upstreamStatus});
+   return Response.json({output:[{type:'message',content:[{type:'output_text',text:options.empty?'':'Mock study answer'}]}]});
+  }
+  throw Error('Unexpected network call');
+ }};
+ vm.runInNewContext(source,sandbox,{filename:'fathers-study/index.ts'});
+ const request=(body={},opts={})=>handler(new Request('https://test.invalid/functions/v1/fathers-study',{method:opts.method||'POST',headers:opts.anon?{}:{authorization:'Bearer test-token'},...(opts.method&&opts.method!=='POST'?{}:{body:opts.raw??JSON.stringify({profile:'irenaeus',messages:[{role:'user',content:'How does Christ restore Adam?'}],consent_version:'openai-study-v1',...body})})}));
+ return {request,calls};
+}
+test('CORS, wrong method, signed-out and expired session',async()=>{const f=fixture();assert.equal((await f.request({}, {method:'OPTIONS'})).status,204);assert.equal((await f.request({}, {method:'GET'})).status,405);assert.equal((await f.request({}, {anon:true})).status,401);assert.equal(f.calls.length,0);assert.equal((await fixture({authFail:true}).request()).status,401)});
+test('invalid JSON, null messages and unknown profile',async()=>{const f=fixture();assert.equal((await f.request({}, {raw:'{'})).status,400);assert.equal((await f.request({messages:[null]})).status,400);assert.equal((await f.request({profile:'unknown'})).status,400);assert.ok(f.calls.every(c=>c.url.endsWith('/auth/v1/user')))});
+test('no consent, no key and quota failures cannot reach provider',async()=>{for(const [options,body,status] of [[{},{consent_version:'old'},403],[{env:{OPENAI_API_KEY:''}},{},503],[{overQuota:true},{},429],[{quotaFail:true},{},503]]){const f=fixture(options);assert.equal((await f.request(body)).status,status);assert.ok(!f.calls.some(c=>c.url.includes('api.openai.com')))}});
+test('provider failures, timeout and empty response preserve safe error',async()=>{for(const options of [{upstreamStatus:429},{timeout:true},{empty:true}]){const f=fixture(options);const r=await f.request();assert.equal(r.status,502);assert.ok(!(await r.text()).includes('secret-test'))}});
+test('all personas use distinct guidance, reject forged evidence, and return transparent sources',async()=>{for(const profile of profiles){const f=fixture();const r=await f.request({profile:profile.id,evidence:[{label:'FORGED QUOTE',excerpt:'FAKE TEXT'}],messages:[{role:'assistant',content:'Previous answer'},{role:'user',content:'How does Christ restore creation and life?'}]});assert.equal(r.status,200,profile.id);const data=await r.json();assert.equal(data.text,'Mock study answer');assert.ok(data.sources);const sent=JSON.parse(f.calls.at(-1).opts.body);assert.ok(sent.input[0].content.includes(profile.name));assert.ok(sent.input[0].content.includes('Do not validate dangerous commands'));const payload=JSON.parse(sent.input[1].content);assert.equal(payload.prior_transcript[0].content,'Previous answer');assert.ok(payload.reference_material.every(x=>x.profile===profile.id));assert.ok(!JSON.stringify(sent).includes('FORGED QUOTE'));assert.equal(sent.store,false);assert.ok(!JSON.stringify(data).includes('secret-test'));}});
+test('Irenaeus evidence excludes Book I and acknowledges polemical context',async()=>{const f=fixture();const r=await f.request();assert.equal(r.status,200);const sent=JSON.parse(f.calls.at(-1).opts.body);const evidence=JSON.parse(sent.input[1].content).reference_material;assert.ok(evidence.length>0);assert.ok(evidence.every(x=>x.profile==='irenaeus'&&!/Book I(?: |$)/.test(x.label)&&x.context.includes('opponent')));});
