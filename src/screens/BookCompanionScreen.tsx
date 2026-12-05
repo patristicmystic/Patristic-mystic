@@ -11,7 +11,7 @@ import chapters from '../data/bookChapters.json';
 import wisdom from '../data/dailyWisdom.json';
 import {palette as p} from '../config/ministry';
 export default function BookCompanionScreen(props:any){const {session}=useAuth();return <BookScreen key={session?.user.id||'guest'} owner={session?.user.id||'guest'} request={props.route?.params?.bookRequest} needsTopInset={props.route?.name==='BookTab'}/>;}
-function BookScreen({owner,request,needsTopInset}:{owner:string;request?:{id:number;mode:'Read'|'Listen'|'Study';play?:boolean};needsTopInset:boolean}){
+function BookScreen({owner,request,needsTopInset}:{owner:string;request?:{id:number;mode:'Read'|'Listen'|'Study';play?:boolean;trackId?:string};needsTopInset:boolean}){
  const {colors:c}=useAppearance();const scroll=useRef<React.ComponentRef<typeof NativeScrollView>>(null);
  const [selected,setSelected]=useState<number|null>(null),[query,setQuery]=useState(''),[done,setDone]=useState<number[]>([]);
  const [loaded,setLoaded]=useState(false);const saving=useRef(false);const [notice,setNotice]=useState('');
