@@ -1,3 +1,4 @@
+import {BrandSignature} from '../components/BrandIdentity';
 import BiblePassagePicker from '../components/BiblePassagePicker';
 import GreekStudyVerse from '../components/GreekStudyVerse';
 import {Platform as ReadingPlatform} from 'react-native';
@@ -221,7 +222,7 @@ const ed=typeof requested.edition==='string'&&
   onClose={()=>setAuthorStudio(false)}/>;
 
  return <Page key={edition+book+chapter}>
-  <Text style={S.eyebrow}>PATRISTIC MYSTIC · SCRIPTURE</Text>
+  <BrandSignature subtitle="Scripture library"/>
   <Text style={S.title}>The Sacred Scriptures</Text>
  <Pressable accessibilityRole="button" accessibilityState={{expanded:toolsOpen}} style={S.chip} onPress={()=>setToolsOpen(v=>!v)}>
   <Text style={S.body}>{toolsOpen?'Hide study tools':'Study tools · Search, Greek, bookmarks'}  {toolsOpen?'▴':'▾'}</Text>
