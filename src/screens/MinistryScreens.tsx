@@ -1,5 +1,6 @@
 import TodayDashboard from './TodayDashboard';
 import TeachingPlayer from '../components/TeachingPlayer';
+import EarlyTeachings from '../components/EarlyTeachings';
 import {featuredTeachings} from '../data/featuredTeachings';
 import Svg,{Path} from 'react-native-svg';
 import {AppearancePicker,DashboardWidgets,useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
@@ -128,6 +129,8 @@ export function Teachings({navigation}:any){
    {videos.filter(x=>x.id!==hero?.id).map(x=><View key={x.id} style={{width:width>=760?'48.5%':'100%'}}><TeachingVideo item={x} onPlay={()=>setPlaying(x)}/></View>)}
   </View>
   {!videos.length&&<Text style={S.muted}>No selected videos match this filter. Explore the study collections below or try another search.</Text>}
+  <Text style={S.heading}>Listen to the archive</Text>
+  <EarlyTeachings/>
   <Text style={S.heading}>Study collections</Text>
   {ministryCollections.filter(x=>filter==='All'||x.title===filter).map(x=><View key={x.title} style={S.card}>
    <Text style={S.eyebrow}>{x.subtitle.toUpperCase()}</Text>
