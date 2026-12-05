@@ -1,12 +1,15 @@
 import {resolveFatherPortrait} from '../components/FatherPortraits';
 import {openFatherWork} from '../data/FatherReading';
 import {useState as useGalleryState} from 'react';
-import FathersGallery,{FathersProfileFrame} from '../components/FathersGallery';
+import FathersGallery from '../components/FathersGallery';
+import {BrandMark} from '../components/BrandIdentity';
+import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
+import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
+import Svg,{Path} from 'react-native-svg';
 import { Linking, Alert } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
 import React, { useState, useRef, useEffect } from 'react';
-import {View,Text,TextInput,ScrollView,TouchableOpacity,KeyboardAvoidingView} from '@theme/Appearance';
-import {StyleSheet,ActivityIndicator,Platform,Image} from 'react-native';
+import {View,Text,TextInput,ScrollView,Pressable,KeyboardAvoidingView,Keyboard,Modal,ActivityIndicator,Platform,Image,useWindowDimensions} from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/Auth';
 import type { RootState, AppDispatch } from '@store/index';
@@ -100,6 +103,15 @@ const studyLibrary: Record<string,string[]> = {
 
 export default function ChatWithFathersScreen({navigation}:any) {
  const [showFatherGallery,setShowFatherGallery]=useGalleryState(true);
+ const {colors:c}=useAppearance();
+ const {width}=useWindowDimensions();
+ const [details,setDetails]=useState(false);
+ const [keyboardOpen,setKeyboardOpen]=useState(false);
+ useEffect(()=>{
+  const show=Keyboard.addListener('keyboardDidShow',()=>setKeyboardOpen(true));
+  const hide=Keyboard.addListener('keyboardDidHide',()=>setKeyboardOpen(false));
+  return ()=>{show.remove();hide.remove();};
+ },[]);
 
   const dispatch = useDispatch<AppDispatch>();
   const {session}=useAuth();
@@ -118,11 +130,12 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
-    scrollViewRef.current?.scrollToEnd({ animated: true });
-  }, [messages]);
+    if(messages.length)scrollViewRef.current?.scrollToEnd({animated:true});
+  }, [messages,keyboardOpen]);
 
   const handleSendMessage = async () => {
     if (!inputText.trim() || inFlight.current || !session) return;
+    setDetails(false);
     inFlight.current=true;
     const token=session.access_token; setErrorText('');
 
@@ -167,353 +180,76 @@ export default function ChatWithFathersScreen({navigation}:any) {
     dispatch(clearThread(thread));
   };
 
-  return showFatherGallery ? <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{setProfile(id as any);setShowFatherGallery(false);}} /> : <FathersProfileFrame profiles={profiles} profile={profile} onBack={()=>setShowFatherGallery(true)}>{((
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
-      style={styles.container}
-    >
-      <View style={styles.header}>
-        <Text style={styles.title}>Chat with the Fathers</Text>
-        <Text style={styles.subtitle}>
-          AI historical study · separate conversations per figure, kept for this session
-        </Text>
-        {messages.length > 0 && (
-          <TouchableOpacity disabled={loading} onPress={handleClearChat} style={styles.clearButton}>
-            <Text style={styles.clearButtonText}>Clear this conversation</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
-      <ScrollView horizontal style={{maxHeight:62,flexGrow:0}} contentContainerStyle={{padding:8,gap:8}} showsHorizontalScrollIndicator={false}>{profiles.map(p=><TouchableOpacity accessibilityRole="button" accessibilityState={{selected:profile===p.id}} key={p.id} disabled={loading} onPress={()=>{if(profile!==p.id){setErrorText('');setInputText('');setProfile(p.id);}}} style={{padding:12,borderRadius:14,backgroundColor:profile===p.id?'#dbb578':'#302820'}}><Text style={{color:profile===p.id?'#171410':'#f0e4d1'}}>{p.name}</Text></TouchableOpacity>)}</ScrollView>
-      <Text style={{padding:10,color:'#dbb578'}}>Study perspective: {profiles.find(p=>p.id===profile)?.name} · historical reconstruction</Text>
-      <ScrollView
-        ref={scrollViewRef}
-        style={styles.messagesContainer}
-        contentContainerStyle={styles.messagesContent}
-      >
-        {messages.length === 0 ? (
-          <View style={styles.emptyState}>
-            
-
-{resolveFatherPortrait(profile,profile,portraits) ? (
-  <Image source={resolveFatherPortrait(profile,profile,portraits)}
-    resizeMode="contain"
-    style={{width:150,height:205,borderRadius:18,
-      marginBottom:16,backgroundColor:'#24211d'}}/>
-) : (
-  <View style={{width:80,height:80,borderRadius:40,
-    borderWidth:1,borderColor:'#dbb578',
-    alignItems:'center',justifyContent:'center',marginBottom:16}}>
-    <Text style={{fontSize:30,color:'#dbb578'}}>
-      {profiles.find(p=>p.id===profile)?.name.charAt(0)}
-    </Text>
-  </View>
-)}
-<Text style={{color:'#c5a36a',letterSpacing:2,
-marginBottom:14}}>
-{historicalBackground[profile]?.[0]}
-</Text>
-{resolveFatherPortrait(profile,profile,portraits)&&(
- <TouchableOpacity accessibilityRole="link"
-  onPress={()=>((target:string)=>openFatherWork(navigation,'',target))(portraitSources[profile]).catch(
-   ()=>Alert.alert("Unable to open artwork source")
-  )}>
-  <Text style={{fontSize:12,color:'#c5a36a',
-    marginBottom:12,textAlign:'center'}}>
-   Traditional depiction · Artwork source ↗
-  </Text>
- </TouchableOpacity>
-)}
-
-<Text style={{color:'#f0e4d1',fontSize:15,
-lineHeight:23,textAlign:'center',marginBottom:18}}>
-{historicalBackground[profile]?.[1]}
-</Text>
-
-<Text style={{fontSize:12,letterSpacing:3,
-color:'#dbb578',marginBottom:12}}>
-HISTORICAL STUDY
-</Text>
-<Text style={{fontSize:26,color:'#dbb578',
-fontFamily:'Georgia',textAlign:'center'}}>
-{profiles.find(p=>p.id===profile)?.name}
-</Text>
-<Text style={{fontSize:17,color:'#dbb578',
-marginVertical:15,textAlign:'center'}}>
-{studyLibrary[profile]?.[0]}
-</Text>
-<Text style={{color:'#f0e4d1',textAlign:'center',
-lineHeight:24}}>
-{profiles.find(p=>p.id===profile)?.style}
-</Text>
-<View style={{width:'100%',padding:20,
-marginTop:24,borderRadius:22,borderWidth:1,
-borderColor:'#534735',backgroundColor:'#24211d'}}>
-<Text style={{color:'#dbb578',fontWeight:'600',
-letterSpacing:2,marginBottom:12}}>
-PRIMARY SOURCES
-</Text>
-<Text style={{color:'#f0e4d1',fontSize:16,lineHeight:25}}>
-{studyLibrary[profile]?.[1]}
-</Text>
-{(readingLinks[profile] || []).map(([title,url])=>(
-  <TouchableOpacity key={url}
-    accessibilityRole="link"
-    onPress={()=>openStudyReading(navigation,title,url)}
-    style={{padding:15,marginTop:10,
-      borderRadius:14,borderWidth:1,
-      borderColor:'#534735',
-      backgroundColor:'#302820'}}>
-    <Text style={{color:'#dbb578',
-      fontWeight:'600',fontSize:15}}>
-      {title} ↗
-    </Text>
-    <Text style={{color:'#b8a88f',fontSize:12,
-      marginTop:5}}>{url.includes('biblegateway.com')?'Read in Scripture Library':'Open external source'}</Text>
-  </TouchableOpacity>
-))}
-
-</View>
-<Text style={{color:'#b8a88f',marginTop:22,
-textAlign:'center',lineHeight:22}}>
-Explore these historical writings without an account.
-Interactive AI research requires a configured account service.
-</Text>
-</View>
-        ) : (
-          messages.map((msg, index) => (
-            <View
-              key={msg.id}
-              style={[styles.messageWrapper, msg.role === 'user' && styles.userWrapper]}
-            >
-              <View
-                style={[
-                  styles.messageBubble,
-                  msg.role === 'user' ? styles.userMessage : styles.fatherMessage,
-                ]}
-              >
-                <Text style={[styles.messageText, msg.role === 'user' && styles.userText]}>
-                  {msg.content}
-                </Text>
-                {msg.source && (
-                  <Text style={styles.sourceText}>
-                    {'\n'}— {msg.source}
-                  </Text>
-                )}
-              </View>
-            </View>
-          ))
-        )}
-        {loading && (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#6B4423" />
-            <Text style={styles.loadingText}>Researching your question…</Text>
+  const person=profiles.find(p=>p.id===profile);
+  const portrait=resolveFatherPortrait(profile,profile,portraits);
+  const close=()=>{Keyboard.dismiss();setDetails(false);setShowFatherGallery(true);};
+  const read=(title:string,url:string)=>{close();openStudyReading(navigation,title,url);};
+  const openAccount=()=>{close();navigation.navigate('AccountTab');};
+  const sendDisabled=loading||!inputText.trim()||!session;
+  const scrollLatest=()=>{if(messages.length)scrollViewRef.current?.scrollToEnd({animated:false});};
+  const action=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:12,opacity:pressed?.6:1})}><Text style={{color:c.gold,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
+  return <>
+   <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{
+    if(inFlight.current)return;
+    setProfile(id);setInputText('');setErrorText('');setDetails(false);setShowFatherGallery(false);
+   }}/>
+   <Modal visible={!showFatherGallery} presentationStyle="fullScreen" animationType="slide" onRequestClose={close}>
+    <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}>
+     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,backgroundColor:c.background}}>
+      <SafeAreaView edges={keyboardOpen?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
+       <View style={{flex:1,minHeight:0,width:'100%',maxWidth:850,alignSelf:'center'}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:8,paddingVertical:4,borderBottomWidth:1,borderColor:c.border}}>
+         {action('‹ Fathers',close)}
+         {portrait?<Image source={portrait} resizeMode="contain" style={{width:40,height:48,borderRadius:8,backgroundColor:c.quiet}}/>:<BrandMark size={40}/>}
+         <View style={{flex:1,minWidth:0,gap:2}}>
+          <Text numberOfLines={1} style={{...d.type.headline,color:c.text}}>{person?.name}</Text>
+          <Text numberOfLines={1} style={{fontSize:11,color:c.muted}}>AI historical study</Text>
+         </View>
+         <Pressable accessibilityRole="button" accessibilityLabel="Show or hide primary sources" accessibilityState={{expanded:details}} onPress={()=>{Keyboard.dismiss();setDetails(v=>!v)}} style={{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}>
+          <Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M12 5V21 M12 5C8 2 5 3 2 4V19C6 18 9 18 12 21C15 18 18 18 22 19V4C19 3 16 2 12 5Z" stroke={c.gold} fill="none" strokeWidth={1.5} strokeLinejoin="round"/></Svg>
+         </Pressable>
+        </View>
+        <ScrollView ref={scrollViewRef} style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:16,paddingVertical:16,gap:14}} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'} onContentSizeChange={scrollLatest} onLayout={scrollLatest}>
+         <Text style={{...d.type.supporting,color:c.muted}}>AI-assisted interpretation of historical sources, not the actual voice of {person?.name}. Conversations are kept for this session.</Text>
+         {details&&<View style={{gap:12,padding:16,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,backgroundColor:c.panel}}>
+          <Text style={{...d.type.eyebrow,color:c.gold}}>HISTORICAL BACKGROUND</Text>
+          <Text style={{...d.type.section,color:c.text}}>{historicalBackground[profile]?.[0]}</Text>
+          <Text style={{...d.type.body,color:c.text}}>{historicalBackground[profile]?.[1]}</Text>
+          <Text style={{...d.type.body,color:c.muted}}>{person?.style}</Text>
+          {portrait&&portraitSources[profile]&&<Pressable accessibilityRole="link" onPress={()=>read('',portraitSources[profile])}><Text style={{color:c.gold}}>Traditional depiction · artwork source ↗</Text></Pressable>}
+          <Text style={{...d.type.eyebrow,color:c.gold}}>PRIMARY SOURCES</Text>
+          <Text style={{...d.type.body,color:c.text}}>{studyLibrary[profile]?.[1]}</Text>
+          {(readingLinks[profile]||[]).map(([title,url])=><Pressable key={url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center',borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.supporting,color:c.gold}}>{title} ↗</Text></Pressable>)}
+         </View>}
+         {!messages.length&&<View style={{gap:12,paddingTop:6}}>
+          <Text style={{...d.type.section,color:c.text}}>{studyLibrary[profile]?.[0]||'Explore the ancient faith'}</Text>
+          <Text style={{...d.type.body,color:c.muted}}>{historicalBackground[profile]?.[1]}</Text>
+          <Text style={{...d.type.eyebrow,color:c.gold}}>START YOUR STUDY</Text>
+          {['What are the key themes in these writings?','How does this relate to union with God?','Which primary sources should I read?'].map(q=><Pressable key={q} accessibilityRole="button" disabled={!session||loading} onPress={()=>{setInputText(q);setDetails(false)}} style={({pressed})=>({padding:12,minHeight:44,borderWidth:1,borderColor:c.border,borderRadius:d.radius.control,backgroundColor:c.panel,opacity:pressed?.7:1})}><Text style={{...d.type.supporting,color:c.text}}>{q}</Text></Pressable>)}
+         </View>}
+         {messages.map(msg=><View key={msg.id} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'88%':'100%',maxWidth:760,gap:6}}>
+          <Text style={{...d.type.eyebrow,color:c.gold,textAlign:msg.role==='user'?'right':'left'}}>{msg.role==='user'?'YOU':'HISTORICAL STUDY'}</Text>
+          <View style={{padding:14,borderRadius:d.radius.control,backgroundColor:msg.role==='user'?c.raised:c.panel,borderWidth:1,borderColor:c.border}}>
+           <Text selectable style={{fontSize:16,lineHeight:25,color:c.text}}>{msg.content}</Text>
+           {!!msg.source&&<Text selectable style={{...d.type.supporting,color:c.muted,marginTop:10}}>Sources: {msg.source}</Text>}
           </View>
-        )}
-      </ScrollView>
-
-      {!session&&(
-  <TouchableOpacity
-    accessibilityRole="button"
-    onPress={()=>navigation.navigate('AccountTab')}
-    style={{margin:12,padding:16,borderRadius:18,
-      backgroundColor:'#302820',
-      borderWidth:1,borderColor:'#dbb578'}}>
-    <Text style={{color:'#dbb578',fontSize:16,
-      fontWeight:'600'}}>Sign in to your Sanctuary ›</Text>
-    <Text style={{color:'#c4b49b',marginTop:5}}>
-      Access AI research and personal conversations.
-    </Text>
-  </TouchableOpacity>
-)}
-      {!!errorText&&<Text style={{padding:12,color:'#eea49b'}}>{errorText}</Text>}
-      {session && <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.input}
-          placeholder="Ask about sonship, union or the Fathers..."
-          placeholderTextColor="#999"
-          value={inputText}
-          onChangeText={setInputText}
-          multiline
-          maxLength={2000}
-          editable={!loading && !!session}
-        />
-        <TouchableOpacity
-          style={[styles.sendButton, loading && styles.sendButtonDisabled]}
-          onPress={handleSendMessage}
-          disabled={loading || !inputText.trim() || !session}
-        >
-          <Text style={styles.sendButtonText}>Send</Text>
-        </TouchableOpacity>
-      </View>}
-    </KeyboardAvoidingView>
-  ))}</FathersProfileFrame>;
+         </View>)}
+         {loading&&<View style={{flexDirection:'row',alignItems:'center',gap:10}}><ActivityIndicator color={c.gold}/><Text style={{...d.type.supporting,color:c.muted}}>Researching your question…</Text></View>}
+         {messages.length>0&&!loading&&action('Clear conversation',()=>Alert.alert('Clear this conversation?','This removes the current session thread.',[{text:'Cancel',style:'cancel'},{text:'Clear',style:'destructive',onPress:handleClearChat}]))}
+        </ScrollView>
+        {!!errorText&&<Text accessibilityLiveRegion="polite" style={{paddingHorizontal:16,paddingVertical:6,color:c.text,fontSize:13}}>{errorText}</Text>}
+        {session?<View style={{flexShrink:0,paddingHorizontal:12,paddingTop:10,paddingBottom:keyboardOpen?8:10,borderTopWidth:1,borderColor:c.border,backgroundColor:c.background}}>
+         <View style={{flexDirection:'row',alignItems:'flex-end',gap:8,padding:6,borderWidth:1,borderColor:c.border,borderRadius:22,backgroundColor:c.panel}}>
+          <TextInput accessibilityLabel="Your question" value={inputText} onChangeText={setInputText} placeholder="Ask a question…" placeholderTextColor={c.muted} multiline maxLength={2000} editable={!loading} style={{flex:1,minHeight:44,maxHeight:108,paddingHorizontal:10,paddingVertical:10,fontSize:16,lineHeight:22,color:c.text,textAlignVertical:'top'}}/>
+          <Pressable accessibilityRole="button" accessibilityLabel="Send question" accessibilityState={{disabled:sendDisabled}} disabled={sendDisabled} onPress={handleSendMessage} style={{width:44,height:44,borderRadius:22,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:sendDisabled?.45:1}}>
+           <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M12 20V4 M5 11L12 4L19 11" stroke={c.inverse} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none"/></Svg>
+          </Pressable>
+         </View>
+        </View>:<View style={{padding:12,borderTopWidth:1,borderColor:c.border}}>{action('Sign in to begin a conversation ›',openAccount)}</View>}
+       </View>
+      </SafeAreaView>
+     </KeyboardAvoidingView>
+    </SafeAreaProvider>
+   </Modal>
+  </>;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#171410',
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    backgroundColor: '#29231d',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E8DDD8',
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#f0e4d1',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 13,
-    color: '#c4b49b',
-    marginBottom: 8,
-  },
-  clearButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    backgroundColor: '#FFE8E0',
-    borderRadius: 6,
-    alignSelf: 'flex-start',
-  },
-  clearButtonText: {
-    fontSize: 12,
-    color: '#C85A28',
-    fontWeight: '600',
-  },
-  messagesContainer: {
-    flex: 1,
-  },
-  messagesContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  emptyState: {
-    paddingHorizontal: 16,
-    paddingVertical: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 48,
-    marginBottom: 16,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#f0e4d1',
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  emptyDescription: {
-    fontSize: 14,
-    color: '#c4b49b',
-    textAlign: 'center',
-    marginBottom: 16,
-    lineHeight: 20,
-  },
-  exampleLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#e5c78c',
-    marginTop: 12,
-    marginBottom: 8,
-  },
-  example: {
-    fontSize: 13,
-    color: '#c4b49b',
-    marginVertical: 4,
-    lineHeight: 18,
-  },
-  messageWrapper: {
-    marginBottom: 12,
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-  },
-  userWrapper: {
-    justifyContent: 'flex-end',
-  },
-  messageBubble: {
-    maxWidth: '90%',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: 20,
-    borderCurve: 'continuous',
-  },
-  fatherMessage: {
-    backgroundColor: '#302820',
-    borderLeftWidth: 3,
-    borderLeftColor: '#dbb578',
-  },
-  userMessage: {
-    backgroundColor: '#423524',
-    borderRightWidth: 3,
-    borderRightColor: '#dbb578',
-  },
-  messageText: {
-    fontSize: 16,
-    color: '#f0e4d1',
-    lineHeight: 25,
-  },
-  userText: {
-    color: '#f0e4d1',
-  },
-  sourceText: {
-    fontSize: 11,
-    color: '#999',
-    fontStyle: 'italic',
-    marginTop: 6,
-  },
-  loadingContainer: {
-    alignItems: 'center',
-    paddingVertical: 24,
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 13,
-    color: '#c4b49b',
-    fontStyle: 'italic',
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    backgroundColor: '#29231d',
-    borderTopWidth: 1,
-    borderTopColor: '#E8DDD8',
-    gap: 8,
-  },
-  input: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: '#211d19',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E8DDD8',
-    fontSize: 14,
-    color: '#f0e4d1',
-    maxHeight: 100,
-  },
-  sendButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: '#e5c78c',
-    borderRadius: 14,
-    justifyContent: 'center',
-  },
-  sendButtonDisabled: {
-    backgroundColor: '#D4C4B9',
-    opacity: 0.6,
-  },
-  sendButtonText: {
-    color: '#151310',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-});
