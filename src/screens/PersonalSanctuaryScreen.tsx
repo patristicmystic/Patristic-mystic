@@ -1,10 +1,13 @@
 
 import React,{useState,useEffect} from 'react';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
+import {useAuth} from '../auth/Auth';
+import {BrandSignature} from '../components/BrandIdentity';
+import {Alert,Share} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Page,S} from './MinistryScreens';
 
-const storageKey='pm.personal.journal.v1';
+const legacyKey='pm.personal.journal.v1';
 
 const categories=[
  'Prayer',
@@ -24,6 +27,17 @@ type Entry={
 };
 
 export default function PersonalSanctuaryScreen({navigation}:any){
+ const {session}=useAuth();
+ const owner=session?.user.id||'device-guest';
+ return <ScopedJournal key={owner} owner={owner} navigation={navigation}/>;
+}
+function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
+ const storageKey='pm.personal.journal.v2.'+owner;
+ const [legacyAvailable,setLegacyAvailable]=useState(false);
+ useEffect(()=>{let live=true;AsyncStorage.getItem(legacyKey).then(v=>{if(live)setLegacyAvailable(!!v)}).catch(()=>{});return()=>{live=false}},[]);
+ async function exportLegacy(){
+  Alert.alert('Export earlier device reflections?','These older reflections were not linked to an account. Only export them if they belong to you. This does not upload or delete them.',[{text:'Cancel',style:'cancel'},{text:'Export',onPress:()=>{void AsyncStorage.getItem(legacyKey).then(raw=>raw?Share.share({message:raw}):undefined).catch(()=>Alert.alert('Export unavailable'))}}]);
+ }
  const [entries,setEntries]=useState<Entry[]>([]);
  const [category,setCategory]=useState(categories[0]);
  const [title,setTitle]=useState('');
@@ -104,15 +118,16 @@ export default function PersonalSanctuaryScreen({navigation}:any){
  );
 
  return <Page>
-  <Text style={S.eyebrow}>PATRISTIC MYSTIC</Text>
+  <BrandSignature subtitle="Personal journal"/>
   <Text style={S.title}>My Sanctuary</Text>
   <Text style={S.body}>
    A personal space for prayer, reflection,
    Scripture and spiritual formation.
   </Text>
-  <Text style={S.muted}>Device journal · Reflections on this screen are stored locally, separately from your account-synced journal. Your existing reflections stay here.</Text>
+  <Text style={S.muted}>Device journal · New reflections are separated by account on this device. They are not uploaded automatically or encrypted. Use your account journal for cross-device access.</Text>
   <Pressable accessibilityRole="button" style={S.chip} onPress={()=>navigation.getParent()?.navigate('AccountTab')}><Text style={S.body}>Open account-synced journal ›</Text></Pressable>
 
+  {legacyAvailable&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>void exportLegacy()}><Text style={S.body}>Export earlier device reflections ›</Text></Pressable>}
   <View style={S.card}>
    <Text style={S.heading}>Your Journal</Text>
    <Text style={S.title}>{entries.length}</Text>
@@ -224,7 +239,7 @@ export default function PersonalSanctuaryScreen({navigation}:any){
     {backup?'Hide':'Export'} journal backup
    </Text>
    <Text style={S.muted}>
-    Copy your entries into a secure personal backup.
+    Copy your entries to a location you trust. This export is not encrypted.
    </Text>
   </Pressable>
 
