@@ -3,15 +3,17 @@ export type Audiobook={format:'pm-audiobook-v1';title:string;edition:string;cove
 export function parseAudiobook(raw:string):Audiobook{
  if(raw.length>1500000)throw Error('Choose an audiobook file smaller than 1.5 MB.');
  const b=JSON.parse(raw);
- if(b?.format!=='pm-audiobook-v1'||typeof b.title!=='string'||typeof b.edition!=='string'||!Array.isArray(b.tracks)||!b.tracks.length||b.tracks.length>150)throw Error('Choose a valid Patristic Mystic audiobook JSON file.');
+ if(b?.format!=='pm-audiobook-v1'||typeof b.title!=='string'||!b.title.trim()||typeof b.edition!=='string'||!b.edition.trim()||!Array.isArray(b.tracks)||!b.tracks.length||b.tracks.length>150)throw Error('Choose a valid Patristic Mystic audiobook JSON file.');
  if(b.cover!==undefined&&(typeof b.cover!=='string'||b.cover.length>1000000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(b.cover)))throw Error('Invalid book cover.');
  const ids=new Set<string>();let length=0;
- for(const t of b.tracks){if(typeof t.id!=='string'||!t.id||ids.has(t.id)||typeof t.title!=='string'||!t.title.trim()||typeof t.text!=='string'||!t.text.trim())throw Error('The audiobook contains an invalid chapter.');ids.add(t.id);length+=t.text.length;}
+ for(const t of b.tracks){if(!t||typeof t.id!=='string'||!t.id||ids.has(t.id)||typeof t.title!=='string'||!t.title.trim()||typeof t.text!=='string'||!t.text.trim())throw Error('The audiobook contains an invalid chapter.');ids.add(t.id);length+=t.text.length;}
  if(length>1200000)throw Error('The audiobook is too large.');
- if(b.narrationTrackIds!==undefined&&(!Array.isArray(b.narrationTrackIds)||!b.narrationTrackIds.every((id:unknown)=>typeof id==='string'&&ids.has(id))))throw Error('Invalid narration contents.');
+ if(b.narrationTrackIds!==undefined&&(!Array.isArray(b.narrationTrackIds)||new Set(b.narrationTrackIds).size!==b.narrationTrackIds.length||!b.narrationTrackIds.every((id:unknown)=>typeof id==='string'&&ids.has(id))))throw Error('Invalid narration contents.');
  return {format:'pm-audiobook-v1',title:b.title,edition:b.edition,...(b.cover?{cover:b.cover}:{}),...(b.narrationTrackIds?{narrationTrackIds:b.narrationTrackIds}:{}),tracks:b.tracks.map((t:Track)=>({id:t.id,title:t.title,text:t.text}))};
 }
 export function splitNarration(text:string,max=1200):string[]{
+ if(!Number.isFinite(max)||max<1)throw Error('Invalid narration chunk size.');
+ max=Math.floor(max);
  const chunks:string[]=[];let rest=text.trim();
  while(rest){let cut=rest.length<=max?rest.length:rest.lastIndexOf(' ',max);if(rest.length>max){const end=rest.slice(0,max).match(/.*[.!?](?=\s)/s);if(end&&end[0].length>max/2)cut=end[0].length;}if(cut<1)cut=Math.min(max,rest.length);chunks.push(rest.slice(0,cut));rest=rest.slice(cut).trimStart();}
  return chunks;
