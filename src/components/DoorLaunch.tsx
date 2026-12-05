@@ -1,10 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {AccessibilityInfo,Animated,AppState,Easing,Image,Platform,Pressable,StatusBar,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {AccessibilityInfo,Animated,AppState,Easing,Image,Pressable,StatusBar,StyleSheet,View,useWindowDimensions} from 'react-native';
 import Svg,{Defs,LinearGradient,RadialGradient,Stop,Path,Circle,Rect,ClipPath,G} from 'react-native-svg';
 
 const logo=require('../../assets/images/original-door.webp');
 const background='#211913';
-const gold='#E5C78C';
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(v:number)=>{const x=clamp(v);return x*x*(3-2*x);};
 
@@ -26,9 +25,9 @@ function OpeningLeaf({progress}:{progress:number}){
  const knob=xy(.87,.53);
  return <Svg width="100%" height="100%" viewBox="0 0 1254 1254" style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false}>
   <Defs>
-   <LinearGradient id="leaf" x1="0%" y1="0%" x2="100%" y2="100%"><Stop offset="0" stopColor="#302117"/><Stop offset=".55" stopColor="#21150F"/><Stop offset="1" stopColor="#382319"/></LinearGradient>
-   <LinearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%"><Stop offset="0" stopColor="#FFE1A0"/><Stop offset=".35" stopColor="#C98B30"/><Stop offset=".65" stopColor="#F5C76A"/><Stop offset="1" stopColor="#A66C21"/></LinearGradient>
-   <RadialGradient id="light" cx="80%" cy="55%" rx="82%" ry="80%"><Stop offset="0" stopColor="#FFF3C9" stopOpacity=".94"/><Stop offset=".32" stopColor="#E2A23E" stopOpacity=".9"/><Stop offset="1" stopColor="#39200E"/></RadialGradient>
+   <LinearGradient id="leaf" x1="0%" y1="0%" x2="100%" y2="100%"><Stop offset="0" stopColor="#302117"/><Stop offset={0.55} stopColor="#21150F"/><Stop offset="1" stopColor="#382319"/></LinearGradient>
+   <LinearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%"><Stop offset="0" stopColor="#FFE1A0"/><Stop offset={0.35} stopColor="#C98B30"/><Stop offset={0.65} stopColor="#F5C76A"/><Stop offset="1" stopColor="#A66C21"/></LinearGradient>
+   <RadialGradient id="light" cx="80%" cy="55%" rx="82%" ry="80%"><Stop offset="0" stopColor="#FFF3C9" stopOpacity={0.94}/><Stop offset={0.32} stopColor="#E2A23E" stopOpacity={0.9}/><Stop offset="1" stopColor="#39200E"/></RadialGradient>
    <ClipPath id="opening"><Rect x={420} y={187} width={414} height={850}/></ClipPath>
   </Defs>
   <G clipPath="url(#opening)" opacity={blend}>
@@ -52,7 +51,6 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  const {width,height}=useWindowDimensions();
  // The original artwork has a generous textured border. Enlarge the artwork
  // behind a clipped stage so the actual door, not its padding, dominates.
- const landscape=width>height*1.15;
  const size=Math.min(width*.88/.386,height*.88/.73,1550);
  const artLeft=(width-size)/2;
  const artTop=(height-size)/2;
@@ -103,8 +101,4 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
 const styles=StyleSheet.create({
  loading:{flex:1,backgroundColor:background,alignItems:'center',justifyContent:'center'},
  overlay:{...StyleSheet.absoluteFill,zIndex:1000,elevation:30,backgroundColor:background,alignItems:'center',justifyContent:'center'},
- brand:{color:gold,fontSize:11,fontWeight:'600',letterSpacing:2.5,textAlign:'center'},
- title:{color:'#F4E9D5',fontSize:34,fontFamily:Platform.OS==='ios'?'Georgia':'serif',textAlign:'center'},
- subtitle:{color:'#D6C4A5',fontSize:15,letterSpacing:.6,textAlign:'center'},
- skip:{position:'absolute',bottom:28,right:24,minHeight:44,minWidth:60,alignItems:'center',justifyContent:'center'}
 });
