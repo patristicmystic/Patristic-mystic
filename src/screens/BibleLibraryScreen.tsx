@@ -22,7 +22,7 @@ const NASB='NASB 2020 (online)';
 const nasbBooks:Books=Object.fromEntries(Object.entries(library['KJV Reference']).filter(([id])=>isNewTestament(id)));
 const metadata=(ed:string):Books=>ed===NASB?nasbBooks:library[ed]||{};
 const publicEditions=[NASB,...Object.keys(library).filter(e=>e!=='KJV Reference')];
-function readNasb(book:string,chapter:string){return Linking.openURL('https://www.biblegateway.com/passage/?search='+encodeURIComponent(title(book)+' '+chapter)+'&version=NASB').catch(()=>Alert.alert('Unable to open NASB','Check your internet connection and try again.'));}
+function readNasb(book:string,chapter:string,verse?:string){return Linking.openURL('https://www.biblegateway.com/passage/?search='+encodeURIComponent(title(book)+' '+chapter+(verse?':'+verse:''))+'&version=NASB').catch(()=>Alert.alert('Unable to open NASB','Check your internet connection and try again.'));}
 
 
 const scoped=(name:string,owner:string)=>name+'.v2.'+owner;
@@ -47,6 +47,7 @@ function BibleReader({route}:any){
  const [edition,setEdition]=useState('Brenton');
  const [book,setBook]=useState(Object.keys(library.Brenton)[0]);
  const [chapter,setChapter]=useState('1');
+ const [focusVerse,setFocusVerse]=useState<string|undefined>(undefined);
  const [query,setQuery]=useState('');
  const [selecting,setSelecting]=useState(false);
  const [pickerEdition,setPickerEdition]=useState<string|null>(null);
@@ -96,7 +97,7 @@ function BibleReader({route}:any){
 
  function openVerse(r:VerseRef){
   setEdition(r.edition);setBook(r.book);setParallel(false);
-  setChapter(r.chapter);setSelecting(false);
+  setChapter(r.chapter);setFocusVerse(undefined);setSelecting(false);
   setResults([]);setSearched(false);setShowSaved(false);
  }
 
@@ -146,6 +147,7 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
   setEdition(ed);
   setBook(match);
   setChapter(requested.chapter);
+  setFocusVerse(typeof requested.verse==='string'&&/^\d{1,3}$/.test(requested.verse)?requested.verse:undefined);
   setSelecting(false);
   setAuthorStudio(false);
   setResults([]);
@@ -191,7 +193,7 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
  }
  function closePicker(){setSelecting(false);setPickerEdition(null);}
  function selectPassage(b:string,ch:string,ed:string){
-  setEdition(ed);setBook(b);setChapter(ch);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
+  setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(undefined);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
  }
  const passagePicker=selecting?<BiblePassagePicker edition={pickerEdition||edition} book={book} chapter={chapter} onClose={closePicker} onSelect={selectPassage}/>:null;
 
@@ -206,13 +208,13 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
   <BrandSignature subtitle="New Testament"/>
   <Text style={S.title}>{title(book)} {chapter}</Text>
   <View style={S.card}><Text style={S.eyebrow}>NASB 2020 · ONLINE EDITION</Text><Text style={S.heading}>New American Standard Bible</Text><Text style={S.body}>Read this chapter through Bible Gateway. The full NASB text is not stored in the app; integrated reading is pending licensing.</Text>
-   <Pressable accessibilityRole="link" style={S.button} onPress={()=>void readNasb(book,chapter)}><Text style={S.buttonText}>Read {title(book)} {chapter} in NASB ↗</Text></Pressable>
+   <Pressable accessibilityRole="link" style={S.button} onPress={()=>void readNasb(book,chapter,focusVerse)}><Text style={S.buttonText}>Read {title(book)} {chapter}{focusVerse?':'+focusVerse:''} in NASB ↗</Text></Pressable>
    <Pressable accessibilityRole="button" style={S.chip} onPress={()=>setSelecting(true)}><Text style={S.body}>Choose another passage ›</Text></Pressable>
    <Pressable accessibilityRole="button" style={S.chip} onPress={()=>{const b=resolveBook(library['Greek NT'],book);if(b&&library['Greek NT'][b][chapter]){setBook(b);setEdition('Greek NT');setParallel(false)}else setNotice('Greek chapter unavailable.')}}><Text style={S.body}>Read original Greek offline ›</Text></Pressable>
    <Text style={S.muted}>NASB® © The Lockman Foundation. See the publisher's notice at Bible Gateway.</Text>
   </View>
   {!!notice&&<Text style={S.muted}>{notice}</Text>}
-  <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}><Pressable disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>setChapter(chapters[index-1])}><Text style={S.body}>‹ Previous</Text></Pressable><Pressable disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>setChapter(chapters[index+1])}><Text style={S.body}>Next ›</Text></Pressable></View>
+  <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}><Pressable disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined)}}><Text style={S.body}>‹ Previous</Text></Pressable><Pressable disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>{setChapter(chapters[index+1]);setFocusVerse(undefined)}}><Text style={S.body}>Next ›</Text></Pressable></View>
   {passagePicker}
  </Page>;
 
