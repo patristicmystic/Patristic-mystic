@@ -1,16 +1,19 @@
 import React,{useState,useEffect} from 'react';
-import {View,Text,ScrollView,Pressable,useWindowDimensions} from 'react-native';
+import {View,Text,ScrollView,Pressable,useWindowDimensions,Linking,Alert} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import Header from '@components/Shared/Header';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import corpus from '../data/scriptureLibrary.json';
 
+// Traditional prayers: Isabel F. Hapgood, Service Book (1906), public-domain English translation.
+const heavenlyKing='O heavenly King, the Comforter, Spirit of Truth, who art in all places and fillest all things; Treasury of good things and Giver of life: Come and take up thine abode in us, and cleanse us from every stain; and save our souls, O Good One.';
+const vespersHymn='O gladsome radiance of the holy glory of the Father immortal, heavenly, holy, blessed, Jesus Christ!\n\nIn that we now are come unto the setting of the sun, and behold the light of even, we hymn thee, Father, Son, and Holy Spirit, God.\n\nFor meet is it that at all times thou shouldest be magnified by voices propitious, O Son of God, who bestowest life. For which cause all the world doth glorify thee.';
 const hours=[
- {name:'First Hour',time:'6 AM',psalm:'62',focus:'Begin the day in communion with God.',prayer:'Father, awaken my heart to your presence. Through your Son, teach me to walk in the light of your Spirit today.'},
- {name:'Third Hour',time:'9 AM',psalm:'50',focus:'Renew your attention to the Holy Spirit.',prayer:'Holy Spirit, renew my heart and guide my thoughts. Lead me in truth, love and the wisdom of Christ.'},
- {name:'Sixth Hour',time:'Noon',psalm:'90',focus:'Return to the peace of Christ.',prayer:'Lord Jesus Christ, draw my attention back to you. Let your peace govern my heart and my service to others.'},
- {name:'Ninth Hour',time:'3 PM',psalm:'129',focus:'Remember the self-giving love of Christ.',prayer:'Father, teach me to bear witness to the love revealed in your Son. Let my words and actions become a blessing.'},
- {name:'Vespers',time:'Evening',psalm:'140',focus:'Offer the day back to God in thanksgiving.',prayer:'Father, I give thanks for this day. Forgive what needs forgiveness, restore what needs healing, and grant me rest in your presence.'}
+ {name:'First Hour',time:'6 AM',psalm:'5',focus:'At the beginning of the day.',prayer:heavenlyKing},
+ {name:'Third Hour',time:'9 AM',psalm:'50',focus:'Prayer in the Holy Spirit.',prayer:heavenlyKing},
+ {name:'Sixth Hour',time:'Noon',psalm:'90',focus:'Prayer at midday.',prayer:heavenlyKing},
+ {name:'Ninth Hour',time:'3 PM',psalm:'83',focus:'Remember the Cross.',prayer:heavenlyKing},
+ {name:'Vespers',time:'Evening',psalm:'140',focus:'Give thanks at the setting of the sun.',prayer:vespersHymn}
 ];
 function currentIndex(){const h=new Date().getHours();return h>=6&&h<9?0:h>=9&&h<12?1:h>=12&&h<15?2:h>=15&&h<18?3:4;}
 const brenton=(corpus as unknown as Record<string,Record<string,Record<string,string[][]>>>).Brenton;
@@ -41,17 +44,18 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
     <Text style={[d.type.title,{color:c.onHero,textAlign:'center'}]}>{current.name} · {current.time}</Text>
     <Text style={[d.type.supporting,{color:'#D6C4A5',textAlign:'center'}]}>{current.focus}</Text>
    </View>
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
     {hours.map((h,i)=><Pressable key={h.name} accessibilityRole="button" accessibilityState={{selected:i===selected}} onPress={()=>choose(i)} style={{minHeight:44,paddingHorizontal:14,paddingVertical:10,borderRadius:d.radius.pill,backgroundColor:i===selected?c.gold:c.panel,borderColor:c.border,borderWidth:1,alignItems:'center'}}>
      <Text style={{color:i===selected?c.inverse:c.text,fontWeight:'600'}}>{h.name}</Text><Text style={{color:i===selected?c.inverse:c.muted,fontSize:12}}>{h.time}</Text>
     </Pressable>)}
-   </ScrollView>
-   <Text style={[d.type.supporting,{color:c.muted}]}>A Patristic Mystic devotional guide inspired by the traditional hours, not a complete historical or denominational office.</Text>
-   <View style={{gap:d.space.md}}>
-    <Text style={[d.type.eyebrow,{color:c.gold}]}>01 · OPENING PRAYER</Text>
-    <Text selectable style={[d.type.section,{color:c.text,lineHeight:36,fontStyle:'italic'}]}>{current.prayer}</Text>
-    <Text style={[d.type.supporting,{color:c.muted}]}>Original devotional prayer</Text>
    </View>
+   <Text style={[d.type.supporting,{color:c.muted}]}>Selected prayers and Psalms from the Orthodox tradition for personal devotion. This is not the complete office. Liturgical texts vary by season and local practice.</Text>
+   <View style={{gap:d.space.md}}>
+    <Text style={[d.type.eyebrow,{color:c.gold}]}>{selected===4?'01 · EVENING HYMN':'01 · TRADITIONAL PRAYER'}</Text>
+    <Text selectable style={[d.type.section,{color:c.text,lineHeight:36,fontStyle:'italic'}]}>{current.prayer}</Text>
+    <Text style={[d.type.supporting,{color:c.muted}]}>Hapgood Service Book (1906) · traditional text</Text>
+   </View>
+   <Pressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://archive.org/details/cu31924029363128').catch(()=>Alert.alert('Unable to open service book'))} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold}}>Read the historical service book ↗</Text></Pressable>
    <View style={{height:1,backgroundColor:c.border}}/>
    <View style={{gap:d.space.md}}>
     <Text style={[d.type.eyebrow,{color:c.gold}]}>02 · SCRIPTURE</Text>
@@ -62,7 +66,7 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
    </View>
    <View style={{height:1,backgroundColor:c.border}}/>
    <View style={{gap:d.space.md}}>
-    <Text style={[d.type.eyebrow,{color:c.gold}]}>03 · STILLNESS</Text>
+    <Text style={[d.type.eyebrow,{color:c.gold}]}>03 · OPTIONAL PERSONAL DEVOTION</Text>
     <Text style={[d.type.body,{color:c.text}]}>Spend a minute in quiet prayer. You may continue for as long as you wish.</Text>
     <Text accessibilityLabel={seconds+' seconds remaining'} style={[d.type.display,{textAlign:'center',color:c.gold,fontVariant:['tabular-nums']}]}>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</Text>
     {button(seconds===0?'Begin again':quiet?'Pause':'Begin stillness',()=>{if(seconds===0){setSeconds(60);setQuiet(true);}else setQuiet(v=>!v);})}
