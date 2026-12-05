@@ -57,7 +57,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const best:{score:number;work:Work;page:number;excerpt:string}[]=[];
   for(const work of works)for(let page=0;page<work.pages.length;page++){
    const raw=work.pages[page];const lower=raw.toLowerCase();
-   const hits=terms.map(w=>{const match=new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\const hits=terms.map(w=>({term:w,at:lower.indexOf(w)})).filter(h=>h.at>=0);')+'\\b','i').exec(lower);return {term:w,at:match?.index??-1};}).filter(h=>h.at>=0);
+   const hits=terms.map(w=>{const match=new RegExp('\\b'+w+'[a-z]*\\b','i').exec(lower);return {term:w,at:match?.index??-1};}).filter(h=>h.at>=0);
    if(!hits.length)continue;
    const own=work.author===selected;
    const at=hits.sort((a,b)=>b.term.length-a.term.length)[0].at;
