@@ -187,6 +187,83 @@ function PasswordRecovery({initialEmail,onClose,onDone}:{
  </View>;
 }
 
+// Personal profile metadata is for display only, never authorization.
+function AccountProfile({session}:{session:{access_token:string;user:{id:string;email?:string}}}){
+ const [name,setName]=useState('');
+ const [savedName,setSavedName]=useState('');
+ const [editing,setEditing]=useState(false);
+ const [privacy,setPrivacy]=useState(false);
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [loaded,setLoaded]=useState(false);
+
+ async function load(){
+  setLoading(true);
+  setError('');
+  try{
+   const data=await api('/auth/v1/user','GET',undefined,session.access_token);
+   const value=typeof data?.user_metadata?.display_name==='string'
+    ?data.user_metadata.display_name.slice(0,80):'';
+   setName(value);
+   setSavedName(value);
+   setLoaded(true);
+  }catch{
+   setError('Unable to load your profile. Please try again.');
+  }finally{setLoading(false);}
+ }
+ useEffect(()=>{void load();},[session.user.id]);
+
+ async function saveProfile(){
+  if(busy||!loaded)return;
+  const value=name.trim();
+  if(value.length>80){setError('Use a display name of up to 80 characters.');return;}
+  setBusy(true);
+  setError('');
+  try{
+   await api('/auth/v1/user','PUT',{data:{display_name:value}},session.access_token);
+   setSavedName(value);
+   setName(value);
+   setEditing(false);
+  }catch{
+   setError('Unable to save your profile. Your previous name is unchanged.');
+  }finally{setBusy(false);}
+ }
+
+ const initials=savedName.trim().split(/\s+/).filter(Boolean).slice(0,2)
+  .map(word=>Array.from(word)[0]?.toUpperCase()).join('')||'PM';
+ return <View style={S.card}>
+  <Text style={S.eyebrow}>PERSONAL PROFILE</Text>
+  <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
+   <View style={{width:64,height:64,borderRadius:32,borderWidth:1,borderColor:p.gold,backgroundColor:p.panel,alignItems:'center',justifyContent:'center'}}>
+    <Text style={[S.heading,{fontSize:23}]} accessibilityLabel="Profile initials">{initials}</Text>
+   </View>
+   <View style={{flex:1,gap:4}}>
+    <Text style={S.heading}>{savedName||'My Sanctuary'}</Text>
+    <Text style={S.muted}>{session.user.email}</Text>
+   </View>
+  </View>
+  {loading?<Text style={S.muted}>Loading profile…</Text>:!loaded?
+   <Button label="Retry profile" onPress={()=>void load()}/>:editing?<>
+   <Text style={S.body}>Display name</Text>
+   <TextInput style={S.input} placeholder="Your name" placeholderTextColor={p.muted}
+    accessibilityLabel="Display name" autoCapitalize="words" maxLength={80}
+    value={name} editable={!busy} onChangeText={setName}/>
+   <Button label="Save profile" disabled={busy} onPress={()=>void saveProfile()}/>
+   <Button label="Cancel" disabled={busy} onPress={()=>{setName(savedName);setEditing(false);setError('');}}/>
+  </>:<Button label="Edit profile" onPress={()=>{setName(savedName);setEditing(true);setError('');}}/>}
+  {!!error&&<Text style={S.muted} accessibilityLiveRegion="polite">{error}</Text>}
+  <Button label={privacy?'Hide privacy & security':'Privacy & security'} onPress={()=>setPrivacy(v=>!v)}/>
+  {privacy&&<View style={{gap:8}}>
+   <Text style={S.heading}>Your account</Text>
+   <Text style={S.body}>Your display name is stored with your signed-in account. It is not published to a member directory.</Text>
+   <Text style={S.muted}>Journal entries use account-level access controls. They are not end-to-end encrypted. Avoid storing highly sensitive information.</Text>
+   <Text style={S.body}>To change your password, sign out and use Forgot password? to receive a recovery code.</Text>
+   <Text style={S.muted}>You can delete individual journal entries below.</Text>
+  </View>}
+ </View>;
+}
+
 export function Account(){const {session,signIn,signOut}=useAuth();const dispatch=useDispatch();const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [entries,setEntries]=useState<Entry[]>([]);const [recovering,setRecovering]=useState(false);const [kind,setKind]=useState('study');const [title,setTitle]=useState('');const [body,setBody]=useState('');
  useEffect(()=>{let alive=true;setEntries([]);setTitle('');setBody('');if(session)api('/rest/v1/sanctuary_entries?select=*&order=created_at.desc','GET',undefined,session.access_token).then(x=>{if(alive)setEntries(x);}).catch(e=>{if(alive)setMsg(String(e));});return()=>{alive=false;};},[session]);
  async function login(register:boolean){if(!email.trim()||password.length<8){setMsg('Enter an email and a password of at least 8 characters.');return;}setBusy(true);try{setMsg(await signIn(email.trim(),password,register));setPassword('');dispatch(clearChat());}catch(e){setMsg(String(e));}finally{setBusy(false);}}
@@ -195,4 +272,4 @@ export function Account(){const {session,signIn,signOut}=useAuth();const dispatc
  <PasswordRecovery initialEmail={email}
  onClose={()=>setRecovering(false)}
  onDone={()=>{setRecovering(false);setPassword('');setMsg('Password updated. Sign in with your new password.');}}/>
- :!session?<><Text style={S.body}>Create your personal account for private study notes, prayer and encounter journals, bookmarks and progress.</Text><TextInput style={S.input} placeholder="Email" placeholderTextColor={p.muted} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail}/><TextInput style={S.input} placeholder="Password" placeholderTextColor={p.muted} secureTextEntry value={password} onChangeText={setPassword}/><Button label="Sign in" disabled={busy||!configured} onPress={()=>void login(false)}/><Button label="Forgot password?" disabled={busy||!configured} onPress={()=>{setMsg("");setPassword("");setRecovering(true);}}/><Button label="Create account" disabled={busy||!configured} onPress={()=>void login(true)}/>{!configured&&<Text style={S.muted}>Account service has not been configured.</Text>}</>:<><Text style={S.body}>{session.user.email}</Text><Text style={S.muted}>Entries are stored in your account with database access controls. Not end-to-end encrypted; avoid highly sensitive information.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['study','prayer','encounter','bookmark'].map(x=><Pressable key={x} onPress={()=>setKind(x)} style={[S.card,kind===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View><TextInput style={S.input} placeholder="Title" placeholderTextColor={p.muted} value={title} onChangeText={setTitle} maxLength={200}/><TextInput style={[S.input,{minHeight:110}]} placeholder="Private reflection" placeholderTextColor={p.muted} value={body} onChangeText={setBody} multiline maxLength={20000}/><Button label="Save entry" disabled={busy||!title.trim()} onPress={()=>void save()}/>{entries.map(e=><View key={e.id} style={S.card}><Text style={S.eyebrow}>{e.kind}</Text><Text style={S.heading}>{e.title}</Text><Text style={S.body}>{e.body}</Text><Button label="Delete entry" disabled={busy} onPress={async()=>{setBusy(true);try{await api('/rest/v1/sanctuary_entries?id=eq.'+e.id,'DELETE',undefined,session.access_token);setEntries(old=>old.filter(x=>x.id!==e.id));}catch(err){setMsg(String(err));}finally{setBusy(false);}}}/></View>)}<Button label="Sign out" disabled={busy} onPress={()=>{dispatch(clearChat());setEntries([]);setMsg('');signOut();}}/></>}<Text style={S.muted}>{msg}</Text></Page>}
+ :!session?<><Text style={S.body}>Create your personal account for private study notes, prayer and encounter journals, bookmarks and progress.</Text><TextInput style={S.input} placeholder="Email" placeholderTextColor={p.muted} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail}/><TextInput style={S.input} placeholder="Password" placeholderTextColor={p.muted} secureTextEntry value={password} onChangeText={setPassword}/><Button label="Sign in" disabled={busy||!configured} onPress={()=>void login(false)}/><Button label="Forgot password?" disabled={busy||!configured} onPress={()=>{setMsg("");setPassword("");setRecovering(true);}}/><Button label="Create account" disabled={busy||!configured} onPress={()=>void login(true)}/>{!configured&&<Text style={S.muted}>Account service has not been configured.</Text>}</>:<><AccountProfile key={session.user.id} session={session}/><Text style={S.eyebrow}>PRIVATE JOURNAL</Text><Text style={S.muted}>Entries are stored in your account with database access controls. Not end-to-end encrypted; avoid highly sensitive information.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['study','prayer','encounter','bookmark'].map(x=><Pressable key={x} onPress={()=>setKind(x)} style={[S.card,kind===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View><TextInput style={S.input} placeholder="Title" placeholderTextColor={p.muted} value={title} onChangeText={setTitle} maxLength={200}/><TextInput style={[S.input,{minHeight:110}]} placeholder="Private reflection" placeholderTextColor={p.muted} value={body} onChangeText={setBody} multiline maxLength={20000}/><Button label="Save entry" disabled={busy||!title.trim()} onPress={()=>void save()}/>{entries.map(e=><View key={e.id} style={S.card}><Text style={S.eyebrow}>{e.kind}</Text><Text style={S.heading}>{e.title}</Text><Text style={S.body}>{e.body}</Text><Button label="Delete entry" disabled={busy} onPress={async()=>{setBusy(true);try{await api('/rest/v1/sanctuary_entries?id=eq.'+e.id,'DELETE',undefined,session.access_token);setEntries(old=>old.filter(x=>x.id!==e.id));}catch(err){setMsg(String(err));}finally{setBusy(false);}}}/></View>)}<Button label="Sign out" disabled={busy} onPress={()=>{dispatch(clearChat());setEntries([]);setMsg('');signOut();}}/></>}<Text style={S.muted}>{msg}</Text></Page>}
