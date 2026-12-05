@@ -69,12 +69,11 @@ export function Shop({navigation}:any){
   finally{openingRef.current=false;setOpening(false);}
  }
  return <Page>
-  <BrandSignature subtitle="Official ministry store"/>
   <NativeView style={{borderRadius:d.radius.hero,borderCurve:'continuous',backgroundColor:c.hero,borderWidth:1,borderColor:c.heroLine,overflow:'hidden'}}>
-   <Image source={banner} resizeMode="cover" accessibilityLabel="Torn Veil Ministries banner" style={{width:'100%',aspectRatio:2.7,backgroundColor:c.hero}}/>
+   <NativeView style={{padding:20,paddingBottom:4,flexDirection:'row',alignItems:'center',gap:14}}><Image source={logo} resizeMode="contain" accessibilityLabel="Original ministry door logo" style={{width:64,height:64,borderRadius:14}}/><NativeView style={{flex:1,gap:4}}><NativeText style={[d.type.eyebrow,{color:'#E5C78C'}]}>OFFICIAL MINISTRY STORE</NativeText><NativeText style={[d.type.section,{color:c.onHero}]}>Patristic Mystic Shop</NativeText></NativeView></NativeView>
    <NativeView style={{padding:d.space.lg,gap:d.space.md}}>
     <NativeText style={[d.type.eyebrow,{color:'#E5C78C'}]}>PATRISTIC MYSTIC · SHOP</NativeText>
-    <NativeText accessibilityRole="header" style={[d.type.title,{color:c.onHero}]}>Carry the message with you</NativeText>
+    <NativeText accessibilityRole="header" style={[d.type.title,{color:c.onHero}]}>Carry the message</NativeText>
     <NativeText style={[d.type.body,{color:'#D6C4A5'}]}>Explore the official collection of ministry merchandise and apparel.</NativeText>
     <NativePressable accessibilityRole="link" accessibilityState={{disabled:opening,busy:opening}} disabled={opening} onPress={()=>void visit()} style={({pressed})=>({minHeight:52,borderRadius:d.radius.pill,backgroundColor:'#E5C78C',alignItems:'center',justifyContent:'center',padding:12,opacity:opening?.55:pressed?.75:1})}><NativeText style={[d.type.headline,{color:'#211913'}]}>{opening?'Opening Shopify…':'Visit the official shop ↗'}</NativeText></NativePressable>
    </NativeView>
@@ -82,7 +81,7 @@ export function Shop({navigation}:any){
   {!!notice&&<NativeText accessibilityLiveRegion="polite" style={[d.type.supporting,{color:c.text}]}>{notice}</NativeText>}
   <NativeView style={{flexDirection:'row',alignItems:'center',gap:12,padding:d.space.base,borderBottomWidth:1,borderColor:c.border}}>
    <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M5 10H19V21H5Z M8 10V6A4 4 0 0 1 16 6V10" stroke={c.gold} strokeWidth={1.5} strokeLinejoin="round" fill="none"/></Svg>
-   <NativeView style={{flex:1,gap:3}}><NativeText style={[d.type.headline,{color:c.text}]}>Checkout through Shopify</NativeText><NativeText style={[d.type.supporting,{color:c.muted}]}>Current products, sizes, prices and shipping are managed by the official store. Opens in your browser.</NativeText></NativeView>
+   <NativeView style={{flex:1,gap:3}}><NativeText style={[d.type.headline,{color:c.text}]}>Checkout through Shopify</NativeText><NativeText style={[d.type.supporting,{color:c.muted}]}>Browse current merchandise and check out securely on the official Shopify storefront.</NativeText></NativeView>
   </NativeView>
   <Card title="Read the book" body="Return to the in-app library for A House Not Made With Hands." onPress={()=>navigation.getParent()?.navigate('BookTab')}/>
   <NativeText selectable style={[d.type.supporting,{color:c.muted,textAlign:'center'}]}>{ministry.shop}</NativeText>
