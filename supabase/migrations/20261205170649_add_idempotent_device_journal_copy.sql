@@ -1,0 +1,1 @@
+begin; alter table public.sanctuary_entries add column if not exists device_source_id text check(device_source_id is null or char_length(device_source_id) between 1 and 160); create unique index if not exists sanctuary_device_source_unique on public.sanctuary_entries(user_id,device_source_id); commit;
