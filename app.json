@@ -21,7 +21,8 @@
       "package": "com.patristicmystic.app",
       "permissions": [
         "android.permission.POST_NOTIFICATIONS"
-      ]
+      ],
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
       "favicon": "./assets/images/icon.png"
@@ -30,12 +31,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash.png",
-          "resizeMode": "contain",
           "backgroundColor": "#211913",
-          "imageWidth": 300,
           "dark": {
-            "image": "./assets/images/splash.png",
             "backgroundColor": "#211913"
           }
         }
