@@ -3,7 +3,7 @@ import {AppearancePicker,DashboardWidgets} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
 import React,{useEffect,useState} from 'react';
 import {View,Text,ScrollView,Pressable,TextInput} from '@theme/Appearance';
-import {Image,Linking,StyleSheet,Alert,useWindowDimensions} from 'react-native';
+import {Image,Linking,StyleSheet,Alert,Share,Platform,useWindowDimensions} from 'react-native';
 import {api,configured,useAuth} from '../auth/Auth';
 import {ministry,palette as p} from '../config/ministry';
 import {useDispatch} from 'react-redux';
@@ -197,6 +197,54 @@ function AccountProfile({session}:{session:{access_token:string;user:{id:string;
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [loaded,setLoaded]=useState(false);
+ const [exporting,setExporting]=useState(false);
+
+ async function exportData(){
+  if(exporting)return;
+  setExporting(true);
+  setError('');
+  try{
+   const account=await api('/auth/v1/user','GET',undefined,session.access_token);
+   if(account?.id!==session.user.id)throw new Error('Account mismatch.');
+   const entries:unknown[]=[];
+   let cursor='';
+   let size=0;
+   while(true){
+    const filter=cursor?'&id=gt.'+encodeURIComponent(cursor):'';
+    const rows=await api('/rest/v1/sanctuary_entries?select=id,kind,title,body,created_at&user_id=eq.'+encodeURIComponent(session.user.id)+'&order=id.asc&limit=200'+filter,'GET',undefined,session.access_token);
+    if(!Array.isArray(rows))throw new Error('Invalid export response.');
+    if(!rows.length)break;
+    for(const row of rows){
+     size+=JSON.stringify(row).length;
+     if(size>2000000)throw new Error('Export too large for the device share sheet.');
+     entries.push(row);
+    }
+    const next=rows[rows.length-1]?.id;
+    if(typeof next!=='string'||next===cursor)throw new Error('Invalid export cursor.');
+    cursor=next;
+   }
+   const data=JSON.stringify({
+    format:'patristic-mystic-account-export-v1',
+    exported_at:new Date().toISOString(),
+    account:{email:account.email??null,display_name:typeof account.user_metadata?.display_name==='string'?account.user_metadata.display_name:'',created_at:account.created_at??null},
+    sanctuary_entries:entries
+   },null,2);
+   await Share.share({title:'Patristic Mystic account export',message:data});
+  }catch{
+   setError('Unable to export account data. Try again. Large journals may exceed the device share limit.');
+  }finally{setExporting(false);}
+ }
+
+ function confirmExport(){
+  if(Platform.OS==='web'){
+   setError('Open the iPhone or Android app to export your account data.');
+   return;
+  }
+  Alert.alert('Export private account data?','Your profile information and journal entries will be included as readable text. Save it securely. It does not include your password, session tokens or profile photo.',[
+   {text:'Cancel',style:'cancel'},
+   {text:'Continue',onPress:()=>void exportData()}
+  ]);
+ }
 
  async function load(){
   setLoading(true);
@@ -260,6 +308,8 @@ function AccountProfile({session}:{session:{access_token:string;user:{id:string;
    <Text style={S.muted}>Journal entries use account-level access controls. They are not end-to-end encrypted. Avoid storing highly sensitive information.</Text>
    <Text style={S.body}>To change your password, sign out and use Forgot password? to receive a recovery code.</Text>
    <Text style={S.muted}>You can delete individual journal entries below.</Text>
+   <Text style={S.body}>Export your account information and private journal entries as structured text.</Text>
+   <Button label={exporting?'Preparing export…':'Export account data'} disabled={exporting} onPress={confirmExport}/>
   </View>}
  </View>;
 }
