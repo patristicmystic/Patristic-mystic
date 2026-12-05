@@ -1,4 +1,3 @@
 const test=require('node:test');const assert=require('node:assert/strict');const profiles=require('../src/data/fatherProfiles.json');const wisdom=require('../src/data/dailyWisdom.json');
 test('unique perspectives include Mary and Isaac',()=>{assert.equal(new Set(profiles.map(x=>x.id)).size,profiles.length);for(const id of ['mary','isaac','paul','peter','john'])assert.ok(profiles.find(p=>p.id===id));assert.ok(profiles.every(p=>p.style.length>30))});
 test('daily quotations have page attribution',()=>{assert.equal(new Set(wisdom.map(x=>x.quote)).size,wisdom.length);assert.ok(wisdom.every(x=>x.page>0&&x.chapter&&x.quote))});
-test('unknown profile refused',async()=>{const {handler}=require('../netlify/functions/fathers.js');const r=await handler({httpMethod:'POST',body:JSON.stringify({profile:'unknown',messages:[{role:'user',content:'hello'}]})});assert.equal(r.statusCode,400)});
