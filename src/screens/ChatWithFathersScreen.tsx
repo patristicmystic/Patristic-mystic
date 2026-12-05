@@ -152,7 +152,8 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   useEffect(()=>{answerOffsets.current={};nextAnswer.current=null;scrollViewRef.current?.scrollTo({y:0,animated:false});},[thread]);
-  function showAnswer(id:string,y:number){answerOffsets.current[id]=y;if(nextAnswer.current===id){nextAnswer.current=null;scrollViewRef.current?.scrollTo({y:Math.max(0,y-12),animated:false});}}
+  function positionNewAnswer(){const id=nextAnswer.current;if(!id||answerOffsets.current[id]===undefined)return;requestAnimationFrame(()=>{if(nextAnswer.current!==id)return;nextAnswer.current=null;scrollViewRef.current?.scrollTo({y:Math.max(0,answerOffsets.current[id]-12),animated:false});});}
+  function showAnswer(id:string,y:number){answerOffsets.current[id]=y;positionNewAnswer();}
   function latestAnswer(){const answer=[...messages].reverse().find(m=>m.role==='father');if(answer&&answerOffsets.current[answer.id]!==undefined)scrollViewRef.current?.scrollTo({y:Math.max(0,answerOffsets.current[answer.id]-12),animated:!reduceMotion});}
 
   const handleSendMessage = async () => {
@@ -241,7 +242,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
          <Pressable disabled={loading} accessibilityRole="button" accessibilityLabel={mode==='live'?'Open offline research':'Optional live AI (activation required)'} onPress={()=>{setMode(mode==='live'?'library':'live');setErrorText('');setDetails(false)}} style={{minHeight:44,justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'600',color:c.gold}}>{mode==='live'?'Study':'Live AI'}</Text></Pressable>
         </View>
         {menuOpen&&<View style={{margin:12,padding:12,gap:6,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.panel}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:c.text,fontWeight:'600'}}>Reading size</Text>{action('A−',()=>setReadingSize(v=>Math.max(15,v-1)))}{action('A+',()=>setReadingSize(v=>Math.min(25,v+1)))}</View>{mode==='library'&&action(showGreek?'Hide original Greek':'Show original Greek',()=>setShowGreek(v=>!v))}{session&&consent&&!loading&&action('Withdraw AI consent',()=>Alert.alert('Withdraw AI consent?','Future questions will not be sent to the AI provider unless you consent again. Previously submitted requests cannot be recalled.',[{text:'Cancel',style:'cancel'},{text:'Withdraw',onPress:()=>void withdrawAI()}]))}{action('New conversation',()=>Alert.alert('Start a new conversation?','This clears the current session thread.',[{text:'Cancel',style:'cancel'},{text:'Start new',style:'destructive',onPress:()=>{if(!loading){handleClearChat();setMenuOpen(false);setErrorText('')}}}]))}</View>}
-        <ScrollView ref={scrollViewRef} style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:18,paddingVertical:16,gap:16}} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'} contentInsetAdjustmentBehavior="never">
+        <ScrollView ref={scrollViewRef} style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:18,paddingVertical:16,gap:16}} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'} contentInsetAdjustmentBehavior="never" onContentSizeChange={positionNewAnswer}>
          {details&&<View style={{gap:12,padding:16,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,backgroundColor:c.panel}}>
           <Text style={{...d.type.eyebrow,color:c.gold}}>HISTORICAL BACKGROUND</Text>
           <Text style={{...d.type.section,color:c.text}}>{historicalBackground[profile]?.[0]}</Text>
