@@ -2,10 +2,8 @@ import React,{useState} from 'react';
 import {Modal,View,Text,TextInput,Pressable,ScrollView,Platform,useWindowDimensions,PanResponder} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useAppearance} from '../theme/Appearance';
-import {bibleBookName} from '../data/scriptureSearch';
+import {bibleBookName,isNewTestament as nt} from '../data/scriptureBooks';
 const library=require('../data/scriptureLibrary.json');
-const ntCodes=new Set('MAT MATT MRK MAR MARK LUK LUKE JHN JOH JOHN ACT ACTS ROM ROMANS 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' '));
-const nt=(id:string)=>ntCodes.has(id.toUpperCase());
 const entries=(ed:string)=>Object.entries(library[ed]||{}) as [string,Record<string,unknown>][];
 export default function BiblePassagePicker({edition,book,chapter,onSelect,onClose}:any){
  const {colors:c}=useAppearance();const {fontScale,width}=useWindowDimensions();
