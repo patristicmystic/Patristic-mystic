@@ -1,6 +1,6 @@
 // Root application component. The launch animation overlays initialization,
 // rather than delaying the creation of the navigation and authentication tree.
-import React,{useCallback,useRef,useState} from 'react';
+import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {View,StyleSheet} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {Provider as ReduxProvider} from 'react-redux';
@@ -17,18 +17,32 @@ void SplashScreen.preventAutoHideAsync().catch(()=>{});
 export default function App(){
  const [intro,setIntro]=useState(true);
  const [nativeReady,setNativeReady]=useState(false);
+ const [hydrated,setHydrated]=useState(false);
+ const [artReady,setArtReady]=useState(false);
+ const [layoutReady,setLayoutReady]=useState(false);
  const laidOut=useRef(false);
  const onLayout=useCallback(()=>{
   if(laidOut.current)return;
   laidOut.current=true;
-  // Reveal the already-mounted branded layer before starting its animation.
-  void SplashScreen.hideAsync().catch(()=>{}).finally(()=>setNativeReady(true));
+  setLayoutReady(true);
  },[]);
+ const artworkReady=useCallback(()=>setArtReady(true),[]);
+ useEffect(()=>{
+  if(!layoutReady)return;
+  // If local artwork fails to load, never trap the user at launch.
+  const timeout=setTimeout(()=>setArtReady(true),1200);
+  return ()=>clearTimeout(timeout);
+ },[layoutReady]);
+ useEffect(()=>{
+  if(!layoutReady||!artReady)return;
+  void SplashScreen.hideAsync().catch(()=>{}).finally(()=>setNativeReady(true));
+ },[layoutReady,artReady]);
+ const onHydrated=useCallback(()=>setHydrated(true),[]);
  const dismiss=useCallback(()=>setIntro(false),[]);
  return <View style={styles.root} onLayout={onLayout}>
   <View style={{flex:1}} accessibilityElementsHidden={intro} importantForAccessibility={intro?'no-hide-descendants':'auto'}>
    <ReduxProvider store={store}>
-    <PersistGate loading={<BrandedLoading/>} persistor={persistor}>
+    <PersistGate loading={<BrandedLoading/>} persistor={persistor} onBeforeLift={onHydrated}>
      <SafeAreaProvider>
       <AppearanceProvider>
        <NavigationAppearance>
@@ -43,7 +57,7 @@ export default function App(){
     </PersistGate>
    </ReduxProvider>
   </View>
-  {intro&&<DoorLaunch ready={nativeReady} onDone={dismiss}/>}
+  {intro&&<DoorLaunch ready={nativeReady&&hydrated} onDone={dismiss} onArtworkReady={artworkReady}/>}
  </View>;
 }
 const styles=StyleSheet.create({root:{flex:1,backgroundColor:'#211913'}});
