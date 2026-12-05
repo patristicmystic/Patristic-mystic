@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),generated=path.join(root,'src/data/generated');
 const explicit=process.argv.slice(2).find(a=>!a.startsWith('--'));const exact=path.join(root,'Patristic_Mystic_Complete_Book.json');
 const candidates=fs.readdirSync(root).filter(n=>/patristic.*\.json$/i.test(n)).map(n=>path.join(root,n));
-function complete(file){try{const b=JSON.parse(fs.readFileSync(file,'utf8'));return b.format==='pm-audiobook-v1'&&b.tracks?.length===36&&b.narrationTrackIds?.length===29&&b.cover?.startsWith('data:image/jpeg;base64,')&&Array.from({length:19},(_,i)=>'chapter-'+(i+1)).every(id=>b.tracks.some(t=>t.id===id&&t.text.length>1000))}catch{return false}}
+function complete(file){try{const b=JSON.parse(fs.readFileSync(file,'utf8'));const ids=new Set(b.tracks.map(t=>t.id));return b.format==='pm-audiobook-v1'&&typeof b.title==='string'&&b.title.trim()&&typeof b.edition==='string'&&b.edition.trim()&&b.tracks.length===36&&ids.size===36&&b.tracks.every(t=>typeof t.title==='string'&&t.title.trim()&&typeof t.text==='string'&&t.text.trim())&&b.narrationTrackIds?.length===29&&new Set(b.narrationTrackIds).size===29&&b.narrationTrackIds.every(id=>ids.has(id)&&/^[a-z0-9-]+$/.test(id))&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(b.cover)&&['title-page','section-1','section-2','section-3','section-4','part-1','part-2','part-3','part-4','part-5','section-10','section-11','section-12','section-13','section-14','section-15','section-16'].every(id=>ids.has(id))&&Array.from({length:19},(_,i)=>'chapter-'+(i+1)).every(id=>b.tracks.some(t=>t.id===id&&t.text.length>1000))}catch{return false}}
 const source=explicit?path.resolve(explicit):[exact,...candidates].find(complete)||exact;
 const out=path.join(generated,'book.json'),audioIndex=path.join(generated,'bookAudio.ts');
 fs.mkdirSync(generated,{recursive:true});
@@ -22,5 +22,6 @@ for(const id of b?.narrationTrackIds||[]){
  if(fs.existsSync(file)&&fs.statSync(file).size>1024)entries.push(JSON.stringify(id)+':require('+JSON.stringify('../../../private-book-audio/'+id+'.mp3')+')');
 }
 fs.writeFileSync(audioIndex,'// Generated local media manifest. Never commit author content.\nexport const bookAudio: Record<string,number> = {'+entries.join(',')+'};\n');
+if(process.argv.includes('--require-audio')&&(!b||entries.length!==b.narrationTrackIds.length)){console.error('Complete narration required: '+entries.length+' of '+(b?.narrationTrackIds?.length||29)+' recordings bundled.');process.exitCode=1;}
 if(process.argv.includes('--require-book')&&!b){console.error('Complete book package missing. Upload Patristic_Mystic_Complete_Book.json to the project root.');process.exitCode=1;}
 console.log(b?'Complete book: '+b.tracks.length+' readable sections; '+entries.length+' recordings bundled.':'No author book file in this checkout. Reader will show an honest unavailable state.');
