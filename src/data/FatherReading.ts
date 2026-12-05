@@ -1,5 +1,5 @@
 
-import {Alert} from 'react-native';
+import {Alert,Linking} from 'react-native';
 
 const works:any[]=
  require('./ancient-library.json');
@@ -13,6 +13,10 @@ function normalize(value:string){
 export async function openFatherWork(
  navigation:any,title:string,url:string
 ){
+ const openLibrary=(params:any)=>{
+  if(navigation.getState()?.routeNames?.includes('AncientLibrary'))navigation.navigate('AncientLibrary',params);
+  else navigation.navigate('Home',{screen:'AncientLibrary',params});
+ };
  const t=normalize(title);
  const u=String(url);
 
@@ -43,7 +47,7 @@ export async function openFatherWork(
  );
 
  if(exact){
-  navigation.navigate('AncientLibrary',{
+  openLibrary({
    workId:exact.id,
    readingPage:0,
    query:'',
@@ -58,7 +62,7 @@ export async function openFatherWork(
  );
 
  if(matches.length){
-  navigation.navigate('AncientLibrary',{
+  openLibrary({
    workId:null,
    query:title,
    collection:'Christian'
@@ -66,21 +70,8 @@ export async function openFatherWork(
   return;
  }
 
- Alert.alert(
-  'Not yet in the offline library',
-  'This work has not been imported into Patristic Mystic yet.',
-  [
-   {text:'OK',style:'cancel'},
-   {
-    text:'Browse installed writings',
-    onPress:()=>navigation.navigate(
-     'AncientLibrary',{
-      workId:null,
-      query:'',
-      collection:'Christian'
-     }
-    )
-   }
-  ]
- );
+ if(/^https:\/\//i.test(u)){
+  try{await Linking.openURL(u);return;}catch{Alert.alert('Unable to open source','Check your connection and try again.');return;}
+ }
+ Alert.alert('Reading unavailable','Browse the installed ancient library for available sources.',[{text:'OK',style:'cancel'},{text:'Browse writings',onPress:()=>openLibrary({workId:null,query:'',collection:'Christian'})}]);
 }
