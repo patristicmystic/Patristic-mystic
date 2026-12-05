@@ -1,5 +1,5 @@
 
-import React,{useState,useEffect} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import SacredSpaceModel from '../components/SacredSpaceModel';
 import {BrandSignature} from '../components/BrandIdentity';
 import {View,Text,Pressable} from '@theme/Appearance';
@@ -201,13 +201,16 @@ export default function SacredSpacesScreen(){
  const [floorPlan,setFloorPlan]=useState(false);
  const [visited,setVisited]=useState<string[]>([]);
  const [loaded,setLoaded]=useState(false);
- useEffect(()=>{let active=true;AsyncStorage.getItem('pm.sacred.visited.v1').then(v=>{if(active){const x=v?JSON.parse(v):[];setVisited(Array.isArray(x)?x.filter(y=>typeof y==='string'):[]);setLoaded(true)}}).catch(()=>{});return()=>{active=false}},[]);
+ const [saving,setSaving]=useState(false);
+ const [notice,setNotice]=useState('');
+ const savingRef=useRef(false);
+ useEffect(()=>{let active=true;AsyncStorage.getItem('pm.sacred.visited.v1').then(v=>{if(active){const x=v?JSON.parse(v):[];setVisited(Array.isArray(x)?x.filter(y=>typeof y==='string'):[]);setLoaded(true)}}).catch(()=>{if(active)setNotice('Unable to load study progress. Reopen this section to retry.')});return()=>{active=false}},[]);
  const [station,setStation]=useState(0);
  const current=spaces[space];
  const stop=current.stops[station];
  const visitedCount=current.stops.filter(x=>visited.includes(current.title+':'+x.name)).length;
  const key=current.title+':'+stop.name;
- async function markVisited(){if(!loaded||visited.includes(key))return;const next=[...visited,key];try{await AsyncStorage.setItem('pm.sacred.visited.v1',JSON.stringify(next));setVisited(next)}catch{}}
+ async function markVisited(){if(!loaded||savingRef.current||visited.includes(key))return;savingRef.current=true;setSaving(true);setNotice('');const next=[...visited,key];try{await AsyncStorage.setItem('pm.sacred.visited.v1',JSON.stringify(next));setVisited(next)}catch{setNotice('Unable to save your study progress. Please retry.')}finally{savingRef.current=false;setSaving(false)}}
 
  return <Page>
   <BrandSignature subtitle="Temple theology"/>
@@ -232,7 +235,7 @@ export default function SacredSpacesScreen(){
    <Text style={S.eyebrow}>{visitedCount} OF {current.stops.length} STATIONS STUDIED</Text>
    <View style={{height:5,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:5,width:(visitedCount/current.stops.length*100)+'%',backgroundColor:c.gold}}/></View>
 
-   <SacredSpaceModel key={space} scene={space} title={current.title}/>
+   <SacredSpaceModel key={space} scene={space} title={current.title} station={station} onSelect={setStation} stationNames={current.stops.map(x=>x.name)}/>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:floorPlan}} style={S.chip} onPress={()=>setFloorPlan(v=>!v)}><Text style={S.body}>{floorPlan?'Hide floor plan':'Show floor plan and numbered stations'}</Text></Pressable>
    {floorPlan&&<>   <Svg width="100%" height={300} viewBox="0 0 360 260">
     {current.zones.map((z,i)=><React.Fragment key={i}>
@@ -287,7 +290,7 @@ export default function SacredSpacesScreen(){
    <Text selectable style={S.body}>{stop.refs}</Text>
    <Text style={S.eyebrow}>CHRISTIAN THEOLOGICAL CONNECTION</Text>
    <Text style={S.body}>{stop.theology}</Text>
-   <Pressable accessibilityRole="button" accessibilityState={{disabled:!loaded||visited.includes(key)}} disabled={!loaded||visited.includes(key)} onPress={()=>void markVisited()} style={[S.button,{opacity:visited.includes(key)?.6:1}]}><Text style={S.buttonText}>{visited.includes(key)?'Station studied':'Mark station studied'}</Text></Pressable>
+   <Pressable accessibilityRole="button" accessibilityState={{disabled:!loaded||saving||visited.includes(key)}} disabled={!loaded||saving||visited.includes(key)} onPress={()=>void markVisited()} style={[S.button,{opacity:visited.includes(key)?.6:1}]}><Text style={S.buttonText}>{visited.includes(key)?'Station studied':saving?'Saving…':'Mark station studied'}</Text></Pressable>
   </View>
 
   <View style={{flexDirection:'row',justifyContent:'space-between'}}>
@@ -303,6 +306,7 @@ export default function SacredSpacesScreen(){
    </Pressable>
   </View>
 
+  {!!notice&&<Text accessibilityLiveRegion="polite" style={S.muted}>{notice}</Text>}
   <Text style={S.muted}>
    Historical descriptions and Christian typology are
    distinguished throughout this educational tour.
