@@ -1,5 +1,6 @@
 
 import React,{useState} from 'react';
+import {BrandSignature} from '../components/BrandIdentity';
 import {View,Text,Pressable} from '@theme/Appearance';
 import Svg,{Rect,Circle,Path,Text as SvgText} from 'react-native-svg';
 import {Page,S} from './MinistryScreens';
@@ -198,7 +199,7 @@ export default function SacredSpacesScreen(){
  const stop=current.stops[station];
 
  return <Page>
-  <Text style={S.eyebrow}>PATRISTIC MYSTIC · TEMPLE THEOLOGY</Text>
+  <BrandSignature subtitle="Temple theology"/>
   <Text style={S.title}>Sacred Spaces</Text>
   <Text style={S.muted}>From Eden to the dwelling of God</Text>
 
