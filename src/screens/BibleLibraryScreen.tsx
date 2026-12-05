@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import React,{useState} from 'react';
 import {useIsFocused} from '@react-navigation/native';
+import {api,useAuth} from '../auth/Auth';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
 import {useWindowDimensions,Linking,Alert} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
@@ -24,14 +25,25 @@ const publicEditions=[NASB,...Object.keys(library).filter(e=>e!=='KJV Reference'
 function readNasb(book:string,chapter:string){return Linking.openURL('https://www.biblegateway.com/passage/?search='+encodeURIComponent(title(book)+' '+chapter)+'&version=NASB').catch(()=>Alert.alert('Unable to open NASB','Check your internet connection and try again.'));}
 
 
-const bookmarkKey='pm.scripture.bookmarks.v1';
+const scoped=(name:string,owner:string)=>name+'.v2.'+owner;
 type VerseRef={edition:string;book:string;chapter:string;number:string;text:string};
 const normalize=(t:string)=>t.normalize('NFD')
  .replace(/[\u0300-\u036f]/g,'').toLowerCase()
  .replace(/ς/g,'σ');
 const title=bibleBookName;
 
-export default function BibleLibraryScreen({route}:any){
+export default function BibleLibraryScreen(props:any){
+ const {session}=useAuth();
+ return <BibleReader key={session?.user.id||'guest'} {...props}/>;
+}
+function BibleReader({route}:any){
+ const {session}=useAuth();
+ const owner=session?.user.id||'guest';
+ const bookmarkKey=scoped('pm.scripture.bookmarks',owner);
+ const readingKey=scoped('pm.reading.progress',owner);
+ const [adminId,setAdminId]=useState('');
+ const canAuthor=!!session&&adminId===session.user.id;
+ React.useEffect(()=>{let active=true;setAdminId('');if(session)api('/rest/v1/ministry_admins?select=user_id','GET',undefined,session.access_token).then(rows=>{if(active&&Array.isArray(rows)&&rows.some(r=>r.user_id===session.user.id))setAdminId(session.user.id)}).catch(()=>{});return()=>{active=false}},[session?.user.id,session?.access_token]);
  const [edition,setEdition]=useState('Brenton');
  const [book,setBook]=useState(Object.keys(library.Brenton)[0]);
  const [chapter,setChapter]=useState('1');
@@ -107,7 +119,7 @@ export default function BibleLibraryScreen({route}:any){
  const requested=route?.params?.studyReference;
  const requestedRef=React.useRef(requested);requestedRef.current=requested;
  React.useEffect(()=>{let active=true;
-  AsyncStorage.getItem('pm.reading.progress.v1').then(raw=>{
+  AsyncStorage.getItem(readingKey).then(raw=>{
    if(!active||requestedRef.current||!raw)return;
    const r=JSON.parse(raw);
    if(typeof r?.book!=='string'||typeof r?.chapter!=='string')return;
@@ -148,7 +160,7 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
   if(!restored||!focused||selecting||authorStudio)return;
 
   AsyncStorage.setItem(
-   'pm.reading.progress.v1',
+   readingKey,
    JSON.stringify({
     edition,book,chapter,
     label:title(book)+' '+chapter
@@ -183,7 +195,7 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
  }
  const passagePicker=selecting?<BiblePassagePicker edition={pickerEdition||edition} book={book} chapter={chapter} onClose={closePicker} onSelect={selectPassage}/>:null;
 
- if(authorStudio)return <TVTStudio
+ if(authorStudio&&canAuthor)return <TVTStudio ownerId={owner}
   books={Object.keys(library['Greek NT']).map(code=>({
    code,label:title(code),
    chapters:Object.keys(library['Greek NT'][code])
@@ -215,14 +227,14 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
   <Text style={S.body}>{toolsOpen?'Hide study tools':'Study tools · Search, Greek, bookmarks'}  {toolsOpen?'▴':'▾'}</Text>
  </Pressable>
  {toolsOpen&&<>
- <Pressable style={[S.card,{borderColor:'#dbb578'}]}
+ {canAuthor&&<Pressable style={[S.card,{borderColor:'#dbb578'}]}
   onPress={()=>setAuthorStudio(true)}>
   <Text style={S.eyebrow}>TORN VEIL TRANSLATION</Text>
   <Text style={S.heading}>TVT Author Studio ›</Text>
   <Text style={S.muted}>
    New Testament translation and revision workspace
   </Text>
- </Pressable>
+ </Pressable>}
 
   <View style={S.card}>
    <Text style={S.eyebrow}>SCRIPTURE RESEARCH</Text>
