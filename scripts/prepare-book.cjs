@@ -1,11 +1,14 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),generated=path.join(root,'src/data/generated');
-const source=path.resolve(process.argv.slice(2).find(a=>!a.startsWith('--'))||path.join(root,'Patristic_Mystic_Complete_Book.json'));
+const explicit=process.argv.slice(2).find(a=>!a.startsWith('--'));const exact=path.join(root,'Patristic_Mystic_Complete_Book.json');
+const candidates=fs.readdirSync(root).filter(n=>/patristic.*\.json$/i.test(n)).map(n=>path.join(root,n));
+function complete(file){try{const b=JSON.parse(fs.readFileSync(file,'utf8'));return b.format==='pm-audiobook-v1'&&b.tracks?.length===36&&b.narrationTrackIds?.length===29&&b.cover?.startsWith('data:image/jpeg;base64,')&&Array.from({length:19},(_,i)=>'chapter-'+(i+1)).every(id=>b.tracks.some(t=>t.id===id&&t.text.length>1000))}catch{return false}}
+const source=explicit?path.resolve(explicit):[exact,...candidates].find(complete)||exact;
 const out=path.join(generated,'book.json'),audioIndex=path.join(generated,'bookAudio.ts');
 fs.mkdirSync(generated,{recursive:true});
 if(fs.existsSync(source)){
  const b=JSON.parse(fs.readFileSync(source,'utf8'));
- if(b.format!=='pm-audiobook-v1'||!Array.isArray(b.tracks)||!b.cover?.startsWith('data:image/jpeg;base64,')||!Array.isArray(b.narrationTrackIds))throw Error('Invalid complete book package.');
+ if(!complete(source)||b.format!=='pm-audiobook-v1'||!Array.isArray(b.tracks)||!b.cover?.startsWith('data:image/jpeg;base64,')||!Array.isArray(b.narrationTrackIds))throw Error('Invalid complete book package.');
  const ids=new Set(b.tracks.map(t=>t.id));
  if(ids.size!==b.tracks.length||!b.tracks.every(t=>typeof t.title==='string'&&typeof t.text==='string'&&t.text.trim())||!Array.from({length:19},(_,i)=>'chapter-'+(i+1)).every(id=>ids.has(id))||!b.narrationTrackIds.every(id=>ids.has(id)))throw Error('The full 19-chapter edition is required.');
  fs.writeFileSync(out,JSON.stringify(b));

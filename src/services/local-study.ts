@@ -31,7 +31,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const nt=isNewTestament(code);const edition=nt?bible:old;
   const book=resolveBook(edition,code);const verse=book?edition[book]?.[ch]?.find(row=>String(row[0])===v)?.[1]:undefined;
   if(!verse)return;
-  const label=bibleBookName(code)+' '+ch+':'+v+(nt?' (Greek NT · original text)':' (Brenton LXX)');
+  const paul=profile.toLowerCase()==='paul'&&['ROM','1CO','2CO','GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM'].includes(code);const label=bibleBookName(code)+' '+ch+':'+v+(paul?' · Pauline letter':nt?' · New Testament':' · Brenton LXX');
   const englishBook=nt?resolveBook(english,code):undefined;
   const englishText=englishBook?english[englishBook]?.[ch]?.find(row=>String(row[0])===v)?.[1]:undefined;
   if(!evidence.some(x=>x.label===label))evidence.push({label,excerpt:englishText?'KJV reference: '+englishText+'\nGreek: '+verse:verse,link:{kind:'scripture',book:code,chapter:ch,verse:v,edition:nt&&englishText?'KJV Reference':nt?'Greek NT':'Brenton',label:bibleBookName(code)+' '+ch+':'+v}});
@@ -74,7 +74,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
 export function localStudy(question:string,profile:string,author:string|undefined,previous:string[]):Result{
  const evidence=collectStudyEvidence(question,profile,author,previous);
  const own=evidence.some(x=>x.label.includes(' · selected teacher'));
- const prefix='Source-based study · no AI or invented quotations. '+(own?'':'No matching primary writing from this selected teacher was retrieved. Scripture below is study material, not the teacher’s own words. See Primary Sources for further reading. ');
+ const paul=profile.toLowerCase()==='paul';const topic=topics.find(t=>t.pattern.test(question));const sonship=topic?.label==='Adoption and inheritance';const prefix=sonship?'Living as a child of God\n\nPaul describes adoption as a gift received in Christ through the Spirit, not an identity earned by religious performance. Romans 8 connects adoption with life in the Spirit, suffering with Christ and the hope of bodily redemption. Galatians 4 connects it with the sending of the Son and the Spirit, and inheritance. These passages invite prayer, trust, obedience and love as the fruit of grace. This is an editorial study synthesis, not a quotation or a simulated message from Paul.':paul?'Study Paul’s letters in context. Related passages and later Christian writings are identified separately.':own?'Explore the selected teacher’s writings and related Scripture.':'Explore related Scripture and Christian writings; no matching excerpt from the selected teacher was found.';
  if(!evidence.length)return {text:prefix+'No sufficiently relevant passage was found in the installed sources. Open Primary Sources or ask a different question.'};
- return {text:prefix+'Read these passages in context. Text matches are not necessarily direct commentaries on the verse.\n\n'+evidence.map(x=>x.label+'\n'+x.excerpt).join('\n\n'),sources:evidence.map(x=>x.label).join('; '),links:evidence.flatMap(x=>x.link?[x.link]:[])};
+ return {text:prefix+'\n\n'+evidence.map(x=>x.label+'\n'+x.excerpt).join('\n\n'),sources:evidence.map(x=>x.label).join('; '),links:evidence.flatMap(x=>x.link?[x.link]:[])};
 }

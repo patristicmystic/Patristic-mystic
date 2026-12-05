@@ -15,7 +15,7 @@ import StudyPathScreen from '../screens/StudyPathScreen';
 
 import React from 'react';
 import {BrandMark} from '../components/BrandIdentity';
-import {useWindowDimensions} from 'react-native';
+import {useWindowDimensions,Platform,AccessibilityInfo} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import Svg, { Path } from 'react-native-svg';
@@ -63,6 +63,7 @@ const Stack = createNativeStackNavigator();
 // Home Stack Navigator
 const HomeStackNavigator = () => {
   const {colors:palette}=useAppearance();
+  const [reduceMotion,setReduceMotion]=React.useState(true);React.useEffect(()=>{let alive=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(alive)setReduceMotion(v)}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{alive=false;sub.remove()}},[]);
   return (
     <Stack.Navigator
       screenOptions={{
@@ -76,7 +77,7 @@ const HomeStackNavigator = () => {
         headerTransparent:false,
         contentStyle:{backgroundColor:palette.background},
         headerStyle: {backgroundColor: palette.panel},
-        animation: 'default',
+        animation: reduceMotion?'none':Platform.OS==='ios'?'default':'fade_from_bottom',
       }}
     >
       <Stack.Screen name="HomeTab" component={SanctuaryHome} options={{title:"Home"}} />

@@ -244,7 +244,7 @@ function SacredTour(){
   <NativeText style={{color:c.gold,fontSize:12,fontWeight:'600'}}>{visitedCount} of {current.stops.length} stations studied</NativeText>
   <NativeView style={{height:4,borderRadius:2,backgroundColor:c.border,overflow:'hidden'}}><NativeView style={{height:4,width:(visitedCount/current.stops.length*100)+'%',backgroundColor:c.gold}}/></NativeView>
   <NativeView style={{flexDirection:'row',gap:8}}>
-   <NativePressable accessibilityRole="button" onPress={()=>setShowModel(v=>!v)} style={{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:c.border,borderRadius:12,padding:10}}><NativeText style={{color:c.gold,textAlign:'center'}}>{showModel?'Hide diagram':'Diagram (rotate)'}</NativeText></NativePressable>
+   <NativePressable accessibilityRole="button" onPress={()=>setShowModel(v=>!v)} style={{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:c.border,borderRadius:12,padding:10}}><NativeText style={{color:c.gold,textAlign:'center'}}>{showModel?'Hide diagram':'Study diagram'}</NativeText></NativePressable>
    <NativePressable accessibilityRole="button" onPress={()=>setFloorPlan(v=>!v)} style={{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:c.border,borderRadius:12,padding:10}}><NativeText style={{color:c.gold,textAlign:'center'}}>{floorPlan?'Hide plan':'Floor plan'}</NativeText></NativePressable>
   </NativeView>
   {showModel&&<SacredSpaceModel key={space} scene={space} title={current.title} station={station} onSelect={setStation} stationNames={current.stops.map(x=>x.name)}/>}
@@ -282,7 +282,8 @@ function SacredTour(){
    </>}
   </View>
 
-  <View style={S.card}>
+  <NativeView style={{gap:14,paddingVertical:12}}><NativeText style={{color:c.gold,fontSize:13,fontWeight:'600'}}>GUIDED JOURNEY</NativeText><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:4}}>{current.stops.map((s,i)=><NativePressable key={s.name} accessibilityRole="button" accessibilityState={{selected:station===i}} onPress={()=>setStation(i)} style={{minHeight:44,paddingHorizontal:14,borderRadius:22,justifyContent:'center',backgroundColor:station===i?c.gold:c.panel,borderWidth:1,borderColor:c.border}}><NativeText style={{color:station===i?c.inverse:c.text}}>{i+1} · {s.name}</NativeText></NativePressable>)}</ScrollView></NativeView>
+  <View style={{gap:14,paddingVertical:10}}>
    <Text style={S.eyebrow}>STATION {station+1} OF {current.stops.length}</Text>
    <Text style={S.title}>{stop.name}</Text>
    <Text style={S.eyebrow}>HISTORICAL CONTEXT</Text>
