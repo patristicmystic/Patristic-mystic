@@ -22,8 +22,8 @@ num:'Numbers',deu:'Deuteronomy',deut:'Deuteronomy',
 jos:'Joshua',josh:'Joshua',jdt:'Judith',
 psa:'Psalms',ps:'Psalms',pro:'Proverbs',prov:'Proverbs',
 wis:'Wisdom',sir:'Sirach',tob:'Tobit',isa:'Isaiah',
-mat:'Matthew',matt:'Matthew',mar:'Mark',mark:'Mark',
-luk:'Luke',luke:'Luke',joh:'John',john:'John',
+mat:'Matthew',matt:'Matthew',mar:'Mark',mark:'Mark',mrk:'Mark',
+luk:'Luke',luke:'Luke',joh:'John',john:'John',jhn:'John',
 act:'Acts',acts:'Acts',rom:'Romans',gal:'Galatians',
 eph:'Ephesians',heb:'Hebrews',rev:'Revelation'
 };
@@ -309,7 +309,7 @@ const ed=typeof requested.edition==='string'&&
    <Text style={S.muted}>Choose passage</Text>
   </Pressable>
 
-  {selecting&&<BiblePassagePicker edition={edition} book={book} chapter={chapter} onClose={()=>setSelecting(false)} onSelect={(nextBook:string,nextChapter:string)=>{setBook(nextBook as any);setChapter((typeof chapter==="number"?Number(nextChapter):nextChapter) as any);setSelecting(false);}} />}
+  {selecting&&<BiblePassagePicker edition={edition} book={book} chapter={chapter} onClose={()=>setSelecting(false)} onSelect={(nextBook:string,nextChapter:string,nextEdition:string)=>{setEdition(nextEdition||edition);setBook(nextBook);setChapter(nextChapter);setSelecting(false);setResults([]);setSearched(false);}} />}
 
   </>}
   {parallel&&!focusReading&&<Text style={S.muted}>
