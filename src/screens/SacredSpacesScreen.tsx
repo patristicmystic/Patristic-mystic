@@ -1,8 +1,10 @@
 
-import React,{useState} from 'react';
+import React,{useState,useEffect} from 'react';
 import {BrandSignature} from '../components/BrandIdentity';
 import {View,Text,Pressable} from '@theme/Appearance';
 import Svg,{Rect,Circle,Path,Text as SvgText} from 'react-native-svg';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {useAppearance} from '../theme/Appearance';
 import {Page,S} from './MinistryScreens';
 
 type Station={
@@ -193,10 +195,17 @@ const spaces:Space[]=[
 ];
 
 export default function SacredSpacesScreen(){
+ const {colors:c}=useAppearance();
  const [space,setSpace]=useState(0);
+ const [visited,setVisited]=useState<string[]>([]);
+ const [loaded,setLoaded]=useState(false);
+ useEffect(()=>{let active=true;AsyncStorage.getItem('pm.sacred.visited.v1').then(v=>{if(active){const x=v?JSON.parse(v):[];setVisited(Array.isArray(x)?x.filter(y=>typeof y==='string'):[]);setLoaded(true)}}).catch(()=>{});return()=>{active=false}},[]);
  const [station,setStation]=useState(0);
  const current=spaces[space];
  const stop=current.stops[station];
+ const visitedCount=current.stops.filter(x=>visited.includes(current.title+':'+x.name)).length;
+ const key=current.title+':'+stop.name;
+ async function markVisited(){if(!loaded||visited.includes(key))return;const next=[...visited,key];try{await AsyncStorage.setItem('pm.sacred.visited.v1',JSON.stringify(next));setVisited(next)}catch{}}
 
  return <Page>
   <BrandSignature subtitle="Temple theology"/>
@@ -218,6 +227,8 @@ export default function SacredSpacesScreen(){
    <Text style={S.eyebrow}>{current.era}</Text>
    <Text style={S.title}>{current.title}</Text>
    <Text style={S.body}>{current.intro}</Text>
+   <Text style={S.eyebrow}>{visitedCount} OF {current.stops.length} STATIONS STUDIED</Text>
+   <View style={{height:5,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:5,width:(visitedCount/current.stops.length*100)+'%',backgroundColor:c.gold}}/></View>
 
    <Svg width="100%" height={300} viewBox="0 0 360 260">
     {current.zones.map((z,i)=><React.Fragment key={i}>
@@ -271,6 +282,7 @@ export default function SacredSpacesScreen(){
    <Text selectable style={S.body}>{stop.refs}</Text>
    <Text style={S.eyebrow}>CHRISTIAN THEOLOGICAL CONNECTION</Text>
    <Text style={S.body}>{stop.theology}</Text>
+   <Pressable accessibilityRole="button" accessibilityState={{disabled:!loaded||visited.includes(key)}} disabled={!loaded||visited.includes(key)} onPress={()=>void markVisited()} style={[S.button,{opacity:visited.includes(key)?.6:1}]}><Text style={S.buttonText}>{visited.includes(key)?'Station studied':'Mark station studied'}</Text></Pressable>
   </View>
 
   <View style={{flexDirection:'row',justifyContent:'space-between'}}>
