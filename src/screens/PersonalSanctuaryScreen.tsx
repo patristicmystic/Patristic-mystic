@@ -110,6 +110,7 @@ export default function PersonalSanctuaryScreen(){
    A personal space for prayer, reflection,
    Scripture and spiritual formation.
   </Text>
+  <Text style={S.muted}>Device journal · Reflections on this screen are stored locally, separately from your account-synced journal.</Text>
 
   <View style={S.card}>
    <Text style={S.heading}>Your Journal</Text>
@@ -125,7 +126,8 @@ export default function PersonalSanctuaryScreen(){
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
     {categories.map(c=>
      <Pressable key={c}
-      style={[S.card,c===category&&{borderColor:'#dbb578'}]}
+      accessibilityRole="button" accessibilityState={{selected:c===category}}
+      style={[S.chip,c===category&&{borderColor:'#dbb578'}]}
       onPress={()=>setCategory(c)}>
       <Text style={S.body}>{c}</Text>
      </Pressable>)}
@@ -166,7 +168,8 @@ export default function PersonalSanctuaryScreen(){
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
    {['All',...categories].map(c=>
     <Pressable key={c}
-     style={[S.card,filter===c&&{borderColor:'#dbb578'}]}
+     accessibilityRole="button" accessibilityState={{selected:filter===c}}
+     style={[S.chip,filter===c&&{borderColor:'#dbb578'}]}
      onPress={()=>setFilter(c)}>
      <Text style={S.body}>{c}</Text>
     </Pressable>)}
