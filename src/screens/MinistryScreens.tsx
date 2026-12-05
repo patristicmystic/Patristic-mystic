@@ -101,24 +101,11 @@ function TeachingVideo({item,onPlay,featured=false}:{item:Teaching;onPlay:()=>vo
 export function Teachings({navigation}:any){
  const {colors:c}=useAppearance();
  const {width}=useWindowDimensions();
- const [items,setItems]=useState<Teaching[]>(featuredTeachings);
+ const items:Teaching[]=featuredTeachings;
  const [filter,setFilter]=useState('All');
  const [search,setSearch]=useState('');
  const [playing,setPlaying]=useState<Teaching|null>(null);
- useEffect(()=>{
-  if(!configured)return;
-  let alive=true;
-  api('/rest/v1/teachings?select=*&published=eq.true&order=featured.desc').then(x=>{
-   if(!Array.isArray(x)||!alive)return;
-   const rows=new Map<string,Teaching>();
-   for(const item of [...featuredTeachings,...x]){
-    const videoId=typeof item.youtube_url==='string'?teachingVideoId(item.youtube_url):null;
-    if(videoId&&typeof item.title==='string'&&typeof item.pillar==='string')rows.set(videoId,{...rows.get(videoId),...item});
-   }
-   setItems(Array.from(rows.values()));
-  }).catch(()=>{});
-  return()=>{alive=false;};
- },[]);
+ // Only the explicitly reviewed owner-focused catalog is shown. No automatic imports.
  const videos=items.filter(x=>(filter==='All'||x.pillar===filter)&&(!search.trim()||(x.title+' '+x.pillar+' '+x.description).toLowerCase().includes(search.trim().toLowerCase())));
  const hero=filter==='All'&&!search.trim()?videos.find(x=>x.featured):undefined;
  const playerId=playing?teachingVideoId(playing.youtube_url):null;
