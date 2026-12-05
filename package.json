@@ -16,7 +16,10 @@
     "submit:ios": "eas submit --platform ios",
     "submit:android": "eas submit --platform android",
     "typecheck": "tsc --noEmit",
-    "test:server": "node --test tests/*.test.js"
+    "test:server": "node --test tests/*.test.js",
+    "postinstall": "node scripts/prepare-book.cjs",
+    "book:install": "node scripts/prepare-book.cjs",
+    "book:narrate": "node scripts/record-book.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.18",

@@ -227,7 +227,7 @@ function Dashboard({navigation}:any){
      <GlassBackdrop radius={d.radius.hero}/>
      <View style={{flexDirection:'row',alignItems:'center',gap:d.space.base}}>
       {bookCover?<ActualBookCover cover={bookCover} width={82}/>:<View style={{width:82,height:112,borderRadius:8,backgroundColor:c.raised,alignItems:'center',justifyContent:'center'}}>{icon('book',32)}</View>}
-      <View style={{flex:1,gap:6}}>{label('ALBERTO CARLESIMO')}<Text style={[d.type.section,{color:c.text}]}>A House Not Made With Hands</Text><Text style={[d.type.supporting,{color:c.muted}]}>From Adam to Christ</Text></View>
+      <View style={{flex:1,gap:6}}>{label('THE BOOK')}<Text style={[d.type.section,{color:c.text}]}>A House Not Made With Hands</Text><Text style={[d.type.supporting,{color:c.muted}]}>From Adam to Christ · Alberto Carlesimo</Text></View>
      </View>
      <View style={{flexDirection:'row',gap:d.space.sm}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Read A House Not Made With Hands" onPress={()=>openBook('Read')} style={({pressed})=>({flex:1,minHeight:48,flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center',borderRadius:24,borderWidth:1,borderColor:c.border,opacity:pressed?.7:1})}>{icon('book',19)}<Text style={[d.type.headline,{color:c.text}]}>Read</Text></Pressable>

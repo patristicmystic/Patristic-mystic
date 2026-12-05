@@ -7,3 +7,8 @@ dist/
 *.tsbuildinfo
 
 .env.local
+
+# Author-supplied book and recordings: local build inputs, not public source
+/src/data/generated/
+/Patristic_Mystic_Complete_Book.json
+/private-book-audio/

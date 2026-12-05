@@ -2,7 +2,8 @@ import React,{useState,useCallback} from 'react';
 import {Image,View} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {bundledBook} from '../data/bundledBook';
 import {useAuth} from '../auth/Auth';
 export function bookCoverKey(owner:string){return 'pm.audiobook.v1.'+owner+'.cover'}
-export function useImportedBookCover(){const {session}=useAuth();const owner=session?.user.id||'guest';const [saved,setSaved]=useState<{owner:string;cover:string|null}>({owner,cover:null});useFocusEffect(useCallback(()=>{let active=true;AsyncStorage.getItem(bookCoverKey(owner)).then(cover=>{if(active)setSaved({owner,cover});}).catch(()=>{if(active)setSaved({owner,cover:null})});return()=>{active=false}},[owner]));return saved.owner===owner?saved.cover:null;}
+export function useImportedBookCover(){const {session}=useAuth();const owner=session?.user.id||'guest';const [saved,setSaved]=useState<{owner:string;cover:string|null}>({owner,cover:null});useFocusEffect(useCallback(()=>{let active=true;AsyncStorage.getItem(bookCoverKey(owner)).then(cover=>{if(active)setSaved({owner,cover});}).catch(()=>{if(active)setSaved({owner,cover:null})});return()=>{active=false}},[owner]));return bundledBook?.cover||(saved.owner===owner?saved.cover:null);}
 export default function ActualBookCover({cover,width=160}:{cover?:string|null;width?:number}){if(!cover)return null;return <View style={{width,alignSelf:'center',borderRadius:8,overflow:'hidden'}}><Image source={{uri:cover}} resizeMode="contain" accessibilityLabel="Original cover of A House Not Made With Hands, by Alberto Carlesimo" style={{width,aspectRatio:1600/2319}}/></View>}

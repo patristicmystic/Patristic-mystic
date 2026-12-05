@@ -1,5 +1,5 @@
 export type Track={id:string;title:string;text:string};
-export type Audiobook={format:'pm-audiobook-v1';title:string;edition:string;cover?:string;tracks:Track[]};
+export type Audiobook={format:'pm-audiobook-v1';title:string;edition:string;cover?:string;narrationTrackIds?:string[];tracks:Track[]};
 export function parseAudiobook(raw:string):Audiobook{
  if(raw.length>1500000)throw Error('Choose an audiobook file smaller than 1.5 MB.');
  const b=JSON.parse(raw);
@@ -8,7 +8,8 @@ export function parseAudiobook(raw:string):Audiobook{
  const ids=new Set<string>();let length=0;
  for(const t of b.tracks){if(typeof t.id!=='string'||!t.id||ids.has(t.id)||typeof t.title!=='string'||!t.title.trim()||typeof t.text!=='string'||!t.text.trim())throw Error('The audiobook contains an invalid chapter.');ids.add(t.id);length+=t.text.length;}
  if(length>1200000)throw Error('The audiobook is too large.');
- return {format:'pm-audiobook-v1',title:b.title,edition:b.edition,...(b.cover?{cover:b.cover}:{}),tracks:b.tracks.map((t:Track)=>({id:t.id,title:t.title,text:t.text}))};
+ if(b.narrationTrackIds!==undefined&&(!Array.isArray(b.narrationTrackIds)||!b.narrationTrackIds.every((id:unknown)=>typeof id==='string'&&ids.has(id))))throw Error('Invalid narration contents.');
+ return {format:'pm-audiobook-v1',title:b.title,edition:b.edition,...(b.cover?{cover:b.cover}:{}),...(b.narrationTrackIds?{narrationTrackIds:b.narrationTrackIds}:{}),tracks:b.tracks.map((t:Track)=>({id:t.id,title:t.title,text:t.text}))};
 }
 export function splitNarration(text:string,max=1200):string[]{
  const chunks:string[]=[];let rest=text.trim();
