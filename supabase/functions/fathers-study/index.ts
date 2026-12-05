@@ -24,33 +24,26 @@ Deno.serve(async(req)=>{
   if(!profile||!Array.isArray(body?.messages))return send(400,{error:'Invalid study perspective.'});
   const messages=body.messages.slice(-11);
   if(!messages.length||messages.some((m:any)=>!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string'||!m.content.trim()||m.content.length>10000)||messages.at(-1).role!=='user'||messages.at(-1).content.length>2000)return send(400,{error:'Invalid question or conversation history.'});
-  const key=Deno.env.get('ANTHROPIC_API_KEY')?.trim(),model=Deno.env.get('CLAUDE_MODEL')?.trim();
-  if(!key||!model)return send(503,{error:'The AI provider has not been activated yet. Please contact the ministry.'});
+  // No Anthropic fallback. The ministry owns the curriculum and study prompt.
+  const key=Deno.env.get('OPENAI_API_KEY')?.trim();
+  const model=Deno.env.get('OPENAI_MODEL')?.trim()||'gpt-5.4-mini';
+  if(!key)return send(503,{error:'Live study is not activated. The ministry must configure its OpenAI API key.'});
+  if(body.consent_version!=='openai-study-v1')return send(403,{error:'Please update the app and review the new AI study privacy notice.'});
   const quota=await fetch(base+'/rest/v1/rpc/pm_consume_ai_quota',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_user_id:user.id}),signal:AbortSignal.timeout(8000)});
   if(!quota.ok)return send(503,{error:'The usage service is unavailable.'});
   if(await quota.json()!==true)return send(429,{error:'Daily study conversation limit reached.'});
-  const response=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01'},body:JSON.stringify({model,max_tokens:1024,system:SYSTEM_PROMPT+'\nSelected historical study perspective: '+profile.name+'. '+profile.style+' Explain in third person; never impersonate this historical figure.',messages}),signal:AbortSignal.timeout(25000)});
+  const instructions=SYSTEM_PROMPT+'\nSelected historical study perspective: '+profile.name+'. '+profile.style+' Use accessible paragraphs and engage naturally with follow-up questions. Clearly distinguish your interpretation from primary-source quotation.';
+  const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model,input:[{role:'developer',content:instructions},...messages.map((m:any)=>({role:m.role,content:m.content}))],max_output_tokens:1600,store:false}),signal:AbortSignal.timeout(35000)});
   if(!response.ok){
-   const error=await response.json().catch(()=>null);
-   const detail=typeof error?.error?.message==='string'?error.error.message.toLowerCase():'';
-   const code=typeof error?.error?.code==='string'?error.error.code.toLowerCase():'';
-   const combined=detail+' '+code;
-   // Log only a fixed category, never provider message text, keys or user questions.
-   const reason=/credit balance|insufficient credit|spend limit|billing|out of credit|payment|lack.*credit/.test(combined)?'billing':
-    /model.*not found|model.*not available|model.*not supported|model.*access|unknown model/.test(combined)||response.status===404?'model':
-    response.status===401?'credential':response.status===403?'permission':response.status===429?'rate_limit':response.status===400?'request_rejected':'provider_unavailable';
-   console.error('AI upstream status',response.status,'category',reason);
-   const message=reason==='billing'?'Claude API billing or spending limit prevents the conversation. The ministry must check Claude Console billing.':
-    reason==='model'?'Claude model access is unavailable. The ministry must check its API model configuration.':
-    reason==='credential'||reason==='permission'?'Claude API credentials or permissions need attention.':
-    reason==='rate_limit'?'Claude API is temporarily rate limited. Try again later.':
-    reason==='request_rejected'?'Claude rejected the request (400). Please report this error to the ministry.':
-    'The AI provider is unavailable. Please retry later.';
-   return send(502,{error:message});
+   const e=await response.json().catch(()=>null);
+   const code=typeof e?.error?.code==='string'?e.error.code:'';
+   const reason=code==='insufficient_quota'||code==='billing_hard_limit_reached'?'billing':response.status===401?'credential':response.status===404?'model':response.status===429?'rate_limit':'unavailable';
+   console.error('Study upstream status',response.status,'category',reason);
+   return send(502,{error:reason==='billing'?'OpenAI API credits or spending limit need attention.':reason==='credential'?'The ministry needs to check its OpenAI API key.':reason==='model'?'The configured study model is unavailable.':reason==='rate_limit'?'The study service is busy. Please retry.':'Live study is temporarily unavailable. Your question is preserved.'});
   }
   const data=await response.json();
-  const answer=(data.content||[]).filter((b:any)=>b.type==='text').map((b:any)=>b.text).join('');
-  if(!answer.trim())return send(502,{error:'No answer was returned.'});
+  const answer=(Array.isArray(data.output)?data.output:[]).filter((item:any)=>item.type==='message').flatMap((item:any)=>Array.isArray(item.content)?item.content:[]).filter((part:any)=>part.type==='output_text'&&typeof part.text==='string').map((part:any)=>part.text).join('\n');
+  if(!answer.trim())return send(502,{error:'No answer was returned. Please retry.'});
   return send(200,{text:answer});
  }catch(e){console.error('Study request failed',e instanceof Error?e.name:'unknown');return send(502,{error:'Unable to complete your study request. Your draft is preserved.'});}
 });
