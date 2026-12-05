@@ -9,7 +9,7 @@ type BibleHit={
  text:string;
 };
 
-const database=require('./scriptureLibrary.json');
+import {scriptureCorpus as database} from './scriptureCorpus';
 
 
 function normalize(value:string){
