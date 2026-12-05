@@ -29,3 +29,5 @@ test('offline topical retrieval explicitly distinguishes other Scripture from mi
 });
 
 test('Paul sonship study recognizes his letters and separates editorial explanation from quotation',()=>{const answer=localStudy('How do I live as a son of God?','paul','Paul',[]);assert.ok(answer.text.includes('editorial study synthesis'));assert.ok(answer.text.includes('Pauline letter'));assert.ok(answer.text.includes('Romans 8:15'));assert.ok(!answer.text.includes('No matching primary writing'));});
+
+test('offline temple and union answers include labeled interpretation rather than only retrieval',()=>{for(const q of ['What does temple priesthood mean?','What is divine participation?']){const a=localStudy(q,'john',undefined,[]);assert.ok(a.text.includes('Editorial study synthesis'));assert.ok(a.links?.some(x=>x.kind==='scripture'));}});

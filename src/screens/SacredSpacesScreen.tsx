@@ -4,6 +4,10 @@ import {Image,View as NativeView,Text as NativeText,Pressable as NativePressable
 import React,{useState,useEffect,useRef} from 'react';
 import SacredSpaceModel from '../components/SacredSpaceModel';
 import SacredPanorama from '../components/SacredPanorama';
+import {sacredPanoramas,type SacredPanoramaScene} from '../data/sacredPanoramas';
+import {findBook,isNewTestament} from '../data/scriptureBooks';
+import {useNavigation} from '@react-navigation/native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import {BrandSignature} from '../components/BrandIdentity';
 import {View,Text,Pressable} from '@theme/Appearance';
 import Svg,{Rect,Circle,Path,Text as SvgText} from 'react-native-svg';
@@ -130,7 +134,7 @@ const spaces:Space[]=[
  ],
  stops:[
  {name:'Outer court',x:35,y:170,
- history:'The outer precinct accommodated a wider population than the inner sanctuary.',
+ history:'Josephus describes a large paved outer precinct surrounded by colonnades. A low stone barrier with warning inscriptions marked the approach to the inner sanctuary. This distinction between public precinct and restricted sacred space is important for reading the Gospel temple narratives.',
  refs:'Josephus, Jewish War 5.5',
  theology:'Compare the Gospel accounts of Jesus teaching in the temple.'},
  {name:'Court of Women',x:180,y:187,
@@ -150,7 +154,7 @@ const spaces:Space[]=[
  refs:'Josephus, Jewish War 5.5.5',
  theology:'John 2:19–21 identifies Jesus’ body with the temple.'},
  {name:'Holy of Holies',x:180,y:45,
- history:'Josephus describes the inner chamber as empty of furnishings.',
+ history:'Josephus describes the innermost chamber as empty. Unlike the First Temple narrative, this description does not place the ark inside the Herodian sanctuary. Access was restricted to the high priest on the prescribed occasion, not an ordinary worshipper.',
  refs:'Josephus, Jewish War 5.5.5',
  theology:'Distinguish Second Temple history from the earlier ark traditions.'}
  ]},
@@ -209,12 +213,12 @@ const artwork=[
 export default function SacredSpacesScreen(){const {session}=useAuth();return <SacredTour key={session?.user.id||'guest'}/>;}
 function SacredTour(){
  const {session}=useAuth();const owner=session?.user.id||'guest';
- const {colors:c}=useAppearance();
+ const {colors:c}=useAppearance();const navigation=useNavigation<any>();
  const [space,setSpace]=useState(0);
  const [floorPlan,setFloorPlan]=useState(false);
  const [showModel,setShowModel]=useState(false);
  const [imageFailed,setImageFailed]=useState(false);
- const [photoOpen,setPhotoOpen]=useState(false),[panoramaOpen,setPanoramaOpen]=useState(false);const {width,height}=useWindowDimensions();
+ const [photoOpen,setPhotoOpen]=useState(false),[panorama,setPanorama]=useState<SacredPanoramaScene|null>(null);const {width,height}=useWindowDimensions();
  const [showSpaces,setShowSpaces]=useState(false);
  const [visited,setVisited]=useState<string[]>([]);
  const [loaded,setLoaded]=useState(false);
@@ -239,10 +243,10 @@ function SacredTour(){
    {!imageFailed?<Image key={space} source={{uri:artwork[space].uri}} onError={()=>setImageFailed(true)} resizeMode="cover" style={{width:'100%',aspectRatio:space===2?1:1.12}} accessibilityLabel={artwork[space].credit}/>:<NativeView style={{padding:24,gap:8}}><NativeText style={{color:c.onHero,fontSize:22}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5'}}>Artwork unavailable. The study model and readings are available offline.</NativeText></NativeView>}
    <NativeView style={{padding:16,gap:6}}><NativeText style={{color:'#DFC18A',fontSize:12,letterSpacing:1}}>{current.era}</NativeText><NativeText style={{fontFamily:'Georgia',fontSize:25,color:c.onHero}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5',fontSize:14,lineHeight:21}}>{current.intro}</NativeText></NativeView>
   </NativeView>
-  {space===4&&<NativeView style={{backgroundColor:'#211913',borderRadius:20,padding:18,gap:10}}><NativeText style={{color:'#E5C78C',fontSize:12,letterSpacing:1.4}}>ENTER A REAL CHURCH</NativeText><NativeText style={{color:'#FFF4DF',fontSize:24,fontFamily:'Georgia'}}>Kashveti Church</NativeText><NativeText style={{color:'#D6C4A5',lineHeight:21}}>Look around a photographed Georgian Orthodox sanctuary in a 360° viewer.</NativeText><NativePressable accessibilityRole="button" onPress={()=>setPanoramaOpen(true)} style={{minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:24,backgroundColor:'#E5C78C'}}><NativeText style={{color:'#211913',fontWeight:'700'}}>Enter 360° experience ›</NativeText></NativePressable></NativeView>}
-  {panoramaOpen&&<SacredPanorama visible={panoramaOpen} onClose={()=>setPanoramaOpen(false)}/>}
+  {space===4&&<NativeView style={{gap:12}}><NativeText style={{color:c.gold,fontSize:12,letterSpacing:1.4}}>VISIT A REAL CHURCH</NativeText><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:12}}>{sacredPanoramas.map(scene=><NativePressable key={scene.id} accessibilityRole="button" onPress={()=>setPanorama(scene)} style={{width:Math.min(290,width*.74),backgroundColor:'#211913',borderRadius:20,overflow:'hidden'}}><Image source={{uri:scene.uri.replace('3840px','960px')}} resizeMode="cover" style={{width:'100%',height:134,backgroundColor:'#30271D'}}/><NativeView style={{padding:15,gap:8}}><NativeText style={{color:'#FFF4DF',fontSize:22,fontFamily:'Georgia'}}>{scene.title}</NativeText><NativeText style={{color:'#D6C4A5'}}>{scene.location}</NativeText><NativeText style={{color:'#E5C78C',fontWeight:'600'}}>Enter 360° experience ›</NativeText></NativeView></NativePressable>)}</ScrollView><NativeText style={{color:c.muted,fontSize:12}}>Photographic viewpoints; not free-walking models.</NativeText></NativeView>}
+  {panorama&&<SacredPanorama key={panorama.id} visible={true} scene={panorama} onClose={()=>setPanorama(null)}/>}
   {!imageFailed&&<NativePressable accessibilityRole="button" onPress={()=>setPhotoOpen(true)} style={{minHeight:48,justifyContent:'center',alignItems:'center',backgroundColor:c.hero,borderRadius:24}}><NativeText style={{color:'#E5C78C',fontWeight:'600'}}>Explore artwork in full screen</NativeText></NativePressable>}
-  <Modal visible={photoOpen} animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>setPhotoOpen(false)}><NativeView style={{flex:1,backgroundColor:'#14120F',paddingTop:56,paddingBottom:26}}><NativeView style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,gap:12}}><NativeText style={{fontSize:19,color:'#FFF4DF',flex:1}}>{current.title}</NativeText><NativePressable accessibilityRole="button" onPress={()=>setPhotoOpen(false)} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:'#E5C78C',fontWeight:'600'}}>Close</NativeText></NativePressable></NativeView><ScrollView style={{flex:1}} contentContainerStyle={{flexGrow:1,justifyContent:'center'}} minimumZoomScale={1} maximumZoomScale={4} centerContent><Image source={{uri:artwork[space].uri}} resizeMode="contain" style={{width,height:Math.max(240,height-205)}} accessibilityLabel={artwork[space].credit}/></ScrollView><NativeText style={{color:'#D6C4A5',fontSize:12,lineHeight:18,paddingHorizontal:18}}>Pinch to zoom on iOS. {artwork[space].credit}. This is a visual reference, not a navigable 3D reconstruction.</NativeText></NativeView></Modal>
+  <Modal visible={photoOpen} animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>setPhotoOpen(false)}><SafeAreaView style={{flex:1,backgroundColor:'#14120F'}} edges={['top','bottom']}><NativeView style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,gap:12}}><NativeText style={{fontSize:19,color:'#FFF4DF',flex:1}}>{current.title}</NativeText><NativePressable accessibilityRole="button" onPress={()=>setPhotoOpen(false)} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:'#E5C78C',fontWeight:'600'}}>Close</NativeText></NativePressable></NativeView><ScrollView style={{flex:1}} contentContainerStyle={{flexGrow:1,justifyContent:'center'}} minimumZoomScale={1} maximumZoomScale={4} centerContent><Image source={{uri:artwork[space].uri}} resizeMode="contain" style={{width,height:Math.max(240,height-205)}} accessibilityLabel={artwork[space].credit}/></ScrollView><NativeText style={{color:'#D6C4A5',fontSize:12,lineHeight:18,paddingHorizontal:18}}>Pinch to zoom on iOS. {artwork[space].credit}. This is a visual reference, not a navigable 3D reconstruction.</NativeText></SafeAreaView></Modal>
   <NativePressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(artwork[space].file)).catch(()=>Alert.alert('Unable to open image source'))}><NativeText style={{fontSize:11,lineHeight:16,color:c.muted}}>{artwork[space].credit} ↗</NativeText></NativePressable>
   <NativeText style={{color:c.gold,fontSize:12,fontWeight:'600'}}>{visitedCount} of {current.stops.length} stations studied</NativeText>
   <NativeView style={{height:4,borderRadius:2,backgroundColor:c.border,overflow:'hidden'}}><NativeView style={{height:4,width:(visitedCount/current.stops.length*100)+'%',backgroundColor:c.gold}}/></NativeView>
@@ -293,6 +297,7 @@ function SacredTour(){
    <Text style={S.body}>{stop.history}</Text>
    <Text style={S.eyebrow}>READING REFERENCES</Text>
    <Text selectable style={S.body}>{stop.refs}</Text>
+   <NativeView style={{gap:4}}>{stop.refs.split(';').map((ref,i)=>{const m=ref.trim().match(/^((?:[123]\s+)?[A-Za-z]+(?:\s+[A-Za-z]+)*)\s+(\d+)(?::(\d+))?/);const code=m?findBook(m[1]):undefined;if(!m||!code)return null;const label=m[1]+' '+m[2]+(m[3]?':'+m[3]:'');return <NativePressable key={i} accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BibleTab',{studyReference:{book:code,chapter:m[2],verse:m[3]||'1',edition:isNewTestament(code)?'KJV Reference':'Brenton'}})} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Read {label} ›</NativeText></NativePressable>})}{space===3&&<NativePressable accessibilityRole="button" onPress={()=>navigation.navigate('AncientLibrary',{workId:'josephus-war',readingPage:130,collection:'Jewish'})} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Josephus · Jewish War 5.5 (in-app) ›</NativeText></NativePressable>}</NativeView>
    <Text style={S.eyebrow}>CHRISTIAN THEOLOGICAL CONNECTION</Text>
    <Text style={S.body}>{stop.theology}</Text>
    <Pressable accessibilityRole="button" accessibilityState={{disabled:!loaded||saving||visited.includes(key)}} disabled={!loaded||saving||visited.includes(key)} onPress={()=>void markVisited()} style={[S.button,{opacity:visited.includes(key)?.6:1}]}><Text style={S.buttonText}>{visited.includes(key)?'Station studied':saving?'Saving…':'Mark station studied'}</Text></Pressable>
