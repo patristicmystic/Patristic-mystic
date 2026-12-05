@@ -1,48 +1,36 @@
-// src/screens/LiturgyScreen.tsx
 import React from 'react';
-import {View,Text,ScrollView} from '@theme/Appearance';
-import {StyleSheet} from 'react-native';
-import { lightTheme } from '@theme/theme';
-import Header from '@components/Shared/Header';
-
-export const LiturgyScreen: React.FC<any> = () => {
-  const currentHour = new Date().getHours();
-  const getHourName = () => {
-    if (currentHour >= 6 && currentHour < 9) return 'First Hour (6 AM)';
-    if (currentHour >= 9 && currentHour < 12) return 'Third Hour (9 AM)';
-    if (currentHour >= 12 && currentHour < 15) return 'Sixth Hour (Noon)';
-    if (currentHour >= 15 && currentHour < 18) return 'Ninth Hour (3 PM)';
-    return 'Vespers (Evening)';
-  };
-
-  return (
-    <View style={[styles.container, { backgroundColor: lightTheme.colors.background }]}>
-      <Header title="Canonical Hours" subtitle="Sample prayers · not a complete office" showBack={false} />
-      <ScrollView style={styles.content}>
-        <Text style={styles.currentHour}>{getHourName()}</Text>
-        <View style={[styles.card, { backgroundColor: lightTheme.colors.surface }]}>
-          <Text style={styles.title}>Opening Prayer</Text>
-          <Text style={styles.prayer}>
-            O come, let us worship the Lord, our King and God...
-          </Text>
-        </View>
-        <View style={[styles.card, { backgroundColor: lightTheme.colors.surface }]}>
-          <Text style={styles.title}>Selected Psalm</Text>
-          <Text style={styles.psalm}>Blessed are those whose way is blameless, who walk in the law of the Lord...</Text>
-        </View>
-      </ScrollView>
-    </View>
-  );
-};
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { flex: 1, padding: 16 },
-  currentHour: { fontSize: 18, fontWeight: '700', marginBottom: 16, color: '#333' },
-  card: { borderRadius: 8, padding: 16, marginBottom: 12 },
-  title: { fontSize: 16, fontWeight: '700', color: lightTheme.colors.primary, marginBottom: 12 },
-  prayer: { fontSize: 14, lineHeight: 20, color: '#555', fontStyle: 'italic' },
-  psalm: { fontSize: 14, lineHeight: 20, color: '#555' },
-});
-
+import {View,Text,Pressable,ScrollView,Linking,Alert,Platform} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useAppearance} from '../theme/Appearance';
+const sources=[
+ {title:'Morning Prayers',detail:'Traditional morning prayer rule',url:'https://www.oca.org/orthodoxy/prayers/morning-prayers'},
+ {title:'O Heavenly King and Trisagion Prayers',detail:'Traditional opening prayers; seasonal practice varies',url:'https://www.oca.org/orthodoxy/prayers/trisagion'},
+ {title:'Prayer of the Hours',detail:'Traditional prayer for the canonical hours',url:'https://www.oca.org/orthodoxy/prayers/prayer-of-the-hours'},
+ {title:'Evening Prayers',detail:'Traditional evening prayer rule',url:'https://www.oca.org/orthodoxy/prayers/evening-prayers'},
+ {title:'Daily service texts and readings',detail:'Full liturgical resources and appointed readings',url:'https://www.oca.org/daily-service-texts-readings'}
+];
+function LiturgyScreen(){
+ const {colors:c}=useAppearance();const insets=useSafeAreaInsets();
+ const hour=new Date().getHours();
+ const current=hour<6?'Night prayer':hour<9?'First Hour':hour<12?'Third Hour':hour<15?'Sixth Hour':hour<18?'Ninth Hour':'Evening prayer';
+ const serif=Platform.OS==='ios'?'Georgia':'serif';
+ const open=(url:string)=>void Linking.openURL(url).catch(()=>Alert.alert('Unable to open prayer source'));
+ return <ScrollView style={{flex:1,backgroundColor:c.background}} contentContainerStyle={{paddingHorizontal:20,paddingTop:insets.top+18,paddingBottom:28,gap:18,width:'100%',maxWidth:760,alignSelf:'center'}}>
+  <Text style={{color:c.gold,fontSize:12,letterSpacing:1.5}}>THE HOURS</Text>
+  <Text style={{color:c.text,fontSize:34,fontFamily:serif}}>Prayer</Text>
+  <Text style={{color:c.muted,lineHeight:22}}>{current} · Daily prayer rhythm</Text>
+  <View style={{backgroundColor:c.panel,borderRadius:22,padding:22,gap:12,borderWidth:1,borderColor:c.border}}>
+   <Text style={{color:c.gold,fontSize:12,letterSpacing:1.4}}>THE JESUS PRAYER</Text>
+   <Text selectable style={{color:c.text,fontSize:24,lineHeight:36,fontFamily:serif}}>Lord Jesus Christ, Son of God, have mercy on me, a sinner.</Text>
+   <Pressable accessibilityRole="link" onPress={()=>open('https://www.oca.org/orthodoxy/the-orthodox-faith/spirituality/prayer-fasting-and-almsgiving/the-jesus-prayer')}><Text style={{color:c.gold,paddingVertical:8}}>Orthodox Church in America · Source ›</Text></Pressable>
+  </View>
+  <Text style={{color:c.text,fontSize:24,fontFamily:serif}}>Traditional prayer texts</Text>
+  <Text style={{color:c.muted,lineHeight:22}}>Read the published Orthodox prayers in their original source editions. This collection is not a complete local Horologion.</Text>
+  {sources.map(s=><Pressable key={s.url} accessibilityRole="link" onPress={()=>open(s.url)} style={{paddingVertical:14,borderBottomWidth:1,borderBottomColor:c.border,gap:5}}>
+   <Text style={{color:c.text,fontSize:18,fontWeight:'600'}}>{s.title} ›</Text>
+   <Text style={{color:c.muted,lineHeight:20}}>{s.detail} · OCA</Text>
+  </Pressable>)}
+ </ScrollView>;
+}
+export {LiturgyScreen};
 export default LiturgyScreen;

@@ -268,7 +268,7 @@ export function Account(){const {session,signIn,signOut}=useAuth();const dispatc
  useEffect(()=>{let alive=true;setEntries([]);setTitle('');setBody('');if(session)api('/rest/v1/sanctuary_entries?select=*&order=created_at.desc','GET',undefined,session.access_token).then(x=>{if(alive)setEntries(x);}).catch(e=>{if(alive)setMsg(String(e));});return()=>{alive=false;};},[session]);
  async function login(register:boolean){if(!email.trim()||password.length<8){setMsg('Enter an email and a password of at least 8 characters.');return;}setBusy(true);try{setMsg(await signIn(email.trim(),password,register));setPassword('');dispatch(clearChat());}catch(e){setMsg(String(e));}finally{setBusy(false);}}
  async function save(){if(!session||!title.trim())return;setBusy(true);try{const x=await api('/rest/v1/sanctuary_entries','POST',{kind,title:title.trim(),body},session.access_token);setEntries(old=>[x[0],...old]);setTitle('');setBody('');setMsg('Saved.');}catch(e){setMsg(String(e));}finally{setBusy(false);}}
- return <Page><AppearancePicker/><Text style={S.title}>My Sanctuary</Text>{!session&&recovering?
+ return <Page><Text style={S.title}>My Account</Text><Text style={S.eyebrow}>SETTINGS</Text><AppearancePicker/>{!session&&recovering?
  <PasswordRecovery initialEmail={email}
  onClose={()=>setRecovering(false)}
  onDone={()=>{setRecovering(false);setPassword('');setMsg('Password updated. Sign in with your new password.');}}/>

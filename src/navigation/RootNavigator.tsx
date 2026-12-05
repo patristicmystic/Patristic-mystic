@@ -14,6 +14,8 @@ import StudyPathScreen from '../screens/StudyPathScreen';
 // src/navigation/RootNavigator.tsx
 
 import React from 'react';
+import {useWindowDimensions} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import Svg, { Path } from 'react-native-svg';
 
@@ -66,6 +68,7 @@ const HomeStackNavigator = () => {
         headerTintColor: palette.text,
         headerStyle: {backgroundColor: palette.panel},
         animation: 'default',
+        gestureEnabled: true,
       }}
     >
       <Stack.Screen name="HomeTab" component={SanctuaryHome} />
@@ -99,6 +102,7 @@ const CalendarStackNavigator = () => {
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
+        gestureEnabled: true,
       }}
     >
       <Stack.Screen name="CalendarTab" component={CalendarScreen} />
@@ -113,6 +117,7 @@ const LexiconStackNavigator = () => {
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
+        gestureEnabled: true,
       }}
     >
       <Stack.Screen name="LexiconTab" component={LexiconScreen} />
@@ -124,6 +129,8 @@ const LexiconStackNavigator = () => {
 // Root Navigator - Bottom Tab Navigation
 export const RootNavigator = () => {
   const {colors:palette}=useAppearance();
+  const {width}=useWindowDimensions();
+  const insets=useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={{
@@ -132,25 +139,27 @@ export const RootNavigator = () => {
         tabBarInactiveTintColor: palette.muted,
         tabBarBackground: ()=> <NavigationGlassBackdrop/>,
         tabBarStyle: {
-          marginHorizontal: 12,
-          marginBottom: 10,
+          marginHorizontal: width>700?Math.max(14,(width-650)/2):6,
+          marginBottom: 2,
           borderRadius: 26,
           borderWidth: 1,
           borderColor: 'rgba(219,190,135,0.25)',
           shadowColor: '#000',
-          shadowOpacity: 0.35,
-          shadowRadius: 18,
-          elevation: 8,
+          shadowOpacity: 0.12,
+          shadowRadius: 8,
+          elevation: 2,
           backgroundColor: 'transparent',
           borderTopColor: palette.border,
           borderTopWidth: 1,
-          paddingBottom: 7,
-          paddingTop: 6,
-          minHeight: 66,
+          height: 52+insets.bottom,
+          paddingBottom: Math.max(insets.bottom,5),
+          paddingTop: 4,
         },
+        tabBarHideOnKeyboard: true,
+        tabBarIconStyle: { marginBottom: 0 },
         tabBarLabelStyle: {
-          fontSize: 11,
-          marginBottom: 4,
+          fontSize: width<410?9:11,
+          marginBottom: 1,
         },
       }}
     >

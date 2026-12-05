@@ -1,9 +1,10 @@
 // src/components/Shared/Header.tsx
 
 import React from 'react';
-import {View,Text,TouchableOpacity} from '@theme/Appearance';
+import {View,Text,TouchableOpacity,useAppearance} from '@theme/Appearance';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {StyleSheet} from 'react-native';
-import { useTheme } from '@react-navigation/native';
+
 
 interface HeaderProps {
   title: string;
@@ -22,21 +23,22 @@ export const Header: React.FC<HeaderProps> = ({
   showSettings = false,
   showBack = false,
 }) => {
-  const theme = useTheme();
+  const {colors:c}=useAppearance();
+  const insets=useSafeAreaInsets();
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.primary }]}>
+    <View style={[styles.container, { backgroundColor: c.background, paddingTop:Math.max(12,insets.top), borderBottomWidth:1,borderBottomColor:c.border }]}>
       <View style={styles.content}>
         <View style={styles.textContainer}>
           {showBack && onBack && (
             <TouchableOpacity onPress={onBack} style={styles.iconButton}>
-              <Text style={styles.backIcon}>←</Text>
+              <Text style={[styles.backIcon,{color:c.gold}]}>←</Text>
             </TouchableOpacity>
           )}
           <View style={{ flex: 1 }}>
-            <Text style={[styles.title, { color: 'white' }]}>{title}</Text>
+            <Text style={[styles.title, { color: c.text }]}>{title}</Text>
             {subtitle && (
-              <Text style={[styles.subtitle, { color: 'rgba(255,255,255,0.8)' }]}>
+              <Text style={[styles.subtitle, { color: c.muted }]}>
                 {subtitle}
               </Text>
             )}
@@ -58,10 +60,10 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 12,
     paddingHorizontal: 16,
-    elevation: 4,
+    elevation: 0,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0,
     shadowRadius: 4,
   },
   content: {

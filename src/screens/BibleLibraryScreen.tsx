@@ -65,6 +65,7 @@ export default function BibleLibraryScreen({route}:any){
  const [book,setBook]=useState(Object.keys(library.Brenton)[0]);
  const [chapter,setChapter]=useState('1');
  const [query,setQuery]=useState('');
+ const [highlight,setHighlight]=useState<{book:string;chapter:string;verse:string}|null>(null);
  const [selecting,setSelecting]=useState(false);
  const [size,setSize]=useState(20);
  const [authorStudio,setAuthorStudio]=useState(false);
@@ -160,7 +161,8 @@ const ed=typeof requested.edition==='string'&&
 
   setEdition(ed);
   setBook(match);
-  setChapter(requested.chapter);
+  setChapter(String(requested.chapter));
+  setHighlight(requested.verse?{book:match,chapter:String(requested.chapter),verse:String(requested.verse)}:null);
   setSelecting(false);
   setAuthorStudio(false);
   setResults([]);
@@ -305,11 +307,12 @@ const ed=typeof requested.edition==='string'&&
    <View style={[S.card,{flex:1}]}>
     <Text style={S.eyebrow}>{edition}</Text>
     <Text style={S.title}>{title(book)} {chapter}</Text>
+    {highlight?.book===book&&highlight.chapter===chapter&&<Text style={S.muted}>Selected verse: {highlight.verse} (highlighted below)</Text>}
     {verses.map(([number,text],i)=>{
      const r={edition,book,chapter,number,text};
      const marked=saved.some(x=>refKey(x)===refKey(r));
      return <View key={number+i}
-      style={{flexDirection:'row',gap:10,alignItems:'flex-start'}}>
+      style={{flexDirection:'row',gap:10,alignItems:'flex-start',borderRadius:10,paddingVertical:4,backgroundColor:highlight?.book===book&&highlight.chapter===chapter&&highlight.verse===String(number)?'rgba(197,163,106,0.22)':'transparent'}}>
       <GreekStudyVerse TextComponent={Text} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
        color:'#f0e4d1',fontSize:size,lineHeight:size*1.72}}>
        <Text style={{color:'#dbb578',fontSize:13}}>{number}  </Text>

@@ -4,8 +4,10 @@ import {View,Text,Image,Pressable,ScrollView,Platform} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useFocusEffect} from '@react-navigation/native';
-import {useAppearance,AppearancePicker,GlassBackdrop} from '../theme/Appearance';
+import {useAppearance,GlassBackdrop} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
+import {scriptureOfDay} from '../data/patristicResearch';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 const logo=require('../../assets/images/original-door.webp');
 const serif=Platform.OS==='ios'?'Georgia':'serif';
@@ -70,7 +72,7 @@ export default function TodayDashboard({navigation}:any){
 
  const [page,setPage]=useState('Today');
  const [category,setCategory]=useState('Library');
- const [settings,setSettings]=useState(false);
+ const insets=useSafeAreaInsets();
  const [width,setWidth]=useState(0);
  const [last,setLast]=useState<any>(null);
 
@@ -93,14 +95,11 @@ export default function TodayDashboard({navigation}:any){
   weekday:'long',month:'long',day:'numeric'
  });
 
- const readings=[
-  ['John 17','JHN','17'],
-  ['Romans 8','ROM','8'],
-  ['Galatians 4','GAL','4'],
-  ['2 Corinthians 3','2CO','3']
- ];
+ 
 
- const reading=readings[day%readings.length];
+ const verse=scriptureOfDay(now);
+ const reading=[verse.label,verse.book,verse.chapter];
+ const openVerse=()=>navigation.navigate('BibleLibrary',{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}});
 
  function open(item:Item){
   if(item.tab){
@@ -132,7 +131,7 @@ export default function TodayDashboard({navigation}:any){
      onPress={()=>open(item)}
      style={{
       width:width>=750?'32%':'48%',
-      minHeight:138,borderRadius:24,
+      minHeight:108,borderRadius:18,
       backgroundColor:surface,padding:17,
       gap:11,justifyContent:'center'
      }}>
@@ -152,8 +151,8 @@ export default function TodayDashboard({navigation}:any){
   style={{flex:1,backgroundColor:c.background}}
   contentContainerStyle={{
    width:'100%',maxWidth:1100,
-   alignSelf:'center',padding:20,
-   paddingBottom:38,gap:22
+   alignSelf:'center',paddingHorizontal:18,paddingTop:Math.max(insets.top,12)+8,
+   paddingBottom:24,gap:18
   }}
   keyboardShouldPersistTaps="handled">
 
@@ -179,14 +178,12 @@ export default function TodayDashboard({navigation}:any){
     {icon('search',23)}
    </Pressable>
 
-   <Pressable accessibilityLabel="Appearance settings"
-    onPress={()=>setSettings(!settings)}
+   <Pressable accessibilityRole="button" accessibilityLabel="My account"
+    onPress={()=>navigation.getParent()?.navigate('AccountTab')}
     style={{padding:10}}>
-    {icon('settings',23)}
+    {icon('person',23)}
    </Pressable>
   </View>
-
-  {settings&&<AppearancePicker/>}
 
   <View style={{
    flexDirection:'row',gap:5,padding:5,
@@ -220,9 +217,19 @@ export default function TodayDashboard({navigation}:any){
      color:c.muted,fontSize:13
     }}>{date}</Text>
     <Text style={{
-     color:c.text,fontSize:42,fontFamily:serif
+     color:c.text,fontSize:36,fontFamily:serif
     }}>Today</Text>
    </View>
+
+   <Pressable accessibilityRole="button" accessibilityLabel={'Scripture of the day, '+verse.label} onPress={openVerse}
+    style={{backgroundColor:surface,borderRadius:24,padding:22,gap:10,borderWidth:1,borderColor:c.border}}>
+    <Text style={{color:c.gold,fontSize:11,letterSpacing:1.6}}>SCRIPTURE OF THE DAY</Text>
+    <Text style={{color:c.text,fontFamily:serif,fontSize:23,lineHeight:34}}>{verse.text||verse.label}</Text>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+     <Text style={{color:c.gold,fontSize:15,fontWeight:'600'}}>{verse.label}</Text>
+     <Text style={{color:c.gold,fontSize:13}}>Read in Bible ›</Text>
+    </View>
+   </Pressable>
 
    <Pressable accessibilityRole="button"
     onPress={()=>navigation.navigate('BookCompanion')}
@@ -251,10 +258,7 @@ export default function TodayDashboard({navigation}:any){
    }}>Your daily rhythm</Text>
 
    {tiles([
-    {title:reading[0],detail:'Daily Scripture',icon:'book',
-     route:'BibleLibrary',params:{
-      studyReference:{book:reading[1],chapter:reading[2]}
-     }},
+    {title:'Bible',detail:'Read and study',icon:'book',route:'BibleLibrary'},
     {title:'Prayer',detail:'The Hours',icon:'prayer',
      route:'Liturgy',tab:true},
     {title:'The Fathers',detail:'Ancient wisdom',icon:'fathers',
@@ -286,7 +290,7 @@ export default function TodayDashboard({navigation}:any){
      }}>{last?.label||reading[0]}</Text>
      <Text style={{
       color:c.muted,fontSize:12
-     }}>{last?.edition||'Begin your study'}</Text>
+     }}>{last?'Resume your study':'Begin your study'}</Text>
     </View>
     <Text style={{color:c.gold,fontSize:25}}>›</Text>
    </Pressable>

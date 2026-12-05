@@ -11,7 +11,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/Auth';
 import type { RootState, AppDispatch } from '@store/index';
 import { addMessage, clearThread, ChatMessage } from '@store/slices/chatSlice';
-import { sendMessageToFathers } from '@services/patristic-ai-service';
+import {researchQuestion} from '../data/patristicResearch';
 
 type Message = ChatMessage;
 const EMPTY: Message[] = [];
@@ -108,7 +108,12 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const [profile,setProfile]=useState('paul');
   const [errorText,setErrorText]=useState('');
   const thread = `${session?.user.id ?? "guest"}:${profile}`;
-  const messages = useSelector((state: RootState) => session ? state.chat.threads[thread] ?? EMPTY : EMPTY);
+  const storedMessages = useSelector((state: RootState) => session ? state.chat.threads[thread] ?? EMPTY : EMPTY);
+  const [guestThreads,setGuestThreads]=useState<Record<string,Message[]>>({});
+  const [latest,setLatest]=useState<ReturnType<typeof researchQuestion>|null>(null);
+  const messages=session?storedMessages:guestThreads[profile]??EMPTY;
+  useEffect(()=>{setLatest(null);setGuestThreads({});},[session?.user.id]);
+  useEffect(()=>{setLatest(null);},[profile]);
   const inFlight = useRef(false);
   const mounted = useRef(true);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;}},[]);
@@ -122,9 +127,9 @@ export default function ChatWithFathersScreen({navigation}:any) {
   }, [messages]);
 
   const handleSendMessage = async () => {
-    if (!inputText.trim() || inFlight.current || !session) return;
+    if (!inputText.trim() || inFlight.current) return;
     inFlight.current=true;
-    const token=session.access_token; setErrorText('');
+    const token=session?.access_token; setErrorText('');
 
     // Add user message
     const userMessage: Message = {
@@ -138,8 +143,14 @@ export default function ChatWithFathersScreen({navigation}:any) {
     setLoading(true);
 
     try {
-      // Call Claude API with patristic context
-      const response = await sendMessageToFathers(userMessage.content, messages, profile, token);
+      const result=researchQuestion(userMessage.content,profile);
+      const text=[
+       'Source-based research (offline; not an AI impersonation).',
+       result.verses.length?'SCRIPTURE\n'+result.verses.map(v=>v.label+' ('+v.edition+')\n'+v.text).join('\n\n'):'No matching Scripture found in the installed index.',
+       result.excerpts.length?'ANCIENT CHRISTIAN WRITINGS\n'+result.excerpts.map(x=>x.author+' — '+x.title+'\n'+x.edition+' · app reading page '+(x.page+1)+'\n'+x.text+'\nEdition source: '+x.source).join('\n\n'):'No matching ancient-text excerpt found. Try a more specific term or verse.',
+       'Matches are selected by topic and wording; they are not necessarily direct commentaries on each verse. Read the surrounding context.'
+      ].join('\n\n');
+      const response={text,sources:'Installed Scripture and Ancient Library'};
 
       // Add father's response
       const fatherMessage: Message = {
@@ -151,8 +162,9 @@ export default function ChatWithFathersScreen({navigation}:any) {
       };
 
       if(mounted.current && sessionRef.current?.access_token===token) {
-        dispatch(addMessage({thread,message:userMessage}));
-        dispatch(addMessage({thread,message:fatherMessage}));
+        if(session){dispatch(addMessage({thread,message:userMessage}));dispatch(addMessage({thread,message:fatherMessage}));}
+        else setGuestThreads(old=>({...old,[profile]:[...(old[profile]||[]),userMessage,fatherMessage]}));
+        setLatest(result);
         setInputText("");
       }
     } catch (error) {
@@ -164,7 +176,8 @@ export default function ChatWithFathersScreen({navigation}:any) {
   };
 
   const handleClearChat = () => {
-    dispatch(clearThread(thread));
+    if(session)dispatch(clearThread(thread));else setGuestThreads(old=>({...old,[profile]:[]}));
+    setLatest(null);
   };
 
   return showFatherGallery ? <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{setProfile(id as any);setShowFatherGallery(false);}} /> : <FathersProfileFrame profiles={profiles} profile={profile} onBack={()=>setShowFatherGallery(true)}>{((
@@ -175,7 +188,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
       <View style={styles.header}>
         <Text style={styles.title}>Chat with the Fathers</Text>
         <Text style={styles.subtitle}>
-          AI historical study · separate conversations per figure, kept for this session
+          Scripture and ancient writings · offline source search
         </Text>
         {messages.length > 0 && (
           <TouchableOpacity disabled={loading} onPress={handleClearChat} style={styles.clearButton}>
@@ -184,8 +197,8 @@ export default function ChatWithFathersScreen({navigation}:any) {
         )}
       </View>
 
-      <ScrollView horizontal style={{maxHeight:62,flexGrow:0}} contentContainerStyle={{padding:8,gap:8}} showsHorizontalScrollIndicator={false}>{profiles.map(p=><TouchableOpacity accessibilityRole="button" accessibilityState={{selected:profile===p.id}} key={p.id} disabled={loading} onPress={()=>{if(profile!==p.id){setErrorText('');setInputText('');setProfile(p.id);}}} style={{padding:12,borderRadius:14,backgroundColor:profile===p.id?'#dbb578':'#302820'}}><Text style={{color:profile===p.id?'#171410':'#f0e4d1'}}>{p.name}</Text></TouchableOpacity>)}</ScrollView>
-      <Text style={{padding:10,color:'#dbb578'}}>Study perspective: {profiles.find(p=>p.id===profile)?.name} · historical reconstruction</Text>
+      
+      <Text style={{padding:10,color:'#dbb578'}}>Study perspective: {profiles.find(p=>p.id===profile)?.name} · source preference</Text>
       <ScrollView
         ref={scrollViewRef}
         style={styles.messagesContainer}
@@ -277,7 +290,7 @@ PRIMARY SOURCES
 <Text style={{color:'#b8a88f',marginTop:22,
 textAlign:'center',lineHeight:22}}>
 Explore these historical writings without an account.
-Interactive AI research requires a configured account service.
+Ask a question to search Scripture and authentic installed writings.
 </Text>
 </View>
         ) : (
@@ -304,6 +317,10 @@ Interactive AI research requires a configured account service.
             </View>
           ))
         )}
+        {latest&&<View style={{padding:12,gap:10}}>
+          {latest.verses.map(v=><TouchableOpacity key={v.label} accessibilityRole="button" onPress={()=>navigation.navigate('Home',{screen:'BibleLibrary',params:{studyReference:{edition:v.edition,book:v.book,chapter:v.chapter,verse:v.verse}}})}><Text style={{color:'#dbb578',paddingVertical:7}}>Read {v.label} in Bible ›</Text></TouchableOpacity>)}
+          {latest.excerpts.map(x=><TouchableOpacity key={x.workId} accessibilityRole="button" onPress={()=>navigation.navigate('Home',{screen:'AncientLibrary',params:{workId:x.workId,readingPage:x.page,query:'',collection:'Christian'}})}><Text style={{color:'#dbb578',paddingVertical:7}}>{x.author} · {x.title} ›</Text></TouchableOpacity>)}
+        </View>}
         {loading && (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#6B4423" />
@@ -312,22 +329,9 @@ Interactive AI research requires a configured account service.
         )}
       </ScrollView>
 
-      {!session&&(
-  <TouchableOpacity
-    accessibilityRole="button"
-    onPress={()=>navigation.navigate('AccountTab')}
-    style={{margin:12,padding:16,borderRadius:18,
-      backgroundColor:'#302820',
-      borderWidth:1,borderColor:'#dbb578'}}>
-    <Text style={{color:'#dbb578',fontSize:16,
-      fontWeight:'600'}}>Sign in to your Sanctuary ›</Text>
-    <Text style={{color:'#c4b49b',marginTop:5}}>
-      Access AI research and personal conversations.
-    </Text>
-  </TouchableOpacity>
-)}
+      
       {!!errorText&&<Text style={{padding:12,color:'#eea49b'}}>{errorText}</Text>}
-      {session && <View style={styles.inputContainer}>
+      {<View style={styles.inputContainer}>
         <TextInput
           style={styles.input}
           placeholder="Ask about sonship, union or the Fathers..."
@@ -336,12 +340,12 @@ Interactive AI research requires a configured account service.
           onChangeText={setInputText}
           multiline
           maxLength={2000}
-          editable={!loading && !!session}
+          editable={!loading}
         />
         <TouchableOpacity
           style={[styles.sendButton, loading && styles.sendButtonDisabled]}
           onPress={handleSendMessage}
-          disabled={loading || !inputText.trim() || !session}
+          disabled={loading || !inputText.trim()}
         >
           <Text style={styles.sendButtonText}>Send</Text>
         </TouchableOpacity>

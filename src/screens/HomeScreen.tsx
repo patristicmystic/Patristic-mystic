@@ -10,7 +10,7 @@ import { lightTheme } from '@theme/theme';
 import { setTodayContent } from '@store/slices/dailySlice';
 import { RootState } from '@store/index';
 import SaintService from '@services/SaintService';
-import ScriptureService from '@services/ScriptureService';
+import {scriptureOfDay} from '../data/patristicResearch';
 import Header from '@components/Shared/Header';
 
 interface HomeScreenProps {
@@ -32,7 +32,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     
     // Get primary saint for today
     const saint = SaintService.getPrimarySaintForDate(today, calendarPreference === 'julian' ? 'julian' : 'gregorian');
-    const scripture = ScriptureService.getScriptureForToday();
+    const verse = scriptureOfDay();
 
     {
       dispatch(
@@ -42,9 +42,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           saintName: saint?.name,
           saintBio: saint?.biography,
           theosisTheme: saint?.theosisConnection,
-          scriptureRef: scripture?.passage,
-          scriptureText: scripture?.text,
-          scriptureCommentary: scripture?.commentary,
+          scriptureRef: verse.label,
+          scriptureText: verse.text,
+          scriptureCommentary: undefined,
           prayer: 'Lord Jesus Christ, Son of God, have mercy on me, a sinner.',
         })
       );
@@ -56,8 +56,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       <Header
         title="Patristic Mystic"
         subtitle="Sonship · Union with God · The Fathers"
-        onSettings={() => navigation.navigate('Settings')}
-        showSettings={true}
+        showSettings={false}
       />
 
       <ScrollView
@@ -101,16 +100,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           <View style={[styles.card, { backgroundColor: lightTheme.colors.surface }]}>
             <Text style={styles.cardTitle}>Daily Scripture</Text>
             <Text style={styles.passageRef}>{todayContent.scriptureRef}</Text>
-            <Text style={styles.cardBody}>{todayContent.scriptureText?.substring(0, 200)}...</Text>
-            <Text style={styles.commentary}>
-              <Text style={{ fontWeight: '600' }}>Patristic Commentary: </Text>
-              {todayContent.scriptureCommentary?.substring(0, 150)}...
-            </Text>
+            <Text style={styles.cardBody}>{todayContent.scriptureText}</Text>
+
             <TouchableOpacity
               style={styles.moreButton}
-              onPress={() => navigation.navigate('ScriptureDetail')}
+              onPress={() => {const verse=scriptureOfDay();navigation.navigate('BibleLibrary',{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}});}}
             >
-              <Text style={styles.moreButtonText}>Read Full Scripture & Commentary →</Text>
+              <Text style={styles.moreButtonText}>Read in Bible →</Text>
             </TouchableOpacity>
           </View>
         )}
