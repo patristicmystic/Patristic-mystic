@@ -5,7 +5,9 @@ import { accessToken } from '../auth/Auth';
  * Anthropic key and the patristic system prompt. No secret lives in the app.
  */
 
-const FATHERS_API_URL = process.env.EXPO_PUBLIC_FATHERS_API_URL;
+const projectUrl=(process.env.EXPO_PUBLIC_SUPABASE_URL||'').replace(/\/$/,'');
+const FATHERS_API_URL=projectUrl?projectUrl+'/functions/v1/fathers-study':'';
+const publicKey=process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY||'';
 
 interface Message {
   id: string;
@@ -27,7 +29,7 @@ export async function sendMessageToFathers(
   token?: string
 ): Promise<ChatResponse> {
   if (!FATHERS_API_URL) {
-    throw new Error('EXPO_PUBLIC_FATHERS_API_URL is not set. Add it to your .env file.');
+    throw new Error('The account service is not configured. Please contact the ministry.');
   }
 
   const messages = [
@@ -39,12 +41,12 @@ export async function sendMessageToFathers(
   ];
 
   const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(), 40000);
+  const timer = setTimeout(()=>controller.abort(), 50000);
   try {
   const response = await fetch(FATHERS_API_URL, {
     signal: controller.signal,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || accessToken() || ''}` },
+    headers: { 'Content-Type': 'application/json', apikey:publicKey, Authorization: `Bearer ${token || accessToken() || ''}` },
     body: JSON.stringify({ messages, profile }),
   });
 
