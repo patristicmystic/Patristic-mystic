@@ -3,7 +3,6 @@ import React,{useState,useCallback} from 'react';
 import {BrandMark} from '../components/BrandIdentity';
 import {AudioPlayer} from '../components/EarlyTeachings';
 import {earlyTeachings,type EarlyTeaching} from '../data/earlyTeachings';
-import corpus from '../data/scriptureLibrary.json';
 import {View,Text,Image,Pressable,ScrollView,Platform,useWindowDimensions,Share,Alert} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
@@ -123,7 +122,6 @@ export default function TodayDashboard({navigation}:any){
   catch{Alert.alert('Daily practice','Unable to save your progress.');}
   finally{practiceLock.current=false;}
  }
- const kjv=(corpus as unknown as Record<string,Record<string,Record<string,string[][]>>>)['KJV Reference'];
  const verseChoices=[
   {name:'John',codes:['JHN','JOH','JOHN'],book:'JHN',chapter:'8',verse:'12'},
   {name:'Romans',codes:['ROM','ROMANS'],book:'ROM',chapter:'8',verse:'14'},
@@ -131,8 +129,6 @@ export default function TodayDashboard({navigation}:any){
   {name:'2 Corinthians',codes:['2CO','2COR'],book:'2CO',chapter:'3',verse:'18'}
  ];
  const verse=verseChoices[day%verseChoices.length];
- const verseBook=Object.keys(kjv||{}).find(k=>verse.codes.includes(k.toUpperCase()));
- const verseText=verseBook?kjv[verseBook]?.[verse.chapter]?.find(v=>String(v[0])===verse.verse)?.[1]:undefined;
  const verseRef=verse.name+' '+verse.chapter+':'+verse.verse;
  const episode=earlyTeachings[day%earlyTeachings.length];
 
@@ -224,11 +220,11 @@ export default function TodayDashboard({navigation}:any){
     <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(20,13,8,.66)'}}/>
     <View style={{padding:22,gap:14}}>
      <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>VERSE OF THE DAY</Text>
-     <Text selectable style={[d.type.title,{color:'#FFF4DF',fontSize:26,lineHeight:37}]}>{verseText||verseRef}</Text>
-     <Text style={[d.type.headline,{color:'#E5C78C'}]}>{verseRef} · KJV Reference</Text>
+     <Text selectable style={[d.type.title,{color:'#FFF4DF',fontSize:26,lineHeight:37}]}>{verseRef}</Text>
+     <Text style={[d.type.headline,{color:'#E5C78C'}]}>Read today’s passage · NASB 2020</Text>
      <View style={{flexDirection:'row',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-      <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{edition:'KJV Reference',book:verse.book,chapter:verse.chapter}})} style={{minHeight:44,justifyContent:'center',paddingHorizontal:14,borderRadius:22,backgroundColor:'#E5C78C'}}><Text style={{color:'#211913',fontWeight:'600'}}>Read chapter ›</Text></Pressable>
-      {!!verseText&&<Pressable accessibilityRole="button" onPress={()=>void Share.share({message:verseText+' — '+verseRef+' (KJV)'}).catch(()=>{})} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:'#F4E9D5',fontWeight:'600'}}>Share verse</Text></Pressable>}
+      <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{edition:'NASB 2020 (online)',book:verse.book,chapter:verse.chapter}})} style={{minHeight:44,justifyContent:'center',paddingHorizontal:14,borderRadius:22,backgroundColor:'#E5C78C'}}><Text style={{color:'#211913',fontWeight:'600'}}>Read chapter ›</Text></Pressable>
+      {<Pressable accessibilityRole="button" onPress={()=>void Share.share({message:verseRef+' (NASB)\nhttps://www.biblegateway.com/passage/?search='+encodeURIComponent(verseRef)+'&version=NASB}).catch(()=>{})} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:'#F4E9D5',fontWeight:'600'}}>Share reference</Text></Pressable>}
      </View>
     </View>
    </View>
