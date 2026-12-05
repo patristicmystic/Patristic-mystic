@@ -1,7 +1,9 @@
 import {BrandSignature} from './BrandIdentity';
 import {resolveFatherPortrait} from './FatherPortraits';
 
-import React,{useState} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import Svg,{Path} from 'react-native-svg';
 import {
  View,Text,Image,TextInput,Pressable,
  ScrollView,Platform,useWindowDimensions
@@ -66,10 +68,24 @@ export default function FathersGallery({
  const {width,fontScale}=useWindowDimensions();
 
  const [query,setQuery]=useState('');
+ const [favorites,setFavorites]=useState<string[]>([]);
+ const [onlyFavorites,setOnlyFavorites]=useState(false);
+ const [loaded,setLoaded]=useState(false);
+ const [saving,setSaving]=useState(false);
+ const [notice,setNotice]=useState('');
+ const lock=useRef(false);
+ const favoriteKey='pm.fathers.favorites.v1';
+ useEffect(()=>{let active=true;AsyncStorage.getItem(favoriteKey).then(raw=>{if(!active)return;const data=raw?JSON.parse(raw):[];setFavorites(Array.isArray(data)?Array.from(new Set<string>(data.filter((id:unknown)=>typeof id==='string'))):[]);setLoaded(true)}).catch(()=>{if(active)setNotice('Unable to load saved favorites.');});return()=>{active=false}},[]);
+ async function toggleFavorite(id:string){
+  if(!loaded||lock.current)return;
+  lock.current=true;setSaving(true);setNotice('');
+  const next=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];
+  try{await AsyncStorage.setItem(favoriteKey,JSON.stringify(next));setFavorites(next)}catch{setNotice('Unable to save your favorites.');}finally{lock.current=false;setSaving(false)}
+ }
 
  const people=makeProfiles(profiles);
 
- const visible=people.filter(p=>
+ const visible=people.filter(p=>(!onlyFavorites||favorites.includes(p.id))&&
   (p.name+' '+p.style)
    .toLowerCase()
    .includes(query.toLowerCase().trim())
@@ -130,9 +146,11 @@ export default function FathersGallery({
      borderRadius:d.radius.control,borderWidth:1,borderColor:c.border
     }}/>
 
-   <Text style={{
-    color:c.gold,fontSize:13
-   }}>{visible.length} historical profiles</Text>
+   <View style={{flexDirection:'row',gap:8}}>
+    {[false,true].map(filter=><Pressable key={String(filter)} accessibilityRole="button" accessibilityState={{selected:onlyFavorites===filter}} onPress={()=>setOnlyFavorites(filter)} style={{flex:1,minHeight:44,borderRadius:d.radius.pill,borderWidth:1,borderColor:c.border,backgroundColor:onlyFavorites===filter?c.gold:c.panel,justifyContent:'center',alignItems:'center'}}><Text style={{color:onlyFavorites===filter?c.inverse:c.text,fontWeight:'600'}}>{filter?'Favorites ('+favorites.filter(id=>people.some(p=>p.id===id)).length+')':'All profiles'}</Text></Pressable>)}
+   </View>
+   {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
+   <Text style={{color:c.gold,fontSize:13}}>{visible.length} historical profiles · favorites saved on this device</Text>
 
    <View style={{
     flexDirection:'row',
@@ -143,15 +161,15 @@ export default function FathersGallery({
      const image=
       resolveFatherPortrait(p.id,p.name,portraits);
 
-     return <Pressable
-      key={p.id}
+     const marked=favorites.includes(p.id);
+     return <View key={p.id} style={{width:cardWidth,position:'relative'}}><Pressable
       accessibilityRole="button"
       accessibilityLabel={
        'Open profile of '+p.name
       }
       onPress={()=>onSelect(p.id)}
       style={{
-       width:cardWidth,minWidth:0,
+       width:'100%',minWidth:0,
        borderRadius:d.radius.panel,borderCurve:'continuous',
        overflow:'hidden',borderWidth:1,borderColor:c.border,
        backgroundColor:c.panel
@@ -188,13 +206,16 @@ export default function FathersGallery({
         lineHeight:20
        }}>Explore profile</Text>
       </View>
-     </Pressable>;
+     </Pressable>
+     <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{position:'absolute',top:8,right:8,width:44,height:44,borderRadius:22,backgroundColor:'#211913',borderWidth:1,borderColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}>
+      <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke="#E5C78C" strokeWidth={1.5} strokeLinejoin="round" fill={marked?'#E5C78C':'none'}/></Svg>
+     </Pressable></View>;
     })}
    </View>
 
    {!visible.length&&
     <Text style={{color:c.muted}}>
-     No matching historical profiles.
+     {onlyFavorites?'No saved profiles match this search. Save a profile using its bookmark icon.':'No matching historical profiles.'}
     </Text>
    }
 
