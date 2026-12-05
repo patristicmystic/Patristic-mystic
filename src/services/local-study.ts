@@ -1,3 +1,4 @@
+import {scriptureCorpus,preferredNT} from '../data/scriptureCorpus';
 import {resolveBook,findBook,isNewTestament,bibleBookName} from '../data/scriptureBooks';
 // Device-only source lookup. This is retrieval, NOT a generative model.
 type Work={id:string;author:string;title:string;edition:string;collection?:string;pages:string[]};
@@ -18,10 +19,10 @@ const topics:Topic[]=[
 ];
 export function collectStudyEvidence(question:string,profile:string,author:string|undefined,previous:string[]):StudyEvidence[]{
  const q=question.trim();
- const corpus=require('../data/scriptureLibrary.json') as Record<string,Record<string,Record<string,string[][]>>>;
+ const corpus=scriptureCorpus;
  const bible=corpus['Greek NT']||{};
  const old=corpus['Brenton']||{};
- const english=corpus['KJV Reference']||{};
+ const english=corpus[preferredNT]||{};
  const directTopics=topics.filter(t=>t.pattern.test(q));
  const matches=directTopics.length?directTopics:/^(why|how|explain|tell me more|what about|can you)/i.test(q)?topics.filter(t=>previous.slice(-1).some(p=>t.pattern.test(p))):[];
  const topic=matches[0];
@@ -34,7 +35,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const paul=profile.toLowerCase()==='paul'&&['ROM','1CO','2CO','GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM'].includes(code);const label=bibleBookName(code)+' '+ch+':'+v+(paul?' · Pauline letter (Greek NT) ':nt?' · New Testament (Greek NT)':' · Brenton LXX');
   const englishBook=nt?resolveBook(english,code):undefined;
   const englishText=englishBook?english[englishBook]?.[ch]?.find(row=>String(row[0])===v)?.[1]:undefined;
-  if(!evidence.some(x=>x.label===label))evidence.push({label,excerpt:englishText?'KJV reference: '+englishText+'\nGreek: '+verse:verse,link:{kind:'scripture',book:code,chapter:ch,verse:v,edition:nt&&englishText?'KJV Reference':nt?'Greek NT':'Brenton',label:bibleBookName(code)+' '+ch+':'+v}});
+  if(!evidence.some(x=>x.label===label))evidence.push({label,excerpt:englishText?preferredNT+': '+englishText+'\nGreek: '+verse:verse,link:{kind:'scripture',book:code,chapter:ch,verse:v,edition:nt&&englishText?preferredNT:nt?'Greek NT':'Brenton',label:bibleBookName(code)+' '+ch+':'+v}});
  }
  // Explicit references take priority over topical matches; resolve book names against installed metadata.
  const references=q.matchAll(/\b((?:[123]\s*)?[A-Za-z]+(?:\s+[A-Za-z]+){0,2})\s+(\d{1,3}):(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?/g);
