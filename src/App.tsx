@@ -7,12 +7,17 @@ import {Provider as ReduxProvider} from 'react-redux';
 import {PersistGate} from 'redux-persist/integration/react';
 import * as SplashScreen from 'expo-splash-screen';
 import {store,persistor} from '@store/index';
-import {AppearanceProvider,NavigationAppearance} from './theme/Appearance';
+import {AppearanceProvider,NavigationAppearance,useAppearance} from './theme/Appearance';
 import {AuthProvider} from './auth/Auth';
 import RootNavigator from '@navigation/RootNavigator';
 import DoorLaunch,{BrandedLoading} from './components/DoorLaunch';
 
 void SplashScreen.preventAutoHideAsync().catch(()=>{});
+
+function AppSurface(){
+ const {colors:c}=useAppearance();
+ return <SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:c.background}}><RootNavigator/></SafeAreaView>;
+}
 
 export default function App(){
  const [intro,setIntro]=useState(true);
@@ -51,9 +56,7 @@ export default function App(){
       <AppearanceProvider>
        <NavigationAppearance>
         <AuthProvider onReady={accountReady}>
-         <SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:'transparent'}}>
-          <RootNavigator/>
-         </SafeAreaView>
+         <AppSurface/>
         </AuthProvider>
        </NavigationAppearance>
       </AppearanceProvider>
