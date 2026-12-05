@@ -44,18 +44,18 @@ function OpeningLeaf({progress}:{progress:number}){
 
 export function BrandedLoading(){
  return <View style={styles.loading} accessibilityLabel="Loading Patristic Mystic">
-  <Image source={logo} resizeMode="contain" style={{width:220,height:220,borderRadius:24}}/>
+  <StatusBar barStyle="light-content"/>
  </View>;
 }
 
-export default function DoorLaunch({ready,onDone}:{ready:boolean;onDone:()=>void}){
+export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;onDone:()=>void;onArtworkReady:()=>void}){
  const {width,height}=useWindowDimensions();
  // The original artwork has a generous textured border. Enlarge the artwork
  // behind a clipped stage so the actual door, not its padding, dominates.
  const landscape=width>height*1.15;
- const size=landscape?Math.min(width*.90,height*1.03,900):Math.min(width*1.96,height*.88,1024);
- const stageWidth=landscape?Math.min(width*.53,size):Math.min(width,size);
- const stageHeight=size*.78;
+ const size=Math.min(width*.88/.386,height*.88/.73,1550);
+ const artLeft=(width-size)/2;
+ const artTop=(height-size)/2;
  const value=useRef(new Animated.Value(0)).current;
  const [progress,setProgress]=useState(0);
  const [motion,setMotion]=useState<boolean|null>(null);
@@ -72,7 +72,7 @@ export default function DoorLaunch({ready,onDone}:{ready:boolean;onDone:()=>void
  useEffect(()=>{
   let active=true;
   const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',enabled=>{if(active)setMotion(enabled);if(enabled&&active)finish();});
-  const timeout=setTimeout(()=>{if(active)setMotion(v=>v??true);},250);
+  const timeout=setTimeout(()=>{if(active)setMotion(v=>v??true);},400);
   AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(active)setMotion(old=>old??v)}).catch(()=>{if(active)setMotion(true)});
   return ()=>{active=false;clearTimeout(timeout);sub.remove();};
  },[finish]);
@@ -88,25 +88,16 @@ export default function DoorLaunch({ready,onDone}:{ready:boolean;onDone:()=>void
   return ()=>{clearTimeout(deadline);state.remove();value.removeListener(listener);anim.stop()};
  },[ready,motion,value,finish]);
 
- const reveal=smooth((progress-.18)/.4);
- const opacity=1-smooth((progress-.86)/.14);
- return <View accessibilityViewIsModal style={[styles.overlay,{opacity}]}>
-  <StatusBar barStyle="light-content"/>
-  <View style={{alignItems:'center',justifyContent:'center',flexDirection:landscape?'row':'column',gap:landscape?24:12,paddingHorizontal:landscape?24:0,width:'100%'}}>
-   <View style={{width:stageWidth,height:stageHeight,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-   <View style={{width:size,height:size}}>
-    <Image source={logo} resizeMode="contain" accessibilityLabel="Torn Veil Ministries gold door" style={{width:'100%',height:'100%'}}/>
-    {ready&&motion===false&&<OpeningLeaf progress={progress}/>}
-   </View></View>
-   <View style={{alignItems:'center',gap:9,maxWidth:landscape?width*.39:width-36,opacity:motion===false?reveal:1}}>
-    <Text style={styles.brand}>TORN VEIL MINISTRIES</Text>
-    <Text style={styles.title}>Patristic Mystic</Text>
-    <Text style={styles.subtitle}>Face to Face with God</Text>
-   </View>
+ const opacity=1-smooth((progress-.85)/.15);
+ // One fixed full-screen composition from the very first frame; no small
+ // logo, preliminary title card, or reflow during the opening.
+ return <View accessibilityViewIsModal style={[styles.overlay,{opacity,overflow:'hidden'}]}>
+  <StatusBar hidden barStyle="light-content"/>
+  <View pointerEvents="none" style={{position:'absolute',left:artLeft,top:artTop,width:size,height:size}}>
+   <Image source={logo} resizeMode="contain" onLoadEnd={onArtworkReady} accessibilityLabel="Torn Veil Ministries gold door" style={{width:size,height:size}}/>
+   {motion!==true&&<OpeningLeaf progress={progress}/>}
   </View>
-  {ready&&<Pressable accessibilityRole="button" accessibilityLabel="Skip opening animation" onPress={finish} style={styles.skip}>
-   <Text style={{color:'#D6C4A5',fontSize:14}}>Skip</Text>
-  </Pressable>}
+  {ready&&<Pressable accessibilityRole="button" accessibilityLabel="Skip opening animation" onPress={finish} style={StyleSheet.absoluteFill}/>}
  </View>;
 }
 const styles=StyleSheet.create({
