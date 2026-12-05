@@ -23,6 +23,18 @@ function LiturgyScreen(){
    <Text selectable style={{color:c.text,fontSize:24,lineHeight:36,fontFamily:serif}}>Lord Jesus Christ, Son of God, have mercy on me, a sinner.</Text>
    <Pressable accessibilityRole="link" onPress={()=>open('https://www.oca.org/orthodoxy/the-orthodox-faith/spirituality/prayer-fasting-and-almsgiving/the-jesus-prayer')}><Text style={{color:c.gold,paddingVertical:8}}>Orthodox Church in America · Source ›</Text></Pressable>
   </View>
+  <View style={{backgroundColor:c.panel,borderRadius:22,padding:22,gap:12,borderWidth:1,borderColor:c.border}}>
+   <Text style={{color:c.gold,fontSize:12,letterSpacing:1.4}}>TRISAGION</Text>
+   <Text selectable style={{color:c.text,fontSize:23,lineHeight:34,fontFamily:serif}}>O Holy God, Holy Mighty, Holy Immortal One, have mercy upon us.</Text>
+   <Text style={{color:c.muted,fontSize:13}}>Traditionally recited three times. Isabel Hapgood, Service Book (1906).</Text>
+   <Pressable accessibilityRole="link" onPress={()=>open('https://thelampada.com/prayers/trisagion')}><Text style={{color:c.gold,paddingVertical:8}}>Historical text and source ›</Text></Pressable>
+  </View>
+  <View style={{backgroundColor:c.panel,borderRadius:22,padding:22,gap:12,borderWidth:1,borderColor:c.border}}>
+   <Text style={{color:c.gold,fontSize:12,letterSpacing:1.4}}>THE LORD’S PRAYER</Text>
+   <Text selectable style={{color:c.text,fontSize:21,lineHeight:33,fontFamily:serif}}>Our Father which art in heaven, Hallowed be thy name. Thy kingdom come. Thy will be done in earth, as it is in heaven. Give us this day our daily bread. And forgive us our debts, as we forgive our debtors. And lead us not into temptation, but deliver us from evil.</Text>
+   <Text style={{color:c.muted,fontSize:13}}>Matthew 6:9–13 · KJV reference wording. For the Orthodox liturgical wording and conclusion, see the source below.</Text>
+   <Pressable accessibilityRole="link" onPress={()=>open('https://www.oca.org/orthodoxy/prayers/trisagion')}><Text style={{color:c.gold,paddingVertical:8}}>Orthodox prayer rule ›</Text></Pressable>
+  </View>
   <Text style={{color:c.text,fontSize:24,fontFamily:serif}}>Traditional prayer texts</Text>
   <Text style={{color:c.muted,lineHeight:22}}>Read the published Orthodox prayers in their original source editions. This collection is not a complete local Horologion.</Text>
   {sources.map(s=><Pressable key={s.url} accessibilityRole="link" onPress={()=>open(s.url)} style={{paddingVertical:14,borderBottomWidth:1,borderBottomColor:c.border,gap:5}}>
