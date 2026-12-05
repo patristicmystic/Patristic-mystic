@@ -18,6 +18,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
  const bible=corpus['Greek NT']||{};
  const topic=topics.find(t=>t.pattern.test(q))||(/^(why|how|explain|tell me more|what about|can you)/i.test(q)?topics.find(t=>previous.some(p=>t.pattern.test(p))):undefined);
  const evidence:StudyEvidence[]=[];
+ const ownEvidence:StudyEvidence[]=[];
  if(topic){
   for(const [name,code,ch,v] of topic.refs){
    const book=resolveBook(bible,code);
@@ -30,7 +31,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const aliases:Record<string,string>={irenaeus:'Irenaeus',athanasius:'Athanasius',ignatius:'Ignatius of Antioch',basil:'Basil the Great'};
   const selected=aliases[profile]||author;
   const jewishContext=/temple|priest|sanctuary|creation|eden|second temple|tabernacle/i.test(q);
-  const works=(require('../data/ancient-library.json') as Work[]).filter(w=>w.author===selected||(jewishContext&&w.collection==='Jewish'&&(/philo-creation|josephus-war/.test(w.id))));
+  const works=(require('../data/ancient-library.json') as Work[]).filter(w=>w.author===selected&&!['irenaeus-1','irenaeus-2'].includes(w.id));
   const best:{score:number;work:Work;page:number;excerpt:string}[]=[];
   for(const work of works)for(let page=0;page<work.pages.length;page++){
    const raw=work.pages[page];const lower=raw.toLowerCase();
@@ -42,13 +43,14 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
    best.push({score,work,page,excerpt:raw.slice(Math.max(0,at-110),Math.min(raw.length,at+410)).trim()});
    best.sort((a,b)=>b.score-a.score);if(best.length>3)best.pop();
   }
-  for(const hit of best){const cite=hit.work.author+', '+hit.work.title+', app reading page '+(hit.page+1);evidence.push({label:cite+' · '+hit.work.edition,excerpt:hit.excerpt});}
+  for(const hit of best){const cite=hit.work.author+', '+hit.work.title+', app reading page '+(hit.page+1);ownEvidence.push({label:cite+' · '+hit.work.edition+(hit.work.author==='Irenaeus'?' · polemical context: may report opponents’ views':''),excerpt:hit.excerpt});}
  }
- return evidence.slice(0,8);
+ return [...ownEvidence,...evidence].slice(0,8);
 }
 export function localStudy(question:string,profile:string,author:string|undefined,previous:string[]):Result{
  const evidence=collectStudyEvidence(question,profile,author,previous);
- const prefix='Library reference search, not a generated conversation. ';
+ const own=evidence.some(x=>x.label.includes('app reading page'));
+ const prefix='Library reference search, not a generated conversation. '+(own?'':'No matching primary writing from this selected teacher was retrieved. Any Scripture below is general study material, not the teacher’s own words. ');
  if(!evidence.length)return {text:prefix+'No sufficiently relevant passage was found in the installed sources. Open Primary Sources or ask a different question.'};
  return {text:prefix+'Read these passages in context.\n\n'+evidence.map(x=>x.label+'\n'+x.excerpt).join('\n\n'),sources:evidence.map(x=>x.label).join('; ')};
 }
