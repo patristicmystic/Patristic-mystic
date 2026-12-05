@@ -11,29 +11,29 @@ type Mode='light'|'dark'|'system';
 
 const palettes={
  dark:{
-  background:'#151310',panel:'#24211d',
-  gold:'#e5c78c',text:'#f0e4d1',
-  muted:'#c4b49b',border:'#534735',
-  inverse:'#151310',raised:'#302820',quiet:'#211d19',onHero:'#f4e9d5',hero:'#211913',heroLine:'#826944'
+  background:'#0F1012',panel:'#191A1D',
+  gold:'#DFC18A',text:'#F4F0E8',
+  muted:'#B5ADA1',border:'#403B34',
+  inverse:'#111113',raised:'#28251F',quiet:'#131416',onHero:'#F4E9D5',hero:'#211913',heroLine:'#826944'
  },
  light:{
-  background:'#f5efe3',panel:'#fffcf5',
-  gold:'#805b29',text:'#30271d',
-  muted:'#756650',border:'#d5c4a5',
-  inverse:'#ffffff',raised:'#e9ddc7',quiet:'#eee6d8',onHero:'#f4e9d5',hero:'#211913',heroLine:'#826944'
+  background:'#F4F1EB',panel:'#FFFDF8',
+  gold:'#795624',text:'#292722',
+  muted:'#6D6457',border:'#D8CEBE',
+  inverse:'#FFFFFF',raised:'#ECE4D6',quiet:'#EEEAE2',onHero:'#F4E9D5',hero:'#211913',heroLine:'#826944'
  }
 };
 
 // Shared sanctuary design language; preserve the original ministry gold and door artwork.
 export const sanctuaryDesign={
- space:{xs:4,sm:8,md:12,base:16,edge:20,lg:24,xl:32,xxl:40},
- radius:{control:14,panel:20,hero:28,pill:999},
+ space:{xs:4,sm:8,md:12,base:16,edge:18,lg:22,xl:30,xxl:36},
+ radius:{control:12,panel:18,hero:24,pill:999},
  type:{
-  display:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:38,lineHeight:48,fontWeight:'400' as const},
-  title:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:30,lineHeight:39,fontWeight:'400' as const},
-  section:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:23,lineHeight:30,fontWeight:'400' as const},
+  display:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:36,lineHeight:44,fontWeight:'400' as const},
+  title:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:29,lineHeight:36,fontWeight:'400' as const},
+  section:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:22,lineHeight:28,fontWeight:'400' as const},
   headline:{fontSize:17,lineHeight:24,fontWeight:'600' as const},
-  body:{fontSize:17,lineHeight:26},
+  body:{fontSize:16,lineHeight:24},
   supporting:{fontSize:14,lineHeight:21},
   eyebrow:{fontSize:11,lineHeight:16,letterSpacing:1.8,fontWeight:'600' as const}
  }
@@ -140,6 +140,9 @@ function adapt(style:any,c:typeof palettes.dark):any{
   Object.entries(flat).map(([key,value])=>{
    if(typeof value!=='string')return [key,value];
    const v=value.toLowerCase();
+   // Explicit semantic colors from the active palette must not be remapped.
+   // Legacy style constants are still translated below.
+   if(Object.values(c).some(color=>color.toLowerCase()===v))return [key,value];
 
    if(key.toLowerCase().includes('border')){
     if(v.startsWith('rgba(219,190,135'))return [key,c.border];
