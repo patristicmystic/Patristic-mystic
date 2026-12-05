@@ -3,6 +3,9 @@ import {useAuth} from '../auth/Auth';
 import {Image,View as NativeView,Text as NativeText,Pressable as NativePressable,Linking,Alert,Modal,ScrollView,useWindowDimensions} from 'react-native';
 import React,{useState,useEffect,useRef} from 'react';
 import SacredSpaceModel from '../components/SacredSpaceModel';
+import {useEdgeBack} from '../components/EdgeBack';
+import {preferredNT} from '../data/scriptureCorpus';
+import NarrationControl from '../components/NarrationControl';
 import SacredPanorama from '../components/SacredPanorama';
 import {sacredPanoramas,type SacredPanoramaScene} from '../data/sacredPanoramas';
 import {findBook,isNewTestament} from '../data/scriptureBooks';
@@ -216,11 +219,14 @@ function SacredTour(){
  const {colors:c}=useAppearance();const navigation=useNavigation<any>();
  const [space,setSpace]=useState(0);
  const [floorPlan,setFloorPlan]=useState(false);
+ const [immersive,setImmersive]=useState(false);
+ const immersiveBack=useEdgeBack(immersive,()=>setImmersive(false));
  const [showModel,setShowModel]=useState(false);
  const [imageFailed,setImageFailed]=useState(false);
  const [photoOpen,setPhotoOpen]=useState(false),[panorama,setPanorama]=useState<SacredPanoramaScene|null>(null);const {width,height}=useWindowDimensions();
  const [showSpaces,setShowSpaces]=useState(false);
- function chooseSpace(i:number){setSpace(i);setStation(0);setFloorPlan(false);setShowModel(false);setImageFailed(false);setShowSpaces(false);setPhotoOpen(false);setPanorama(null);}
+ const photoBack=useEdgeBack(photoOpen,()=>setPhotoOpen(false));
+ function chooseSpace(i:number){setSpace(i);setStation(0);setFloorPlan(false);setShowModel(false);setImageFailed(false);setShowSpaces(false);setPhotoOpen(false);setPanorama(null);setImmersive(false);}
  const [visited,setVisited]=useState<string[]>([]);
  const [loaded,setLoaded]=useState(false);
  const [saving,setSaving]=useState(false);
@@ -243,12 +249,12 @@ function SacredTour(){
   </NativeView>
   <NativeView style={{backgroundColor:c.hero,borderRadius:24,borderCurve:'continuous',overflow:'hidden',borderWidth:1,borderColor:c.heroLine}}>
    {!imageFailed?<Image key={space} source={{uri:artwork[space].uri}} onError={()=>setImageFailed(true)} resizeMode={space===2?'contain':'cover'} style={{width:'100%',height:width>=760?340:230,backgroundColor:c.hero}} accessibilityLabel={artwork[space].credit}/>:<NativeView style={{padding:24,gap:8}}><NativeText style={{color:c.onHero,fontSize:22}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5'}}>Artwork unavailable. The study model and readings are available offline.</NativeText></NativeView>}
-   <NativeView style={{padding:16,gap:6}}><NativeText style={{color:'#DFC18A',fontSize:12,letterSpacing:1}}>{current.era}</NativeText><NativeText style={{fontFamily:'Georgia',fontSize:25,color:c.onHero}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5',fontSize:14,lineHeight:21}}>{current.intro}</NativeText></NativeView>
+   <NativeView style={{padding:16,gap:10}}><NativeText style={{color:'#DFC18A',fontSize:12,letterSpacing:1}}>{current.era}</NativeText><NativeText style={{fontFamily:'Georgia',fontSize:25,color:c.onHero}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5',fontSize:14,lineHeight:21}}>{current.intro}</NativeText><NativePressable accessibilityRole="button" onPress={()=>setImmersive(true)} style={{minHeight:48,borderRadius:24,backgroundColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}><NativeText style={{color:'#211913',fontWeight:'700'}}>Explore the model ›</NativeText></NativePressable></NativeView>
   </NativeView>
   {space===4&&<NativeView style={{gap:12}}><NativeText style={{color:c.gold,fontSize:12,letterSpacing:1.4}}>VISIT A REAL CHURCH</NativeText><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:12}}>{sacredPanoramas.map(scene=><NativePressable key={scene.id} accessibilityRole="button" onPress={()=>setPanorama(scene)} style={{width:Math.min(290,width*.74),backgroundColor:'#211913',borderRadius:20,overflow:'hidden'}}><Image source={{uri:scene.uri.replace('3840px','960px')}} resizeMode="cover" style={{width:'100%',height:134,backgroundColor:'#30271D'}}/><NativeView style={{padding:15,gap:8}}><NativeText style={{color:'#FFF4DF',fontSize:22,fontFamily:'Georgia'}}>{scene.title}</NativeText><NativeText style={{color:'#D6C4A5'}}>{scene.location}</NativeText><NativeText style={{color:'#E5C78C',fontWeight:'600'}}>Enter 360° experience ›</NativeText></NativeView></NativePressable>)}</ScrollView><NativeText style={{color:c.muted,fontSize:12}}>Photographic viewpoints; not free-walking models.</NativeText></NativeView>}
   {panorama&&<SacredPanorama key={panorama.id} visible={true} scene={panorama} onClose={()=>setPanorama(null)}/>}
   {!imageFailed&&<NativePressable accessibilityRole="button" onPress={()=>setPhotoOpen(true)} style={{minHeight:48,justifyContent:'center',alignItems:'center',backgroundColor:c.panel,borderColor:c.border,borderWidth:1,borderRadius:24}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Explore artwork in full screen ›</NativeText></NativePressable>}
-  <Modal visible={photoOpen} animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>setPhotoOpen(false)}><SafeAreaView style={{flex:1,backgroundColor:'#14120F'}} edges={['top','bottom']}><NativeView style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,gap:12}}><NativeText style={{fontSize:19,color:'#FFF4DF',flex:1}}>{current.title}</NativeText><NativePressable accessibilityRole="button" onPress={()=>setPhotoOpen(false)} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:'#E5C78C',fontWeight:'600'}}>Close</NativeText></NativePressable></NativeView><ScrollView style={{flex:1}} contentContainerStyle={{flexGrow:1,justifyContent:'center'}} minimumZoomScale={1} maximumZoomScale={4} centerContent><Image source={{uri:artwork[space].uri}} resizeMode="contain" style={{width,height:Math.max(240,height-205)}} accessibilityLabel={artwork[space].credit}/></ScrollView><NativeText style={{color:'#D6C4A5',fontSize:12,lineHeight:18,paddingHorizontal:18}}>Pinch to zoom on iOS. {artwork[space].credit}. This is a visual reference, not a navigable 3D reconstruction.</NativeText></SafeAreaView></Modal>
+  <Modal visible={photoOpen} animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>setPhotoOpen(false)}><SafeAreaView {...photoBack} style={{flex:1,backgroundColor:'#14120F'}} edges={['top','bottom','left','right']}><NativeView style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,gap:12}}><NativeText style={{fontSize:19,color:'#FFF4DF',flex:1}}>{current.title}</NativeText><NativePressable accessibilityRole="button" onPress={()=>setPhotoOpen(false)} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:'#E5C78C',fontWeight:'600'}}>Close</NativeText></NativePressable></NativeView><ScrollView style={{flex:1}} contentContainerStyle={{flexGrow:1,justifyContent:'center'}} minimumZoomScale={1} maximumZoomScale={4} centerContent><Image source={{uri:artwork[space].uri}} resizeMode="contain" style={{width,height:Math.max(240,height-205)}} accessibilityLabel={artwork[space].credit}/></ScrollView><NativeText style={{color:'#D6C4A5',fontSize:12,lineHeight:18,paddingHorizontal:18}}>Pinch to zoom on iOS. {artwork[space].credit}. This is a visual reference, not a navigable 3D reconstruction.</NativeText></SafeAreaView></Modal>
   <NativePressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(artwork[space].file)).catch(()=>Alert.alert('Unable to open image source'))}><NativeText style={{fontSize:11,lineHeight:16,color:c.muted}}>{artwork[space].credit} ↗</NativeText></NativePressable>
   <NativeText style={{color:c.gold,fontSize:12,fontWeight:'600'}}>{visitedCount} of {current.stops.length} stations studied</NativeText>
   <NativeView style={{height:4,borderRadius:2,backgroundColor:c.border,overflow:'hidden'}}><NativeView style={{height:4,width:(visitedCount/current.stops.length*100)+'%',backgroundColor:c.gold}}/></NativeView>
@@ -299,9 +305,10 @@ function SacredTour(){
    <Text style={S.body}>{stop.history}</Text>
    <Text style={S.eyebrow}>READING REFERENCES</Text>
    <Text selectable style={S.body}>{stop.refs}</Text>
-   <NativeView style={{gap:4}}>{stop.refs.split(';').map((ref,i)=>{const m=ref.trim().match(/^((?:[123]\s+)?[A-Za-z]+(?:\s+[A-Za-z]+)*)\s+(\d+)(?::(\d+))?/);const code=m?findBook(m[1]):undefined;if(!m||!code)return null;const label=m[1]+' '+m[2]+(m[3]?':'+m[3]:'');return <NativePressable key={i} accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BibleTab',{studyReference:{book:code,chapter:m[2],verse:m[3]||'1',edition:isNewTestament(code)?'KJV Reference':'Brenton'}})} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Read {label} ›</NativeText></NativePressable>})}{space===3&&<NativePressable accessibilityRole="button" onPress={()=>navigation.navigate('AncientLibrary',{workId:'josephus-war',readingPage:130,collection:'Jewish'})} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Josephus · Jewish War 5.5 (in-app) ›</NativeText></NativePressable>}</NativeView>
+   <NativeView style={{gap:4}}>{stop.refs.split(';').map((ref,i)=>{const m=ref.trim().match(/^((?:[123]\s+)?[A-Za-z]+(?:\s+[A-Za-z]+)*)\s+(\d+)(?::(\d+))?/);const code=m?findBook(m[1]):undefined;if(!m||!code)return null;const label=m[1]+' '+m[2]+(m[3]?':'+m[3]:'');return <NativePressable key={i} accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BibleTab',{studyReference:{book:code,chapter:m[2],verse:m[3]||'1',edition:isNewTestament(code)?preferredNT:'Brenton'}})} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Read {label} ›</NativeText></NativePressable>})}{space===3&&<NativePressable accessibilityRole="button" onPress={()=>navigation.navigate('AncientLibrary',{workId:'josephus-war',readingPage:130,collection:'Jewish'})} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Josephus · Jewish War 5.5 (in-app) ›</NativeText></NativePressable>}</NativeView>
    <Text style={S.eyebrow}>CHRISTIAN THEOLOGICAL CONNECTION</Text>
    <Text style={S.body}>{stop.theology}</Text>
+   <NarrationControl text={stop.name+'\n\n'+stop.history+'\n\n'+stop.theology} voiceProfile="study" label="Listen to station" active={!immersive&&!photoOpen&&!panorama}/>
    <Pressable accessibilityRole="button" accessibilityState={{disabled:!loaded||saving||visited.includes(key)}} disabled={!loaded||saving||visited.includes(key)} onPress={()=>void markVisited()} style={[S.button,{opacity:visited.includes(key)?.6:1}]}><Text style={S.buttonText}>{visited.includes(key)?'Station studied':saving?'Saving…':'Mark station studied'}</Text></Pressable>
   </View>
 
@@ -318,6 +325,16 @@ function SacredTour(){
    </Pressable>
   </View>
 
+  <Modal visible={immersive} animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>setImmersive(false)}>
+   {immersive&&<SafeAreaView {...immersiveBack} edges={['top','left','right','bottom']} style={{flex:1,backgroundColor:c.background}}>
+    <NativeView style={{flexDirection:'row',gap:12,alignItems:'center',padding:16,borderBottomWidth:1,borderColor:c.border}}><NativePressable accessibilityRole="button" onPress={()=>setImmersive(false)} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>‹ Back</NativeText></NativePressable><NativeText numberOfLines={2} style={{flex:1,color:c.text,fontSize:19,fontWeight:'600'}}>{current.title}</NativeText></NativeView>
+    <ScrollView contentContainerStyle={{padding:18,gap:16,width:'100%',maxWidth:820,alignSelf:'center'}}>
+      <SacredSpaceModel key={space} scene={space} title={current.title} station={station} onSelect={setStation} stationNames={current.stops.map(x=>x.name)} expanded/>
+      <NativeView style={{padding:16,borderRadius:18,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,gap:10}}><NativeText style={{color:c.gold,fontWeight:'600',fontSize:12}}>STATION {station+1} / {current.stops.length}</NativeText><NativeText style={{fontFamily:'Georgia',fontSize:25,color:c.text}}>{stop.name}</NativeText><NativeText style={{fontSize:16,lineHeight:24,color:c.text}}>{stop.history}</NativeText><NativeText style={{color:c.muted,fontSize:14,lineHeight:21}}>{stop.refs}</NativeText><NarrationControl text={stop.name+'\n\n'+stop.history+'\n\n'+stop.theology} voiceProfile="study" active={immersive} label="Listen to station"/></NativeView>
+      <NativeView style={{flexDirection:'row',gap:10}}>{[-1,1].map(delta=><NativePressable key={delta} accessibilityRole="button" disabled={station+delta<0||station+delta>=current.stops.length} onPress={()=>setStation(v=>Math.max(0,Math.min(current.stops.length-1,v+delta)))} style={{flex:1,minHeight:48,borderRadius:24,backgroundColor:c.panel,borderWidth:1,borderColor:c.border,alignItems:'center',justifyContent:'center',opacity:station+delta<0||station+delta>=current.stops.length?.4:1}}><NativeText style={{color:c.gold,fontWeight:'600'}}>{delta<0?'‹ Previous':'Next ›'}</NativeText></NativePressable>)}</NativeView>
+    </ScrollView>
+   </SafeAreaView>}
+  </Modal>
   {!!notice&&<Text accessibilityLiveRegion="polite" style={S.muted}>{notice}</Text>}
   <Text style={S.muted}>
    Historical descriptions and Christian typology are
