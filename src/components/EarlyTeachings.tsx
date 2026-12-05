@@ -1,4 +1,6 @@
-import React,{useState,useEffect} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {AppState} from 'react-native';
 import {View,Text,Pressable,Modal,ScrollView,Image,Linking} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useAudioPlayer,useAudioPlayerStatus,setAudioModeAsync} from 'expo-audio';
@@ -6,6 +8,10 @@ import Svg,{Path} from 'react-native-svg';
 import {earlyTeachings,originalPodcast,type EarlyTeaching} from '../data/earlyTeachings';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 const logo=require('../../assets/images/original-door.webp');
+const progressKey=(id:string)=>'pm.audio.position.v1.'+id;
+type SavedPosition={position:number;duration:number;updatedAt:number};
+function parsePosition(raw:string|null):SavedPosition|null{try{const v=raw?JSON.parse(raw):null;return v&&Number.isFinite(v.position)&&v.position>=0&&Number.isFinite(v.duration)&&v.duration>0&&v.position<=v.duration&&Number.isFinite(v.updatedAt)?v:null}catch{return null}}
+function savePosition(id:string,value:SavedPosition){return AsyncStorage.setItem(progressKey(id),JSON.stringify(value));}
 function time(v:number){const t=Math.max(0,Math.floor(Number.isFinite(v)?v:0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
 
 export function AudioPlayer({episode,onClose}:{episode:EarlyTeaching;onClose:()=>void}){
@@ -20,13 +26,49 @@ export function AudioPlayer({episode,onClose}:{episode:EarlyTeaching;onClose:()=
  const duration=status.duration||0;
  const position=status.currentTime||0;
  const progress=duration>0?Math.min(1,Math.max(0,position/duration)):0;
+ const [saved,setSaved]=useState<SavedPosition|null>(null);
+ const [restored,setRestored]=useState(false);
+ const restoreStarted=useRef(false);
+ const lastSaved=useRef(0);
+ const latest=useRef({position:0,duration:0,active:false});
+ const writeQueue=useRef<Promise<void>>(Promise.resolve());
+ latest.current={position,duration,active:restored&&status.isLoaded};
+ function persist(){
+  const v=latest.current;
+  if(!v.active||!Number.isFinite(v.position)||!Number.isFinite(v.duration)||v.duration<=0)return writeQueue.current;
+  const atEnd=v.position>=v.duration-2;
+  const next={position:atEnd?0:Math.max(0,Math.min(v.position,v.duration)),duration:v.duration,updatedAt:Date.now()};
+  writeQueue.current=writeQueue.current.catch(()=>{}).then(()=>savePosition(episode.id,next)).catch(()=>{});
+  return writeQueue.current;
+ }
+ useEffect(()=>{let active=true;AsyncStorage.getItem(progressKey(episode.id)).then(raw=>{if(active)setSaved(parsePosition(raw))}).catch(()=>{}).finally(()=>{if(active)setStorageReady(true)});return()=>{active=false}},[episode.id]);
+ const [storageReady,setStorageReady]=useState(false);
+ useEffect(()=>{
+  if(!storageReady||!status.isLoaded||duration<=0||restoreStarted.current)return;
+  restoreStarted.current=true;
+  let active=true;
+  const resume=saved&&saved.position>2&&saved.position<duration-2?saved.position:0;
+  (resume?player.seekTo(resume):Promise.resolve()).catch(()=>{if(active)setError('Unable to restore your previous listening position.')}).finally(()=>{if(active)setRestored(true)});
+  return()=>{active=false};
+ },[storageReady,status.isLoaded,duration,player,saved]);
+ useEffect(()=>{
+  if(!restored||(!status.isLoaded||!restored))return;
+  const now=Date.now();
+  if(now-lastSaved.current>=5000){lastSaved.current=now;void persist()}
+ },[position,restored,status.isLoaded]);
+ useEffect(()=>{
+  const sub=AppState.addEventListener('change',state=>{if(state!=='active')void persist()});
+  return()=>{sub.remove();void persist()};
+ },[episode.id]);
+ const close=()=>{try{player.pause()}catch{}void persist();onClose()};
+
  const seek=(offset:number)=>void player.seekTo(Math.max(0,Math.min(duration,position+offset))).catch(()=>setError('Unable to seek.'));
  function toggle(){try{if(status.playing)player.pause();else{if(duration>0&&position>=duration-0.5)void player.seekTo(0).then(()=>player.play()).catch(()=>setError('Unable to restart.'));else player.play();}}catch{setError('Unable to play this recording.');}}
  const action=(label:string,fn:()=>void,disabled=false)=><Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={fn} style={{minHeight:48,padding:14,borderRadius:14,borderWidth:1,borderColor:c.border,alignItems:'center',justifyContent:'center',opacity:disabled?.45:1}}><Text style={{color:c.gold,fontWeight:'600'}}>{label}</Text></Pressable>;
- return <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
+ return <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={close}>
   <SafeAreaView style={{flex:1,backgroundColor:c.background}}>
    <ScrollView contentContainerStyle={{padding:24,gap:24,alignItems:'center',width:'100%',maxWidth:660,alignSelf:'center'}}>
-    <View style={{width:'100%',alignItems:'flex-start'}}>{action('‹ Early Teachings',onClose)}</View>
+    <View style={{width:'100%',alignItems:'flex-start'}}>{action('‹ Early Teachings',close)}</View>
     <View style={{width:'100%',aspectRatio:1,maxWidth:300,backgroundColor:c.hero,borderRadius:28,borderWidth:1,borderColor:c.heroLine,justifyContent:'center',alignItems:'center',gap:20,padding:20}}>
      <Image source={logo} style={{width:100,height:100,borderRadius:18}} accessibilityLabel="Original Torn Veil Ministries door logo"/>
      <Text style={{...d.type.eyebrow,color:'#E5C78C',textAlign:'center'}}>TORN VEIL MINISTRIES</Text>
@@ -41,15 +83,17 @@ export function AudioPlayer({episode,onClose}:{episode:EarlyTeaching;onClose:()=
      <View style={{flexDirection:'row',justifyContent:'space-between'}}><Text style={{color:c.muted}}>{time(position)}</Text><Text style={{color:c.muted}}>{duration?time(duration):'~'+episode.minutes+':00'}</Text></View>
     </View>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:16}}>
-     {action('−15s',()=>seek(-15),!status.isLoaded)}
-     <Pressable accessibilityRole="button" accessibilityLabel={status.playing?'Pause':'Play'} disabled={!ready||!status.isLoaded} onPress={toggle} style={{width:76,height:76,borderRadius:38,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:ready&&status.isLoaded?1:.45}}>
+     {action('−15s',()=>seek(-15),(!status.isLoaded||!restored))}
+     <Pressable accessibilityRole="button" accessibilityLabel={status.playing?'Pause':'Play'} disabled={!ready||!status.isLoaded||!restored} onPress={toggle} style={{width:76,height:76,borderRadius:38,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:ready&&status.isLoaded&&restored?1:.45}}>
       <Svg width={32} height={32} viewBox="0 0 32 32"><Path d={status.playing?'M9 6H13V26H9Z M19 6H23V26H19Z':'M10 5L26 16L10 27Z'} fill={c.inverse}/></Svg>
      </Pressable>
-     {action('+15s',()=>seek(15),!status.isLoaded)}
+     {action('+15s',()=>seek(15),(!status.isLoaded||!restored))}
     </View>
-    {action(rate+'× speed',()=>{const next=rate===1?1.25:rate===1.25?1.5:rate===1.5?2:1;try{player.playbackRate=next;setRate(next)}catch{setError('Playback speed unavailable.')}},!status.isLoaded)}
+    {action(rate+'× speed',()=>{const next=rate===1?1.25:rate===1.25?1.5:rate===1.5?2:1;try{player.playbackRate=next;setRate(next)}catch{setError('Playback speed unavailable.')}},(!status.isLoaded||!restored))}
     {!status.isLoaded&&!error&&!status.error&&<Text style={{color:c.muted}}>Loading original audio…</Text>}
     {(error||status.error)&&<Text style={{color:c.muted}}>The recording could not be played. Try reopening this episode or use the original podcast link.</Text>}
+    {restored&&saved&&saved.position>2&&<Text style={{...d.type.supporting,color:c.muted}}>Resumed from {time(saved.position)} · saved on this device</Text>}
+    {restored&&position>2&&action('Start from beginning',()=>void player.seekTo(0).catch(()=>setError('Unable to restart.')))}
     <Text style={{...d.type.body,color:c.text,textAlign:'center'}}>{episode.description}</Text>
     <Text style={{...d.type.supporting,color:c.muted,textAlign:'center'}}>Original archive · previously released as Newness of Life Ministries.</Text>
     {action('Original podcast source ›',()=>void Linking.openURL(originalPodcast).catch(()=>setError('Unable to open source.')))}
