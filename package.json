@@ -20,7 +20,8 @@
     "postinstall": "node scripts/prepare-book.cjs && node scripts/prepare-scripture.cjs",
     "book:install": "node scripts/prepare-book.cjs",
     "book:narrate": "node scripts/record-book.cjs",
-    "content:install": "node scripts/prepare-book.cjs --require-book && node scripts/prepare-scripture.cjs --require-tvt"
+    "content:install": "node scripts/prepare-book.cjs --require-book && node scripts/prepare-scripture.cjs --require-tvt",
+    "preview:private": "npm run content:install && expo start --go --tunnel --clear"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.18",
