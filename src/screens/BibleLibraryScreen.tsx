@@ -11,7 +11,7 @@ import React,{useState} from 'react';
 import {useIsFocused} from '@react-navigation/native';
 import {api,useAuth} from '../auth/Auth';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
-import {useWindowDimensions,Linking,Alert,Share} from 'react-native';
+import {useWindowDimensions,Linking,Alert,Share,Modal,ScrollView,KeyboardAvoidingView,Platform} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {useAppearance} from '../theme/Appearance';
 import {Page,S} from './MinistryScreens';
@@ -100,7 +100,7 @@ function BibleReader({route,navigation}:any){
  }
 
  function openVerse(r:VerseRef){
-  setEdition(r.edition);setBook(r.book);setParallel(false);
+  setActiveVerse(null);setEdition(r.edition);setBook(r.book);setParallel(false);
   setChapter(r.chapter);setFocusVerse(r.number);setFocusReading(true);setSelecting(false);
   setResults([]);setSearched(false);setShowSaved(false);
  }
@@ -184,7 +184,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
  const index=chapters.indexOf(chapter);
  const other=edition==='Brenton'?'Greek LXX':
   edition==='Greek LXX'?'Brenton':
-  edition==='Greek NT'?NASB:
+  edition==='Greek NT'?'KJV Reference':
   resolveBook(library['Greek LXX'],book)?'Greek LXX':'Greek NT';
 
  const otherBook=other===NASB?undefined:resolveBook(metadata(other),book);
@@ -195,7 +195,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
  function changeEdition(e:string){
    const candidate=resolveBook(metadata(e),book);
    if(candidate&&metadata(e)[candidate]?.[chapter]){
-    setEdition(e);setBook(candidate);setResults([]);setSearched(false);setNotice('');setParallel(false);return;
+    setActiveVerse(null);setEdition(e);setBook(candidate);setResults([]);setSearched(false);setNotice('');setParallel(false);return;
    }
    setPickerEdition(e);setSelecting(true);
  }
@@ -239,7 +239,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
    {passagePicker}
   </View>
   {focusVerse&&verses.some(([n])=>String(n)===focusVerse)&&<View style={[S.card,{borderColor:c.gold,padding:16,gap:8}]}><Text style={S.eyebrow}>{title(book)} {chapter}:{focusVerse} · {edition}</Text><Text selectable style={[S.body,{fontSize:size,lineHeight:size*1.55,color:c.text}]}>{verses.find(([n])=>String(n)===focusVerse)?.[1]}</Text>{isNewTestament(book)&&edition!=='Greek NT'&&<Pressable accessibilityRole="link" onPress={()=>void readNasb(book,chapter,focusVerse)} style={S.chip}><Text style={S.body}>Read this verse in NASB ↗</Text></Pressable>}</View>}
-  {activeVerse&&<View style={[S.card,{gap:12}]}><Text style={S.heading}>{title(activeVerse.book)} {activeVerse.chapter}:{activeVerse.number}</Text><Text selectable style={S.body}>{activeVerse.text}</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}><Pressable disabled={!annotationReady} style={S.chip} onPress={()=>void annotate(activeVerse,{highlight:!annotations[refKey(activeVerse)]?.highlight})}><Text style={S.body}>{annotations[refKey(activeVerse)]?.highlight?'Remove highlight':'Highlight'}</Text></Pressable><Pressable disabled={!ready||busy} style={S.chip} onPress={()=>void toggleBookmark(activeVerse)}><Text style={S.body}>{saved.some(r=>refKey(r)===refKey(activeVerse))?'Remove bookmark':'Bookmark'}</Text></Pressable><Pressable style={S.chip} onPress={()=>void Share.share({message:activeVerse.text+' — '+title(activeVerse.book)+' '+activeVerse.chapter+':'+activeVerse.number+' ('+activeVerse.edition+')'}).catch(()=>{})}><Text style={S.body}>Share</Text></Pressable></View><TextInput multiline value={note} onChangeText={setNote} placeholder="Personal verse note" style={S.input}/><Pressable disabled={!annotationReady} style={S.chip} onPress={()=>void annotate(activeVerse,{note})}><Text style={S.body}>Save note</Text></Pressable><Pressable style={S.chip} onPress={()=>setActiveVerse(null)}><Text style={S.body}>Close verse tools</Text></Pressable></View>}
+  {activeVerse&&<Modal transparent animationType="slide" visible onRequestClose={()=>setActiveVerse(null)}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1,backgroundColor:'rgba(0,0,0,.55)',justifyContent:'flex-end'}}><ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:'82%',backgroundColor:c.panel,borderTopLeftRadius:28,borderTopRightRadius:28}} contentContainerStyle={{padding:22,paddingBottom:48}}><View style={{gap:12}}><Text style={S.heading}>{title(activeVerse.book)} {activeVerse.chapter}:{activeVerse.number}</Text><Text selectable style={S.body}>{activeVerse.text}</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}><Pressable disabled={!annotationReady} style={S.chip} onPress={()=>void annotate(activeVerse,{highlight:!annotations[refKey(activeVerse)]?.highlight})}><Text style={S.body}>{annotations[refKey(activeVerse)]?.highlight?'Remove highlight':'Highlight'}</Text></Pressable><Pressable disabled={!ready||busy} style={S.chip} onPress={()=>void toggleBookmark(activeVerse)}><Text style={S.body}>{saved.some(r=>refKey(r)===refKey(activeVerse))?'Remove bookmark':'Bookmark'}</Text></Pressable><Pressable style={S.chip} onPress={()=>void Share.share({message:activeVerse.text+' — '+title(activeVerse.book)+' '+activeVerse.chapter+':'+activeVerse.number+' ('+activeVerse.edition+')'}).catch(()=>{})}><Text style={S.body}>Share</Text></Pressable></View><TextInput multiline value={note} onChangeText={setNote} placeholder="Personal verse note" style={S.input}/><Pressable disabled={!annotationReady} style={S.chip} onPress={()=>void annotate(activeVerse,{note})}><Text style={S.body}>Save note</Text></Pressable><Pressable style={S.chip} onPress={()=>setActiveVerse(null)}><Text style={S.body}>Close verse tools</Text></Pressable></View></ScrollView></KeyboardAvoidingView></Modal>}
   <NarrationControl text={verses.map(([,t])=>t).join('\n')} language={edition.startsWith('Greek')?'el-GR':'en-US'} active={focused&&!authorStudio&&!selecting} label="Listen to chapter"/>
   {!focusReading&&<>
  <Pressable accessibilityRole="button" accessibilityState={{expanded:toolsOpen}} style={S.chip} onPress={()=>setToolsOpen(v=>!v)}>

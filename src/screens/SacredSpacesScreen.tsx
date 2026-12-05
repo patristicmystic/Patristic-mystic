@@ -1,6 +1,6 @@
 
 import {useAuth} from '../auth/Auth';
-import {Image,View as NativeView,Text as NativeText,Pressable as NativePressable,Linking,Alert} from 'react-native';
+import {Image,View as NativeView,Text as NativeText,Pressable as NativePressable,Linking,Alert,Modal,ScrollView,useWindowDimensions} from 'react-native';
 import React,{useState,useEffect,useRef} from 'react';
 import SacredSpaceModel from '../components/SacredSpaceModel';
 import {BrandSignature} from '../components/BrandIdentity';
@@ -213,6 +213,7 @@ function SacredTour(){
  const [floorPlan,setFloorPlan]=useState(false);
  const [showModel,setShowModel]=useState(false);
  const [imageFailed,setImageFailed]=useState(false);
+ const [photoOpen,setPhotoOpen]=useState(false);const {width,height}=useWindowDimensions();
  const [showSpaces,setShowSpaces]=useState(false);
  const [visited,setVisited]=useState<string[]>([]);
  const [loaded,setLoaded]=useState(false);
@@ -237,6 +238,8 @@ function SacredTour(){
    {!imageFailed?<Image key={space} source={{uri:artwork[space].uri}} onError={()=>setImageFailed(true)} resizeMode="cover" style={{width:'100%',aspectRatio:space===2?1:1.12}} accessibilityLabel={artwork[space].credit}/>:<NativeView style={{padding:24,gap:8}}><NativeText style={{color:c.onHero,fontSize:22}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5'}}>Artwork unavailable. The study model and readings are available offline.</NativeText></NativeView>}
    <NativeView style={{padding:16,gap:6}}><NativeText style={{color:'#DFC18A',fontSize:12,letterSpacing:1}}>{current.era}</NativeText><NativeText style={{fontFamily:'Georgia',fontSize:25,color:c.onHero}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5',fontSize:14,lineHeight:21}}>{current.intro}</NativeText></NativeView>
   </NativeView>
+  {!imageFailed&&<NativePressable accessibilityRole="button" onPress={()=>setPhotoOpen(true)} style={{minHeight:48,justifyContent:'center',alignItems:'center',backgroundColor:c.hero,borderRadius:24}}><NativeText style={{color:'#E5C78C',fontWeight:'600'}}>Explore artwork in full screen</NativeText></NativePressable>}
+  <Modal visible={photoOpen} animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>setPhotoOpen(false)}><NativeView style={{flex:1,backgroundColor:'#14120F',paddingTop:56,paddingBottom:26}}><NativeView style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,gap:12}}><NativeText style={{fontSize:19,color:'#FFF4DF',flex:1}}>{current.title}</NativeText><NativePressable accessibilityRole="button" onPress={()=>setPhotoOpen(false)} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:'#E5C78C',fontWeight:'600'}}>Close</NativeText></NativePressable></NativeView><ScrollView style={{flex:1}} contentContainerStyle={{flexGrow:1,justifyContent:'center'}} minimumZoomScale={1} maximumZoomScale={4} centerContent><Image source={{uri:artwork[space].uri}} resizeMode="contain" style={{width,height:Math.max(240,height-205)}} accessibilityLabel={artwork[space].credit}/></ScrollView><NativeText style={{color:'#D6C4A5',fontSize:12,lineHeight:18,paddingHorizontal:18}}>Pinch to zoom on iOS. {artwork[space].credit}. This is a visual reference, not a navigable 3D reconstruction.</NativeText></NativeView></Modal>
   <NativePressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(artwork[space].file)).catch(()=>Alert.alert('Unable to open image source'))}><NativeText style={{fontSize:11,lineHeight:16,color:c.muted}}>{artwork[space].credit} ↗</NativeText></NativePressable>
   <NativeText style={{color:c.gold,fontSize:12,fontWeight:'600'}}>{visitedCount} of {current.stops.length} stations studied</NativeText>
   <NativeView style={{height:4,borderRadius:2,backgroundColor:c.border,overflow:'hidden'}}><NativeView style={{height:4,width:(visitedCount/current.stops.length*100)+'%',backgroundColor:c.gold}}/></NativeView>
