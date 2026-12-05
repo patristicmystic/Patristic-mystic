@@ -1,0 +1,149 @@
+[
+  {
+    "id": "sonship",
+    "title": "Adopted in Christ",
+    "subtitle": "Seven readings on sonship, grace and inheritance.",
+    "days": [
+      [
+        "JOH",
+        "1",
+        "12",
+        "Born of God"
+      ],
+      [
+        "ROM",
+        "8",
+        "15",
+        "The Spirit of adoption"
+      ],
+      [
+        "GAL",
+        "4",
+        "6",
+        "Abba, Father"
+      ],
+      [
+        "EPH",
+        "1",
+        "5",
+        "Adoption through Christ"
+      ],
+      [
+        "HEB",
+        "2",
+        "11",
+        "Christ and his brothers"
+      ],
+      [
+        "1JO",
+        "3",
+        "1",
+        "Children of God"
+      ],
+      [
+        "ROM",
+        "8",
+        "29",
+        "Conformed to the Son"
+      ]
+    ]
+  },
+  {
+    "id": "union",
+    "title": "Abide in Me",
+    "subtitle": "Seven readings on participation in the life of Christ.",
+    "days": [
+      [
+        "JOH",
+        "15",
+        "4",
+        "Abiding in Christ"
+      ],
+      [
+        "JOH",
+        "17",
+        "21",
+        "The prayer for unity"
+      ],
+      [
+        "GAL",
+        "2",
+        "20",
+        "Christ lives in me"
+      ],
+      [
+        "COL",
+        "3",
+        "3",
+        "Hidden with Christ"
+      ],
+      [
+        "2CO",
+        "3",
+        "18",
+        "Transformed into his image"
+      ],
+      [
+        "2PE",
+        "1",
+        "4",
+        "Partakers of the divine nature"
+      ],
+      [
+        "1JO",
+        "4",
+        "16",
+        "Abiding in love"
+      ]
+    ]
+  },
+  {
+    "id": "temple",
+    "title": "God's dwelling",
+    "subtitle": "Seven readings from creation to the new creation.",
+    "days": [
+      [
+        "GEN",
+        "2",
+        "15",
+        "Humanity in the garden"
+      ],
+      [
+        "EXO",
+        "25",
+        "8",
+        "A sanctuary among the people"
+      ],
+      [
+        "1KI",
+        "8",
+        "27",
+        "God cannot be contained"
+      ],
+      [
+        "JOH",
+        "2",
+        "21",
+        "The temple of his body"
+      ],
+      [
+        "1CO",
+        "3",
+        "16",
+        "God's temple"
+      ],
+      [
+        "EPH",
+        "2",
+        "22",
+        "A dwelling in the Spirit"
+      ],
+      [
+        "REV",
+        "21",
+        "22",
+        "The Lord and the Lamb"
+      ]
+    ]
+  }
+]

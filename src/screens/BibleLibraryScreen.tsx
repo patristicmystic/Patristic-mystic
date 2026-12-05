@@ -1,3 +1,5 @@
+import ReadingPlans from '../components/ReadingPlans';
+import {searchScripture} from '../data/scriptureSearch';
 import NarrationControl from '../components/NarrationControl';
 import {bibleBookName,resolveBook,isNewTestament} from '../data/scriptureBooks';
 import {BrandSignature} from '../components/BrandIdentity';
@@ -62,6 +64,8 @@ function BibleReader({route,navigation}:any){
  const {width}=useWindowDimensions();
  const {colors:c}=useAppearance();
  const [parallel,setParallel]=useState(false);
+ const [comparisonEdition,setComparisonEdition]=useState<string|null>(null);
+ const [plansOpen,setPlansOpen]=useState(false);
  const [word,setWord]=useState('');
  const [results,setResults]=useState<VerseRef[]>([]);
  const [searched,setSearched]=useState(false);
@@ -85,6 +89,8 @@ function BibleReader({route,navigation}:any){
  function searchText(){
   const term=normalize(word.trim());
   if(!term||edition===NASB)return;
+  const explicit=word.trim().match(/^(.+?)\s+\d+(?::\d+)?$/);
+  if(explicit){const found=searchScripture(word).hits.filter(h=>h.edition===edition).slice(0,60).map(h=>({edition:h.edition,book:h.book,chapter:h.chapter,number:h.verse,text:h.text}));setResults(found);setSearched(true);return;}
   const found:VerseRef[]=[];
   outer: for(const [b,chs] of Object.entries(library[edition])){
    for(const [c,rows] of Object.entries(chs)){
@@ -100,7 +106,7 @@ function BibleReader({route,navigation}:any){
  }
 
  function openVerse(r:VerseRef){
-  setActiveVerse(null);setEdition(r.edition);setBook(r.book);setParallel(false);
+  setPlansOpen(false);setActiveVerse(null);setEdition(r.edition);setBook(r.book);setParallel(false);
   setChapter(r.chapter);setFocusVerse(r.number);setFocusReading(true);setSelecting(false);
   setResults([]);setSearched(false);setShowSaved(false);
  }
@@ -150,7 +156,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
    return;
   }
 
-  setEdition(ed);
+  setPlansOpen(false);setEdition(ed);
   setBook(match);
   setChapter(String(requested.chapter));
   setFocusReading(!!requested.verse);
@@ -182,17 +188,20 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
  const chapters=Object.keys(books[book]||{});
  const verses=edition===NASB?[]:books[book]?.[chapter]||[];
  const index=chapters.indexOf(chapter);
- const other=edition==='Brenton'?'Greek LXX':
+ const defaultOther=edition==='Brenton'?'Greek LXX':
   edition==='Greek LXX'?'Brenton':
   edition==='Greek NT'?'KJV Reference':
   resolveBook(library['Greek LXX'],book)?'Greek LXX':'Greek NT';
 
+ const comparable=Object.keys(library).filter(e=>e!==edition&&!!resolveBook(library[e],book));
+ const other=comparisonEdition&&comparable.includes(comparisonEdition)?comparisonEdition:defaultOther;
  const otherBook=resolveBook(metadata(other),book);
  const comparison=otherBook
   ?library[other][otherBook]?.[chapter]||[]:[];
 
 
  function changeEdition(e:string){
+   setPlansOpen(false);setComparisonEdition(null);
    const candidate=resolveBook(metadata(e),book);
    if(candidate&&metadata(e)[candidate]?.[chapter]){
     setActiveVerse(null);setEdition(e);setBook(candidate);setResults([]);setSearched(false);setNotice('');setParallel(false);return;
@@ -201,7 +210,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
  }
  function closePicker(){setSelecting(false);setPickerEdition(null);}
  function selectPassage(b:string,ch:string,ed:string){
-  setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(undefined);setActiveVerse(null);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
+  setPlansOpen(false);setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(undefined);setActiveVerse(null);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
  }
  const passagePicker=selecting?<BiblePassagePicker edition={pickerEdition||edition} book={book} chapter={chapter} onClose={closePicker} onSelect={selectPassage}/>:null;
 
@@ -235,9 +244,11 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
     <Pressable accessibilityRole="button" onPress={()=>setEditionsOpen(v=>!v)} style={S.chip}><Text style={S.body}>{edition==='KJV Reference'?'KJV':edition} ▾</Text></Pressable>
    </View>
    {editionsOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{publicEditions.map(e=><Pressable key={e} accessibilityRole="button" onPress={()=>{changeEdition(e);setEditionsOpen(false)}} style={S.chip}><Text style={S.body}>{e}</Text></Pressable>)}</View>}
-   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[['Search',()=>{setFocusReading(false);setToolsOpen(true);setShowSaved(false)}],['Compare',()=>{setFocusReading(false);setParallel(v=>!v)}],['Saved',()=>{setFocusReading(false);setToolsOpen(true);setShowSaved(true)}],['Study',()=>{setFocusReading(false);setToolsOpen(v=>!v)}],['Aa',()=>{setFocusReading(false);setToolsOpen(true);setParallel(false)}]].map(([label,fn])=><Pressable key={String(label)} accessibilityRole="button" onPress={fn as ()=>void} style={S.chip}><Text style={S.body}>{String(label)}</Text></Pressable>)}</View>
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[['Search',()=>{setFocusReading(false);setToolsOpen(true);setShowSaved(false)}],['Compare',()=>{setFocusReading(false);setParallel(v=>!v)}],['Saved',()=>{setFocusReading(false);setToolsOpen(true);setShowSaved(true)}],['Study',()=>{setFocusReading(false);setToolsOpen(v=>!v)}],['Aa',()=>{setFocusReading(false);setToolsOpen(true);setParallel(false);setPlansOpen(false)}],['Plans',()=>{setPlansOpen(v=>!v);setToolsOpen(false)}]].map(([label,fn])=><Pressable key={String(label)} accessibilityRole="button" onPress={fn as ()=>void} style={S.chip}><Text style={S.body}>{String(label)}</Text></Pressable>)}</View>
    {passagePicker}
   </View>
+  {plansOpen&&<ReadingPlans owner={owner} onRead={openVerse}/>}
+  {parallel&&<View style={{gap:8}}><Text style={S.eyebrow}>COMPARE WITH</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{comparable.map(e=><Pressable key={e} accessibilityRole="button" accessibilityState={{selected:e===other}} onPress={()=>setComparisonEdition(e)} style={[S.chip,e===other&&{borderColor:c.gold,backgroundColor:c.raised}]}><Text style={S.body}>{e}</Text></Pressable>)}</View><Text style={S.muted}>Compare chapter text; verse numbering may differ between editions.</Text></View>}
   {focusVerse&&verses.some(([n])=>String(n)===focusVerse)&&<View style={[S.card,{borderColor:c.gold,padding:16,gap:8}]}><Text style={S.eyebrow}>{title(book)} {chapter}:{focusVerse} · {edition}</Text><Text selectable style={[S.body,{fontSize:size,lineHeight:size*1.55,color:c.text}]}>{verses.find(([n])=>String(n)===focusVerse)?.[1]}</Text>{isNewTestament(book)&&edition!=='Greek NT'&&<Pressable accessibilityRole="link" onPress={()=>void readNasb(book,chapter,focusVerse)} style={S.chip}><Text style={S.body}>Read this verse in NASB ↗</Text></Pressable>}</View>}
   {activeVerse&&<Modal transparent animationType="slide" visible onRequestClose={()=>setActiveVerse(null)}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1,backgroundColor:'rgba(0,0,0,.55)',justifyContent:'flex-end'}}><ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:'82%',backgroundColor:c.panel,borderTopLeftRadius:28,borderTopRightRadius:28}} contentContainerStyle={{padding:22,paddingBottom:48}}><View style={{gap:12}}><Text style={S.heading}>{title(activeVerse.book)} {activeVerse.chapter}:{activeVerse.number}</Text><Text selectable style={S.body}>{activeVerse.text}</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}><Pressable disabled={!annotationReady} style={S.chip} onPress={()=>void annotate(activeVerse,{highlight:!annotations[refKey(activeVerse)]?.highlight})}><Text style={S.body}>{annotations[refKey(activeVerse)]?.highlight?'Remove highlight':'Highlight'}</Text></Pressable><Pressable disabled={!ready||busy} style={S.chip} onPress={()=>void toggleBookmark(activeVerse)}><Text style={S.body}>{saved.some(r=>refKey(r)===refKey(activeVerse))?'Remove bookmark':'Bookmark'}</Text></Pressable><Pressable style={S.chip} onPress={()=>void Share.share({message:activeVerse.text+' — '+title(activeVerse.book)+' '+activeVerse.chapter+':'+activeVerse.number+' ('+activeVerse.edition+')'}).catch(()=>{})}><Text style={S.body}>Share</Text></Pressable></View><TextInput multiline value={note} onChangeText={setNote} placeholder="Personal verse note" style={S.input}/><Pressable disabled={!annotationReady} style={S.chip} onPress={()=>void annotate(activeVerse,{note})}><Text style={S.body}>Save note</Text></Pressable><Pressable style={S.chip} onPress={()=>setActiveVerse(null)}><Text style={S.body}>Close verse tools</Text></Pressable></View></ScrollView></KeyboardAvoidingView></Modal>}
   <NarrationControl text={verses.map(([,t])=>t).join('\n')} language={edition.startsWith('Greek')?'el-GR':'en-US'} active={focused&&!authorStudio&&!selecting} label="Listen to chapter"/>
@@ -260,7 +271,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
    <TextInput style={S.input} value={word}
     onChangeText={setWord}
     onSubmitEditing={searchText}
-    placeholder="Search the selected edition"
+    placeholder="Search words or John 17:21"
     placeholderTextColor="#b8a88f"/>
    <Pressable style={S.button} onPress={searchText}>
     <Text style={S.buttonText}>Search Scripture</Text>
