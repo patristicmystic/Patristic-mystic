@@ -1,0 +1,27 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
+const Module=require('node:module');
+function loadTs(file){
+ const absolute=path.resolve(__dirname,file);
+ const output=ts.transpileModule(fs.readFileSync(absolute,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
+ const mod=new Module(absolute,module);mod.filename=absolute;mod.paths=module.paths;
+ const nativeRequire=mod.require.bind(mod);
+ mod.require=id=>id==='../data/scriptureBooks'?loadTs('../src/data/scriptureBooks.ts'):nativeRequire(id);
+ mod._compile(output,absolute);return mod.exports;
+}
+const {collectStudyEvidence,localStudy}=loadTs('../src/services/local-study.ts');
+test('offline lookup returns real exact verse references for Romans 8:14 and John 8:12',()=>{
+ for(const [q,ref] of [['Explain Romans 8:14','Romans 8:14'],['John 8:12','John 8:12']]){
+  const rows=collectStudyEvidence(q,'paul',undefined,[]);
+  assert.ok(rows.some(x=>x.label.startsWith(ref+' ')&&x.excerpt.trim().length>0),ref);
+ }
+});
+test('offline topical retrieval explicitly distinguishes other Scripture from missing author sources',()=>{
+ const answer=localStudy('How does Christ restore Adam?','irenaeus','Irenaeus',[]);
+ assert.ok(answer.text.includes('Source-based study'));
+ assert.ok(answer.sources&&answer.sources.includes('Greek NT'));
+ const missing=localStudy('How do I grow in mercy?','isaac','Isaac of Nineveh',[]);
+ assert.ok(missing.text.includes('No matching primary writing'));
+ assert.ok(missing.sources&&missing.sources.includes('Greek NT'));
+});
