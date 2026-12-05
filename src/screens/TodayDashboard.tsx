@@ -8,6 +8,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useFocusEffect} from '@react-navigation/native';
+import {useAuth} from '../auth/Auth';
 import {useAppearance,AppearancePicker,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
 
@@ -70,7 +71,9 @@ const collections:Record<string,Item[]>={
  ]
 };
 
-export default function TodayDashboard({navigation}:any){
+export default function TodayDashboard(props:any){const {session}=useAuth();return <Dashboard key={session?.user.id||'guest'} {...props}/>;}
+function Dashboard({navigation}:any){
+ const {session}=useAuth();const owner=session?.user.id||'guest';
  const {colors:c}=useAppearance();
  const {width}=useWindowDimensions();
  const insets=useSafeAreaInsets();
@@ -86,7 +89,7 @@ export default function TodayDashboard({navigation}:any){
 
  useFocusEffect(useCallback(()=>{
   let active=true;
-  AsyncStorage.getItem('pm.reading.progress.v1').then(raw=>{
+  AsyncStorage.getItem('pm.reading.progress.v2.'+owner).then(raw=>{
    const item=raw?JSON.parse(raw):null;
    if(active)setLast(item&&typeof item.book==='string'&&typeof item.chapter==='string'?item:null);
   }).catch(()=>{});
@@ -102,7 +105,7 @@ export default function TodayDashboard({navigation}:any){
  const hour=now.getHours();
  const greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
  const prayerLabel=hour<12?'Morning prayer':hour<18?'Midday prayer':'Evening prayer';
- const practiceKey='pm.daily.practice.v1';
+ const practiceKey='pm.daily.practice.v2.'+owner;
  const practiceDate=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-');
  const practices=[{id:'scripture',title:'Read Scripture'},{id:'prayer',title:'Spend time in prayer'},{id:'teaching',title:'Listen to a teaching'},{id:'reflection',title:'Write a reflection'}];
  useFocusEffect(useCallback(()=>{
