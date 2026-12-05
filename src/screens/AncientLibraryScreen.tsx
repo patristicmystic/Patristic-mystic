@@ -1,3 +1,4 @@
+import {BrandSignature} from '../components/BrandIdentity';
 import {Alert as SourceAlert} from 'react-native';
 import {useWindowDimensions} from 'react-native';
 
@@ -6,7 +7,7 @@ import {
  View,Text,TextInput,Pressable,
  ScrollView,Platform,Linking
 } from 'react-native';
-import {useAppearance} from '../theme/Appearance';
+import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 
 type Work={
  collection?:string;
@@ -34,9 +35,7 @@ export default function AncientLibraryScreen(
 
  const usableWidth=Math.min(width,1050)-40;
 
- const columns=fontScale>1.2?1:
-  width>=850?3:
-  width>=420?2:1;
+ const columns=fontScale>1.2?1:width>=850?2:1;
 
  const cardWidth=(
   usableWidth-(columns-1)*12
@@ -49,6 +48,7 @@ export default function AncientLibraryScreen(
 
  const [query,setQuery]=useState(input);
  const [author,setAuthor]=useState('All');
+ const [authorMenu,setAuthorMenu]=useState(false);
  const [collectionType,setCollectionType]=
   useState('All');
  
@@ -264,17 +264,15 @@ export default function AncientLibraryScreen(
   style={{flex:1,backgroundColor:c.background}}
   keyboardShouldPersistTaps="handled"
   contentContainerStyle={{
-   padding:20,paddingBottom:130,gap:16,
+   padding:d.space.edge,paddingBottom:d.space.xxl,gap:d.space.base,
    width:'100%',maxWidth:1050,
    alignSelf:'center'
   }}>
 
-  <Text style={{
-   color:c.gold,fontSize:11,letterSpacing:2
-  }}>PATRISTIC MYSTIC</Text>
+  <BrandSignature/>
 
   <Text style={{
-   color:c.text,fontSize:30,fontFamily:serif
+   ...d.type.title,color:c.text
   }}>Ancient Library</Text>
 
   <Text style={{color:c.muted,lineHeight:23}}>
@@ -322,7 +320,7 @@ export default function AncientLibraryScreen(
       setLimit(25);
      }}
      style={{
-      padding:13,borderRadius:20,
+      padding:12,borderRadius:d.radius.pill,borderWidth:1,borderColor:c.border,
       backgroundColor:
        collectionType===x?c.gold:c.panel
      }}>
@@ -334,34 +332,8 @@ export default function AncientLibraryScreen(
    )}
   </View>
 
-  <View style={{
-   flexDirection:'row',
-   flexWrap:'wrap',gap:8
-  }}>
-   {['All',...authors.filter(a=>
-   library.some(w=>w.author===a&&
-    (collectionType==='All'||
-     w.collection===collectionType))
-   )].map(a=>
-    <Pressable key={a}
-     accessibilityRole="button"
-     accessibilityState={{
-      selected:author===a
-     }}
-     onPress={()=>{
-      setAuthor(a);setLimit(25);
-     }}
-     style={{
-      backgroundColor:
-       a===author?c.gold:c.panel,
-      padding:12,borderRadius:20
-     }}>
-     <Text style={{
-      color:a===author?c.inverse:c.text
-     }}>{a}</Text>
-    </Pressable>
-   )}
-  </View>
+  <Pressable accessibilityRole="button" accessibilityState={{expanded:authorMenu}} onPress={()=>setAuthorMenu(v=>!v)} style={{minHeight:44,paddingVertical:10,borderBottomWidth:1,borderColor:c.border,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:c.text,fontWeight:'600',flex:1}}>{author==='All'?'All authors':author}</Text><Text style={{color:c.gold}}>{authorMenu?'−':'⌄'}</Text></Pressable>
+  {authorMenu&&<View style={{gap:4}}>{['All',...authors.filter(a=>library.some(w=>w.author===a&&(collectionType==='All'||(w.collection||'Christian')===collectionType)))].map(a=><Pressable key={a} accessibilityRole="button" accessibilityState={{selected:author===a}} onPress={()=>{setAuthor(a);setLimit(25);setAuthorMenu(false)}} style={{minHeight:44,padding:12,borderRadius:10,backgroundColor:a===author?c.raised:c.panel}}><Text style={{color:c.text}}>{a==='All'?'All authors':a}</Text></Pressable>)}</View>}
 
   <Text style={{color:c.gold,fontSize:12}}>
    {q
@@ -379,7 +351,7 @@ export default function AncientLibraryScreen(
       color:c.gold,fontSize:12
      }}>{m.work.author}</Text>
      <Text style={{
-      color:c.text,fontSize:22,fontFamily:serif
+      ...d.type.section,color:c.text
      }}>{m.work.title}</Text>
      <Text style={{
       color:c.muted,lineHeight:23
@@ -410,13 +382,10 @@ export default function AncientLibraryScreen(
      onPress={()=>open(work)}
      style={[
       surface,{
-       width:cardWidth,minWidth:0,
-       minHeight:160
+       width:columns===1?'100%':cardWidth,minWidth:0,
+       minHeight:100,borderWidth:1,borderColor:c.border,borderRadius:12,padding:15
       }
      ]}>
-     <Text style={{
-      color:c.gold,fontSize:30,fontFamily:serif
-     }}>✦</Text>
      <Text style={{
       color:c.gold,fontSize:12
      }}>{work.author}</Text>

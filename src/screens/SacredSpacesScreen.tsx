@@ -1,7 +1,13 @@
 
-import React,{useState} from 'react';
+import {useAuth} from '../auth/Auth';
+import {Image,View as NativeView,Text as NativeText,Pressable as NativePressable,Linking,Alert} from 'react-native';
+import React,{useState,useEffect,useRef} from 'react';
+import SacredSpaceModel from '../components/SacredSpaceModel';
+import {BrandSignature} from '../components/BrandIdentity';
 import {View,Text,Pressable} from '@theme/Appearance';
 import Svg,{Rect,Circle,Path,Text as SvgText} from 'react-native-svg';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {useAppearance} from '../theme/Appearance';
 import {Page,S} from './MinistryScreens';
 
 type Station={
@@ -115,7 +121,7 @@ const spaces:Space[]=[
  ]},
 {
  title:'Second Temple',era:'Herodian period',
- intro:'A schematic introduction to the sanctuary complex known in the time of Jesus.',
+ intro:'An illustrative introduction to the Herodian sanctuary. Josephus is a first-century witness; Mishnah Middot was compiled around AD 200 and preserves later rabbinic traditions about the Temple.',
  zones:[
  {x:15,y:15,w:330,h:225,label:'OUTER COURT'},
  {x:65,y:30,w:230,h:180,label:'INNER COURTS'},
@@ -149,7 +155,7 @@ const spaces:Space[]=[
  ]},
 {
  title:'Orthodox Sanctuary',era:'Christian liturgical tradition',
- intro:'A generic sanctuary study using the requested St Paul icon arrangement. Not a surveyed parish reconstruction.',
+ intro:'Explore the narthex, nave, iconostasis and altar of a representative Orthodox sanctuary. The layout is illustrative, not a reconstruction of a specific church.',
  zones:[
  {x:35,y:15,w:290,h:75,label:'SANCTUARY'},
  {x:35,y:105,w:290,h:100,label:'NAVE'},
@@ -191,39 +197,62 @@ const spaces:Space[]=[
  ]}
 ];
 
-export default function SacredSpacesScreen(){
+// Source illustrations are not historical photographs of ancient buildings.
+const artwork=[
+ {uri:'https://upload.wikimedia.org/wikipedia/commons/0/09/Thomas_Cole_-_The_Garden_of_Eden_-_1828.jpg',credit:'Thomas Cole, The Garden of Eden (1828) · public domain painting',file:'Thomas_Cole_-_The_Garden_of_Eden_-_1828.jpg'},
+ {uri:'https://upload.wikimedia.org/wikipedia/commons/e/ec/Holman_The_Southeast_View_of_the_Tabernacle.jpg',credit:'Holman Bible (1890) · public-domain illustration',file:'Holman_The_Southeast_View_of_the_Tabernacle.jpg'},
+ {uri:'https://upload.wikimedia.org/wikipedia/commons/7/71/Plan_of_Solomon%27s_Temple.jpg',credit:'Gover, Plan of Solomon’s Temple · nineteenth-century illustration',file:"Plan_of_Solomon's_Temple.jpg"},
+ {uri:'https://upload.wikimedia.org/wikipedia/commons/6/62/Model_of_the_Herodian_Temple%2C_1st_century_AD.jpg',credit:'SalemOptix · modern Herodian Temple model photograph · CC0',file:'Model_of_the_Herodian_Temple,_1st_century_AD.jpg'},
+ {uri:'https://upload.wikimedia.org/wikipedia/commons/d/d7/ChurchInterior.jpg',credit:'Farquhar82 · church interior and iconostasis · CC0',file:'ChurchInterior.jpg'}
+];
+export default function SacredSpacesScreen(){const {session}=useAuth();return <SacredTour key={session?.user.id||'guest'}/>;}
+function SacredTour(){
+ const {session}=useAuth();const owner=session?.user.id||'guest';
+ const {colors:c}=useAppearance();
  const [space,setSpace]=useState(0);
+ const [floorPlan,setFloorPlan]=useState(false);
+ const [showModel,setShowModel]=useState(false);
+ const [imageFailed,setImageFailed]=useState(false);
+ const [showSpaces,setShowSpaces]=useState(false);
+ const [visited,setVisited]=useState<string[]>([]);
+ const [loaded,setLoaded]=useState(false);
+ const [saving,setSaving]=useState(false);
+ const [notice,setNotice]=useState('');
+ const savingRef=useRef(false);
+ useEffect(()=>{let active=true;AsyncStorage.getItem('pm.sacred.visited.v2.'+owner).then(v=>{if(active){const x=v?JSON.parse(v):[];setVisited(Array.isArray(x)?x.filter(y=>typeof y==='string'):[]);setLoaded(true)}}).catch(()=>{if(active)setNotice('Unable to load study progress. Reopen this section to retry.')});return()=>{active=false}},[]);
  const [station,setStation]=useState(0);
  const current=spaces[space];
  const stop=current.stops[station];
+ const visitedCount=current.stops.filter(x=>visited.includes(current.title+':'+x.name)).length;
+ const key=current.title+':'+stop.name;
+ async function markVisited(){if(!loaded||savingRef.current||visited.includes(key))return;savingRef.current=true;setSaving(true);setNotice('');const next=[...visited,key];try{await AsyncStorage.setItem('pm.sacred.visited.v2.'+owner,JSON.stringify(next));setVisited(next)}catch{setNotice('Unable to save your study progress. Please retry.')}finally{savingRef.current=false;setSaving(false)}}
 
  return <Page>
-  <Text style={S.eyebrow}>PATRISTIC MYSTIC · TEMPLE THEOLOGY</Text>
-  <Text style={S.title}>Sacred Spaces</Text>
-  <Text style={S.muted}>From Eden to the dwelling of God</Text>
-
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-   {spaces.map((item,i)=>
-    <Pressable key={item.title}
-     accessibilityRole="button"
-     style={[S.card,space===i&&{borderColor:'#dbb578'}]}
-     onPress={()=>{setSpace(i);setStation(0);}}>
-     <Text style={S.body}>{item.title}</Text>
-    </Pressable>)}
-  </View>
-
-  <View style={S.card}>
-   <Text style={S.eyebrow}>{current.era}</Text>
-   <Text style={S.title}>{current.title}</Text>
-   <Text style={S.body}>{current.intro}</Text>
-
-   <Svg width="100%" height={270} viewBox="0 0 360 260">
+  <NativeView style={{gap:8}}>
+   <NativeText style={{fontSize:12,letterSpacing:1.2,fontWeight:'600',color:c.gold}}>FROM EDEN TO GOD'S DWELLING</NativeText>
+   <NativePressable accessibilityRole="button" accessibilityState={{expanded:showSpaces}} onPress={()=>setShowSpaces(v=>!v)} style={{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderColor:c.border,paddingVertical:8}}><NativeText style={{fontSize:19,fontWeight:'600',color:c.text,flex:1}}>{current.title}</NativeText><NativeText style={{color:c.gold}}>{showSpaces?'−':'⌄'}</NativeText></NativePressable>
+   {showSpaces&&spaces.map((item,i)=><NativePressable key={item.title} accessibilityRole="button" accessibilityState={{selected:space===i}} onPress={()=>{setSpace(i);setStation(0);setFloorPlan(false);setShowModel(false);setImageFailed(false);setShowSpaces(false)}} style={{padding:12,minHeight:44,backgroundColor:space===i?c.raised:c.panel,borderRadius:10}}><NativeText style={{color:c.text}}>{item.title}</NativeText></NativePressable>)}
+  </NativeView>
+  <NativeView style={{backgroundColor:c.hero,borderRadius:20,overflow:'hidden',borderWidth:1,borderColor:c.heroLine}}>
+   {!imageFailed?<Image key={space} source={{uri:artwork[space].uri}} onError={()=>setImageFailed(true)} resizeMode="cover" style={{width:'100%',aspectRatio:space===2?1:1.12}} accessibilityLabel={artwork[space].credit}/>:<NativeView style={{padding:24,gap:8}}><NativeText style={{color:c.onHero,fontSize:22}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5'}}>Artwork unavailable. The study model and readings are available offline.</NativeText></NativeView>}
+   <NativeView style={{padding:16,gap:6}}><NativeText style={{color:'#DFC18A',fontSize:12,letterSpacing:1}}>{current.era}</NativeText><NativeText style={{fontFamily:'Georgia',fontSize:25,color:c.onHero}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5',fontSize:14,lineHeight:21}}>{current.intro}</NativeText></NativeView>
+  </NativeView>
+  <NativePressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(artwork[space].file)).catch(()=>Alert.alert('Unable to open image source'))}><NativeText style={{fontSize:11,lineHeight:16,color:c.muted}}>{artwork[space].credit} ↗</NativeText></NativePressable>
+  <NativeText style={{color:c.gold,fontSize:12,fontWeight:'600'}}>{visitedCount} of {current.stops.length} stations studied</NativeText>
+  <NativeView style={{height:4,borderRadius:2,backgroundColor:c.border,overflow:'hidden'}}><NativeView style={{height:4,width:(visitedCount/current.stops.length*100)+'%',backgroundColor:c.gold}}/></NativeView>
+  <NativeView style={{flexDirection:'row',gap:8}}>
+   <NativePressable accessibilityRole="button" onPress={()=>setShowModel(v=>!v)} style={{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:c.border,borderRadius:12,padding:10}}><NativeText style={{color:c.gold,textAlign:'center'}}>{showModel?'Hide model':'Explore study model'}</NativeText></NativePressable>
+   <NativePressable accessibilityRole="button" onPress={()=>setFloorPlan(v=>!v)} style={{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:c.border,borderRadius:12,padding:10}}><NativeText style={{color:c.gold,textAlign:'center'}}>{floorPlan?'Hide plan':'Floor plan'}</NativeText></NativePressable>
+  </NativeView>
+  {showModel&&<SacredSpaceModel key={space} scene={space} title={current.title} station={station} onSelect={setStation} stationNames={current.stops.map(x=>x.name)}/>}
+  <View style={{gap:8}}>
+   {floorPlan&&<>   <Svg width="100%" height={300} viewBox="0 0 360 260">
     {current.zones.map((z,i)=><React.Fragment key={i}>
      <Rect x={z.x} y={z.y} width={z.w} height={z.h}
       rx={5} fill={['#28241d','#403321','#655033'][i]}
       stroke="#a78b56"/>
      <SvgText x={z.x+7} y={z.y+12}
-      fontSize={8} fill="#e5c78c">{z.label}</SvgText>
+      fontSize={10} fill="#e5c78c">{z.label}</SvgText>
     </React.Fragment>)}
 
     <Path d="M180 247 V20"
@@ -232,7 +261,7 @@ export default function SacredSpacesScreen(){
 
     {current.stops.map((point,i)=>
      <React.Fragment key={point.name}>
-      <Circle cx={point.x} cy={point.y} r={12}
+      <Circle cx={point.x} cy={point.y} r={13}
        fill={station===i?'#e5c78c':'#302820'}
        stroke="#e5c78c"
        onPress={()=>setStation(i)}/>
@@ -244,19 +273,10 @@ export default function SacredSpacesScreen(){
    </Svg>
 
    <Text style={S.muted}>
-    Educational diagram, not to scale.
-    Select a numbered station to explore.
+    Schematic floor plan · not to scale.
+    Tap a numbered station or choose its name below.
    </Text>
-  </View>
-
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-   {current.stops.map((item,i)=>
-    <Pressable key={item.name}
-     accessibilityRole="button"
-     style={[S.card,station===i&&{borderColor:'#dbb578'}]}
-     onPress={()=>setStation(i)}>
-     <Text style={S.body}>{i+1}. {item.name}</Text>
-    </Pressable>)}
+   </>}
   </View>
 
   <View style={S.card}>
@@ -268,6 +288,7 @@ export default function SacredSpacesScreen(){
    <Text selectable style={S.body}>{stop.refs}</Text>
    <Text style={S.eyebrow}>CHRISTIAN THEOLOGICAL CONNECTION</Text>
    <Text style={S.body}>{stop.theology}</Text>
+   <Pressable accessibilityRole="button" accessibilityState={{disabled:!loaded||saving||visited.includes(key)}} disabled={!loaded||saving||visited.includes(key)} onPress={()=>void markVisited()} style={[S.button,{opacity:visited.includes(key)?.6:1}]}><Text style={S.buttonText}>{visited.includes(key)?'Station studied':saving?'Saving…':'Mark station studied'}</Text></Pressable>
   </View>
 
   <View style={{flexDirection:'row',justifyContent:'space-between'}}>
@@ -283,6 +304,7 @@ export default function SacredSpacesScreen(){
    </Pressable>
   </View>
 
+  {!!notice&&<Text accessibilityLiveRegion="polite" style={S.muted}>{notice}</Text>}
   <Text style={S.muted}>
    Historical descriptions and Christian typology are
    distinguished throughout this educational tour.

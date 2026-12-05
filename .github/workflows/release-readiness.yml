@@ -1,0 +1,89 @@
+name: Beta release readiness
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:server
+      - name: Check brand assets and native configuration
+        run: |
+          node - <<'JS'
+          const fs=require('node:fs');
+          const c=require('./app.json').expo;
+          const splash=c.plugins.find(x=>Array.isArray(x)&&x[0]==='expo-splash-screen')[1];
+          for (const p of [c.icon,'assets/images/original-door.webp']) {
+            if (!fs.existsSync(p)||fs.statSync(p).size===0) throw Error('Missing brand asset: '+p);
+          }
+          const crypto=require('node:crypto');
+          const locked={
+            'assets/images/original-door.webp':'fb4116be648cc39deb1971ceff0a433c92132692',
+            'assets/images/icon.png':'1a2905474fe788f374c8edb5aa5f06620db6f1a2'
+          };
+          for(const [path,expected] of Object.entries(locked)){
+            const bytes=fs.readFileSync(path);
+            const hash=crypto.createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
+            if(hash!==expected)throw Error('Locked ministry artwork changed: '+path+' — explicit brand approval required');
+          }
+          if(c.icon!=='./assets/images/icon.png')throw Error('Unexpected app icon');
+          if(splash.backgroundColor!==splash.dark.backgroundColor)throw Error('Inconsistent splash theme');
+          if(splash.image||splash.dark.image)throw Error('Do not introduce a separate native splash logo before the animated door');
+          if(c.web.favicon!==c.icon||c.android.adaptiveIcon.foregroundImage!==c.icon)throw Error('App icons must share the approved asset');
+          console.log('Locked ministry artwork and native splash configuration checks passed');
+          JS
+      - name: Check launch SVG props and installed Scripture
+        run: |
+          node - <<'JS'
+          const fs=require('node:fs');
+          const door=fs.readFileSync('src/components/DoorLaunch.tsx','utf8');
+          if(/(?:offset|stopOpacity)="\.\d+"/.test(door))throw Error('Invalid SVG fractional numeric strings');
+          const corpus=require('./src/data/scriptureLibrary.json');
+          const kjv=corpus['KJV Reference'];
+          const cases=[
+            [['JHN','JOH','JOHN'],'8','12'],
+            [['ROM','ROMANS'],'8','14'],
+            [['GAL','GALATIANS'],'4','6'],
+            [['2CO','2COR'],'3','18']
+          ];
+          for(const [codes,ch,v] of cases){
+            const book=Object.keys(kjv).find(k=>codes.includes(k.toUpperCase()));
+            if(!book||!kjv[book][ch]?.some(row=>String(row[0])===v&&typeof row[1]==='string'&&row[1].trim()))throw Error('Missing daily Scripture: '+codes[0]+' '+ch+':'+v);
+          }
+          const brenton=corpus.Brenton;
+          const ps=Object.keys(brenton).find(k=>['psa','ps','psalm','psalms'].includes(k.toLowerCase()));
+          for(const ch of ['62','50','90','129','140']){
+            if(!ps||!brenton[ps][ch]?.length)throw Error('Missing Brenton Psalm '+ch);
+          }
+          console.log('Launch SVG and devotional Scripture sources validated');
+          JS
+      - name: Compile iOS JavaScript and assets
+        run: npx expo export --platform ios --output-dir /tmp/pm-ios-export
+      - name: Audit runtime dependencies
+        run: |
+          npm audit --omit=dev --json > runtime-audit.json || true
+          node - <<'JS'
+          const a=require('./runtime-audit.json');
+          if(a.error) throw Error(a.error.summary||'Audit unavailable');
+          console.log(JSON.stringify(a.metadata?.vulnerabilities||{},null,2));
+          for(const [name,v] of Object.entries(a.vulnerabilities||{})){
+            console.log(name,v.severity,v.isDirect?'direct':'transitive',v.range);
+          }
+          JS
+      - name: Upload dependency audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-dependency-audit
+          path: runtime-audit.json
+          if-no-files-found: ignore

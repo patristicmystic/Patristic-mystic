@@ -1,3 +1,4 @@
+import {useAuth} from '../auth/Auth';
 import DashboardSvg,{Path as DashboardPath} from 'react-native-svg';
 import {useFocusEffect as useDashboardFocus} from '@react-navigation/native';
 
@@ -11,18 +12,33 @@ type Mode='light'|'dark'|'system';
 
 const palettes={
  dark:{
-  background:'#151310',panel:'#24211d',
-  gold:'#e5c78c',text:'#f0e4d1',
-  muted:'#c4b49b',border:'#534735',
-  inverse:'#151310'
+  background:'#0F1012',panel:'#191A1D',
+  gold:'#DFC18A',text:'#F4F0E8',
+  muted:'#B5ADA1',border:'#403B34',
+  inverse:'#111113',raised:'#28251F',quiet:'#131416',onHero:'#F4E9D5',hero:'#211913',heroLine:'#826944'
  },
  light:{
-  background:'#f5efe3',panel:'#fffcf5',
-  gold:'#805b29',text:'#30271d',
-  muted:'#756650',border:'#d5c4a5',
-  inverse:'#ffffff'
+  background:'#F4F1EB',panel:'#FFFDF8',
+  gold:'#795624',text:'#292722',
+  muted:'#6D6457',border:'#D8CEBE',
+  inverse:'#FFFFFF',raised:'#ECE4D6',quiet:'#EEEAE2',onHero:'#F4E9D5',hero:'#211913',heroLine:'#826944'
  }
 };
+
+// Shared sanctuary design language; preserve the original ministry gold and door artwork.
+export const sanctuaryDesign={
+ space:{xs:4,sm:8,md:12,base:16,edge:18,lg:22,xl:30,xxl:36},
+ radius:{control:12,panel:18,hero:24,pill:999},
+ type:{
+  display:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:36,lineHeight:44,fontWeight:'400' as const},
+  title:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:29,lineHeight:36,fontWeight:'400' as const},
+  section:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:22,lineHeight:28,fontWeight:'400' as const},
+  headline:{fontSize:17,lineHeight:24,fontWeight:'600' as const},
+  body:{fontSize:16,lineHeight:24},
+  supporting:{fontSize:14,lineHeight:21},
+  eyebrow:{fontSize:11,lineHeight:16,letterSpacing:1.8,fontWeight:'600' as const}
+ }
+} as const;
 
 const Context=createContext({
  mode:'system' as Mode,
@@ -38,7 +54,7 @@ export function AppearanceProvider({children}:{
  children:React.ReactNode
 }){
  const system=RN.useColorScheme();
- const [mode,setMode]=useState<Mode>('system');
+ const [mode,setMode]=useState<Mode>('dark');
  const [ready,setReady]=useState(false);
 
  useEffect(()=>{
@@ -125,8 +141,12 @@ function adapt(style:any,c:typeof palettes.dark):any{
   Object.entries(flat).map(([key,value])=>{
    if(typeof value!=='string')return [key,value];
    const v=value.toLowerCase();
+   // Explicit semantic colors from the active palette must not be remapped.
+   // Legacy style constants are still translated below.
+   if(Object.values(c).some(color=>color.toLowerCase()===v))return [key,value];
 
    if(key.toLowerCase().includes('border')){
+    if(v.startsWith('rgba(219,190,135'))return [key,c.border];
     if(borders.includes(v))return [key,c.border];
     if(golds.includes(v))return [key,c.gold];
    }
@@ -143,7 +163,7 @@ function adapt(style:any,c:typeof palettes.dark):any{
     if(golds.includes(v))return [key,c.gold];
     if(texts.includes(v))return [key,c.text];
     if(muted.includes(v))return [key,c.muted];
-    if(v==='#151310'||v==='#211913')
+    if(v==='#151310'||v==='#211913'||v==='#ffffff'&&flat.backgroundColor==='#e5c78c')
      return [key,c.inverse];
    }
 
@@ -242,7 +262,9 @@ const widgetPaths:Record<string,string>={
  reading:'M5 3H19V21L12 16L5 21Z'
 };
 
-export function DashboardWidgets({navigation}:any){
+export function DashboardWidgets(props:any){const {session}=useAuth();return <ScopedDashboardWidgets key={session?.user.id||'guest'} {...props}/>;}
+function ScopedDashboardWidgets({navigation}:any){
+ const {session}=useAuth();const owner=session?.user.id||'guest';
  const {colors:c}=useAppearance();
 
  const [last,setLast]=useState<ReadingProgress|null>(null);
@@ -251,7 +273,7 @@ export function DashboardWidgets({navigation}:any){
  useDashboardFocus(React.useCallback(()=>{
   let active=true;
 
-  AsyncStorage.getItem('pm.reading.progress.v1')
+  AsyncStorage.getItem('pm.reading.progress.v2.'+owner)
    .then(raw=>{
     if(!active)return;
     const data=raw?JSON.parse(raw):null;

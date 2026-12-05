@@ -19,9 +19,8 @@
         "backgroundColor": "#211913"
       },
       "package": "com.patristicmystic.app",
-      "permissions": [
-        "android.permission.POST_NOTIFICATIONS"
-      ]
+      "permissions": [],
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
       "favicon": "./assets/images/icon.png"
@@ -30,12 +29,21 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash.png",
-          "resizeMode": "contain",
-          "backgroundColor": "#211913"
+          "backgroundColor": "#211913",
+          "dark": {
+            "backgroundColor": "#211913"
+          }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Patristic Mystic to choose a photo for your private account profile.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

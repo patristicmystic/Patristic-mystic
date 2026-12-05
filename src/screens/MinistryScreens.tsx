@@ -1,25 +1,60 @@
+import {BrandSignature} from '../components/BrandIdentity';
 import TodayDashboard from './TodayDashboard';
-import {AppearancePicker,DashboardWidgets} from '../theme/Appearance';
+import TeachingPlayer from '../components/TeachingPlayer';
+import EarlyTeachings from '../components/EarlyTeachings';
+import {featuredTeachings} from '../data/featuredTeachings';
+import Svg,{Path} from 'react-native-svg';
+import {AppearancePicker,DashboardWidgets,useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
-import React,{useEffect,useState} from 'react';
+import studyPaths from '../data/studyPaths.json';
+import React,{useEffect,useState,useRef,useCallback} from 'react';
+import {useFocusEffect} from '@react-navigation/native';
+import * as ImagePicker from 'expo-image-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {View,Text,ScrollView,Pressable,TextInput} from '@theme/Appearance';
-import {Image,Linking,StyleSheet,Alert,useWindowDimensions} from 'react-native';
+import {Image,Linking,StyleSheet,Alert,Share,Platform,useWindowDimensions,View as NativeView,Pressable as NativePressable,Text as NativeText,ScrollView as NativeScrollView} from 'react-native';
 import {api,configured,useAuth} from '../auth/Auth';
 import {ministry,palette as p} from '../config/ministry';
 import {useDispatch} from 'react-redux';
 import {clearChat} from '../store/slices/chatSlice';
 const banner=require('../../assets/images/original-banner.webp');
 const logo=require('../../assets/images/original-door.webp');
-export const S=StyleSheet.create({page:{flex:1,backgroundColor:p.background},wrap:{padding:20,maxWidth:1100,width:'100%',alignSelf:'center',gap:14},title:{fontSize:32,fontWeight:'600',color:p.gold,fontFamily:'serif'},eyebrow:{color:p.gold,fontSize:12,letterSpacing:2},body:{color:p.text,fontSize:16,lineHeight:24},muted:{color:p.muted,fontSize:14,lineHeight:21},card:{backgroundColor:'rgba(219,190,135,0.065)',borderColor:'rgba(219,190,135,0.24)',borderWidth:1,borderRadius:28,padding:24,gap:9,shadowColor:"#000",shadowOpacity:.32,shadowRadius:22,shadowOffset:{width:0,height:6},elevation:2},button:{backgroundColor:p.gold,borderRadius:18,padding:15,alignItems:'center'},buttonText:{color:p.background,fontWeight:'700',fontSize:15},input:{backgroundColor:p.panel,color:p.text,borderColor:p.border,borderWidth:1,padding:12,borderRadius:9,fontSize:16},heading:{color:p.gold,fontSize:20,fontWeight:'600'}});
+export const S=StyleSheet.create({
+ page:{flex:1,backgroundColor:p.background},
+ wrap:{padding:d.space.edge,paddingBottom:d.space.xxl,maxWidth:1100,width:'100%',alignSelf:'center',gap:d.space.base},
+ title:{...d.type.title,color:p.text},
+ eyebrow:{...d.type.eyebrow,color:p.gold},
+ body:{...d.type.body,color:p.text},
+ muted:{...d.type.supporting,color:p.muted},
+ card:{backgroundColor:p.panel,borderColor:p.border,borderWidth:1,borderRadius:d.radius.panel,borderCurve:'continuous',padding:d.space.edge,gap:d.space.md},
+ button:{backgroundColor:p.gold,borderRadius:d.radius.control,borderCurve:'continuous',paddingVertical:13,paddingHorizontal:16,minHeight:48,justifyContent:'center',alignItems:'center'},
+ buttonText:{color:p.background,fontWeight:'600',fontSize:16,lineHeight:22,textAlign:'center'},
+ input:{backgroundColor:p.background,color:p.text,borderColor:p.border,borderWidth:1,padding:14,borderRadius:d.radius.control,borderCurve:'continuous',fontSize:16,minHeight:48},
+ heading:{...d.type.section,color:p.gold},
+ chip:{backgroundColor:p.panel,borderColor:p.border,borderWidth:1,borderRadius:d.radius.pill,minHeight:44,paddingVertical:10,paddingHorizontal:14,justifyContent:'center',alignItems:'center'}
+});
 export function Page({children}:{children:React.ReactNode}){return <ScrollView style={S.page} contentContainerStyle={S.wrap} keyboardShouldPersistTaps="handled">{children}</ScrollView>}
-export function Button({label,onPress,disabled=false}:{label:string;onPress:()=>void;disabled?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[S.button,disabled&&{opacity:.5}]}><Text style={S.buttonText}>{label}</Text></Pressable>}
-export function Card({title,body,onPress}:{title:string;body:string;onPress?:()=>void}){return <Pressable accessibilityRole={onPress?'button':undefined} disabled={!onPress} onPress={onPress} style={S.card}><Text style={S.heading}>{title}{onPress?'  ›':''}</Text><Text style={S.muted}>{body}</Text></Pressable>}
+export function Button({label,onPress,disabled=false}:{label:string;onPress:()=>void;disabled?:boolean}){return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[S.button,{opacity:disabled?.45:pressed?.75:1}]}><Text style={S.buttonText}>{label}</Text></Pressable>}
+export function Card({title,body,onPress}:{title:string;body:string;onPress?:()=>void}){return <Pressable accessibilityRole={onPress?'button':undefined} disabled={!onPress} onPress={onPress} style={({pressed})=>[S.card,{opacity:pressed?.75:1}]}><Text style={S.heading}>{title}{onPress?'  ›':''}</Text><Text style={S.muted}>{body}</Text></Pressable>}
 const lessons=[{title:'Sonship',description:'Adoption, inheritance and identity in Christ.',reading:'Romans 8:14–17; Galatians 4:4–7; John 1:12–13',reflection:'Christ is Son by nature; we receive adoption by grace. How does the Spirit bear witness to our adoption?'},{title:'Union with God',description:'Communion with the Father through the Son in the Holy Spirit.',reading:'John 17:20–26; 2 Peter 1:3–4; 2 Corinthians 3:18',reflection:'Participation in God’s life does not erase the Creator–creature distinction. What does transformation in Christ mean in practice?'},{title:'Church Fathers',description:'Read the ancient Christian witnesses in context.',reading:'Irenaeus, Against Heresies III.19.1; Athanasius, On the Incarnation 54.3; Ignatius, Ephesians 9',reflection:'Compare each author’s argument in context. How does incarnation shape Christian salvation?'},{title:'Living Spirit',description:'Prayer, spiritual gifts, hearing God and discernment.',reading:'1 Corinthians 12–14; 1 Thessalonians 5:19–22; 1 John 4:1',reflection:'Practice prayer and humility. Test impressions rather than treating them as automatically divine; seek wise counsel.'},{title:'Living Temple',description:'Humanity as dwelling place, priest and son.',reading:'Exodus 25:8; John 2:19–21; 1 Corinthians 3:16–17; 6:19–20',reflection:'Distinguish Christ as temple, the corporate Church as temple, and the body as temple in their respective contexts.'}];
 export function SanctuaryHome({navigation}:any){return <TodayDashboard navigation={navigation}/>;}
-export function Academy({route,navigation}:any){const {session}=useAuth();const [msg,setMsg]=useState('');return <Page><Text style={S.title}>Mystic Academy</Text><Text style={S.muted}>Starter study paths — editorial summaries, not direct patristic quotations.</Text>{lessons.filter(x=>!route.params?.pillar||x.title===route.params.pillar).map(x=><View key={x.title} style={S.card}><Text style={S.heading}>{x.title}</Text><Text style={S.body}>{x.description}</Text><Text style={S.muted}>{x.reading}</Text><Text style={S.body}>{x.reflection}</Text><Button label="Save study progress" onPress={async()=>{if(!session){navigation.navigate('AccountTab');return;}try{await api('/rest/v1/sanctuary_entries','POST',{kind:'progress',title:x.title,body:'Completed starter reflection'},session.access_token);setMsg('Progress saved.');}catch(e){setMsg(String(e));}}}/></View>)}<Text style={S.muted}>{msg}</Text></Page>}
+export function Academy({route,navigation}:any){
+ const pillar=route.params?.pillar;
+ return <Page>
+  <Text style={S.eyebrow}>GUIDED FORMATION</Text>
+  <Text style={S.title}>{pillar||'Mystic Academy'}</Text>
+  <Text style={S.muted}>Introductory reflections and guided lessons. Completion is tracked in The Journey, not in your private journal.</Text>
+  {!pillar&&<Button label="Begin the Path of Sonship" onPress={()=>navigation.navigate('Journey')}/>}
+  {lessons.filter(x=>!pillar||x.title===pillar).map(x=><View key={x.title} style={S.card}>
+   <Text style={S.heading}>{x.title}</Text><Text style={S.body}>{x.description}</Text><Text style={S.muted}>{x.reading}</Text><Text style={S.body}>{x.reflection}</Text>
+   {studyPaths.filter(p=>p.pillar===x.title).map(p=><Button key={p.id} label={p.title+' ›'} onPress={()=>navigation.push('Journey',{id:p.id})}/>)}
+  </View>)}
+  <Button label="View all guided study" onPress={()=>navigation.navigate('Journey')}/>
+ </Page>;
+}
 async function openLink(url:string){if(!/^https:\/\//i.test(url)){Alert.alert('Not configured','The ministry must provide the official link.');return;}try{await Linking.openURL(url);}catch{Alert.alert('Unable to open link');}}
 export function Shop(){return <Page><Text style={S.title}>Patristic Mystic Shop</Text><Text style={S.body}>Explore ministry merchandise and publications through the official storefront.</Text><Button label="Open official shop" disabled={!ministry.shop} onPress={()=>void openLink(ministry.shop)}/>{!ministry.shop&&<Text style={S.muted}>Store URL pending ministry configuration.</Text>}<Card title="A House Not Made With Hands" body="Explore the book and its themes of dwelling, priesthood and sonship." onPress={()=>void openLink(ministry.book)}/></Page>}
-type Teaching={id:string;title:string;description:string;pillar:string;youtube_url:string;featured:boolean};
+type Teaching={id:string;title:string;description:string;pillar:string;youtube_url:string;featured:boolean;minutes?:number};
 
 const ministryCollections=[
  {
@@ -59,34 +94,84 @@ const ministryCollections=[
  }
 ];
 
-export function Teachings({navigation}:any){const [items,setItems]=useState<Teaching[]>([]);const [filter,setFilter]=useState('All');const [status,setStatus]=useState('');useEffect(()=>{if(!configured){setStatus('Explore the study collections below. The individually curated video catalog is awaiting configuration.');return;}let alive=true;setStatus('Loading…');api('/rest/v1/teachings?select=*&published=eq.true&order=featured.desc').then(x=>{if(alive){setItems(x);setStatus(x.length?'':'No published teachings yet.');}}).catch(e=>{if(alive)setStatus(String(e));});return()=>{alive=false;};},[]);return <Page><Text style={S.title}>Teaching Vault</Text><Text style={S.muted}>The ministry’s selected teachings, organized around its theological pillars.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['All',...ministryCollections.map(x=>x.title)].map(x=><Pressable key={x} onPress={()=>setFilter(x)} style={[S.card,filter===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View>
-{ministryCollections.filter(x=>filter==='All'||x.title===filter).map(x=>
- <View key={x.title} style={S.card}>
-  <Text style={S.eyebrow}>TEACHING COLLECTION</Text>
-  <Text style={S.title}>{x.title}</Text>
-  <Text style={S.heading}>{x.subtitle}</Text>
-  <Text style={S.body}>{x.description}</Text>
-  <Text style={S.muted}>{x.scripture}</Text>
-  <Button label="Explore teachings on YouTube"
-   onPress={()=>void openLink(
-    ministry.youtube+'/search?query='+encodeURIComponent(x.query)
-   )}/>
-  <Card title="Related study path"
-   body="Explore Scripture and theological reflection"
-   onPress={()=>navigation.navigate('Academy',{pillar:x.title})}/>
- </View>
-)}
-<View style={S.card}>
- <Text style={S.eyebrow}>FROM ADAM TO CHRIST</Text>
- <Text style={S.heading}>A House Not Made With Hands</Text>
- <Button label="Open book study companion"
-  onPress={()=>navigation.navigate('BookCompanion')}/>
- <Button label="Visit official book page"
-  onPress={()=>void openLink(ministry.book)}/>
- <Button label="Explore Sacred Scriptures"
-  onPress={()=>navigation.navigate('BibleLibrary')}/>
-</View>
-{items.filter(x=>filter==='All'||x.pillar===filter).map(x=><Card key={x.id} title={x.title} body={x.pillar+' · '+x.description} onPress={()=>void openLink(x.youtube_url)}/>)}<Text style={S.muted}>{status}</Text><Button label="Visit Torn Veil Ministries on YouTube" disabled={!ministry.youtube} onPress={()=>void openLink(ministry.youtube)}/></Page>}
+function teachingVideoId(url:string){
+ const match=url.match(/^https:\/\/(?:www\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([\w-]{11})(?:&|$)/)||url.match(/^https:\/\/youtu\.be\/([\w-]{11})(?:[?&#]|$)/);
+ return match?.[1]||null;
+}
+function TeachingVideo({item,onPlay,featured=false}:{item:Teaching;onPlay:()=>void;featured?:boolean}){
+ const {colors:c}=useAppearance();
+ const videoId=teachingVideoId(item.youtube_url);
+ return <NativePressable accessibilityRole="button" accessibilityLabel={'Watch '+item.title} onPress={onPlay} style={({pressed})=>({backgroundColor:featured?c.hero:c.panel,borderRadius:featured?d.radius.hero:d.radius.panel,borderColor:featured?c.heroLine:c.border,borderWidth:1,overflow:'hidden',opacity:pressed?.8:1})}>
+  <NativeView style={{aspectRatio:16/9,backgroundColor:c.hero,justifyContent:'center',alignItems:'center'}}>
+   {videoId&&<Image source={{uri:'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg'}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>}
+   <NativeView style={{width:58,height:58,borderRadius:29,backgroundColor:'rgba(21,19,16,0.8)',borderColor:'#E5C78C',borderWidth:1,alignItems:'center',justifyContent:'center'}}>
+    <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M7 4L20 12L7 20Z" fill="#E5C78C"/></Svg>
+   </NativeView>
+  </NativeView>
+  <NativeView style={{padding:featured?20:16,gap:8}}>
+   <NativeText style={{...d.type.eyebrow,color:featured?'#E5C78C':c.gold}}>{featured?'FEATURED TEACHING':item.pillar.toUpperCase()}{item.minutes?' · '+item.minutes+' MIN':''}</NativeText>
+   <NativeText style={{...d.type.section,color:featured?c.onHero:c.text}}>{item.title}</NativeText>
+   {featured&&<NativeText style={{...d.type.supporting,color:'#D6C4A5'}}>{item.description}</NativeText>}
+   <NativeText style={{color:featured?'#E5C78C':c.gold,fontWeight:'600'}}>Watch in Patristic Mystic  ›</NativeText>
+  </NativeView>
+ </NativePressable>;
+}
+export function Teachings({navigation}:any){
+ const {colors:c}=useAppearance();
+ const {width}=useWindowDimensions();
+ const [items,setItems]=useState<Teaching[]>(featuredTeachings);
+ const [catalogNotice,setCatalogNotice]=useState('');
+ useFocusEffect(useCallback(()=>{
+  let live=true;
+  if(configured)api('/rest/v1/teachings?select=id,title,description,pillar,youtube_url,featured&published=eq.true&owner_confirmed=eq.true&order=featured.desc').then(rows=>{if(!live||!Array.isArray(rows))return;const approved=rows.filter(x=>typeof x.title==='string'&&typeof x.pillar==='string'&&typeof x.youtube_url==='string'&&teachingVideoId(x.youtube_url));const known=new Set(approved.map(x=>teachingVideoId(x.youtube_url)));setItems([...approved,...featuredTeachings.filter(x=>!known.has(teachingVideoId(x.youtube_url)))]);setCatalogNotice('');}).catch(()=>{if(live){setItems(featuredTeachings);setCatalogNotice('Showing the built-in ministry collection. Published additions are temporarily unavailable.');}});
+  return()=>{live=false};
+ },[]));
+ const [filter,setFilter]=useState('All');
+ const [search,setSearch]=useState('');
+ const [playing,setPlaying]=useState<Teaching|null>(null);
+ // Only the explicitly reviewed owner-focused catalog is shown. No automatic imports.
+ const videos=items.filter(x=>(filter==='All'||x.pillar===filter)&&(!search.trim()||(x.title+' '+x.pillar+' '+x.description).toLowerCase().includes(search.trim().toLowerCase())));
+ const hero=filter==='All'&&!search.trim()?videos.find(x=>x.featured):undefined;
+ const playerId=playing?teachingVideoId(playing.youtube_url):null;
+ return <Page>
+  <View style={{gap:6}}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
+    <Image source={logo} accessibilityLabel="Original Torn Veil Ministries logo" style={{width:44,height:44,borderRadius:12}}/>
+    <Text style={S.eyebrow}>TORN VEIL MINISTRIES</Text>
+   </View>
+   <Text style={{...d.type.display,color:c.text}}>Teaching Vault</Text>
+   <Text style={S.muted}>Discover, watch and study the ancient faith.</Text>{!!catalogNotice&&<Text style={S.muted}>{catalogNotice}</Text>}
+  </View>
+  {hero&&<TeachingVideo item={hero} featured onPlay={()=>setPlaying(hero)}/>}
+  <TextInput style={S.input} value={search} onChangeText={setSearch} placeholder="Find a teaching" accessibilityLabel="Search teachings" placeholderTextColor={c.muted}/>
+  <NativeView style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+   {['All',...ministryCollections.map(x=>x.title)].map(x=><Pressable key={x} accessibilityRole="button" accessibilityState={{selected:filter===x}} onPress={()=>setFilter(x)} style={[S.chip,filter===x&&{backgroundColor:c.gold,borderColor:c.gold}]}><Text style={filter===x?S.buttonText:S.body}>{x}</Text></Pressable>)}
+  </NativeView>
+  <Text style={S.heading}>{filter==='All'?'Selected teachings':filter}</Text>
+  <View style={{flexDirection:width>=760?'row':'column',flexWrap:'wrap',justifyContent:'space-between',gap:16}}>
+   {videos.filter(x=>x.id!==hero?.id).map(x=><View key={x.id} style={{width:width>=760?'48.5%':'100%'}}><TeachingVideo item={x} onPlay={()=>setPlaying(x)}/></View>)}
+  </View>
+  {!videos.length&&<Text style={S.muted}>No selected videos match this filter. Explore the study collections below or try another search.</Text>}
+  <Text style={S.heading}>Listen to the archive</Text>
+  <EarlyTeachings/>
+  <Text style={S.heading}>Study collections</Text>
+  {ministryCollections.filter(x=>filter==='All'||x.title===filter).map(x=><View key={x.title} style={S.card}>
+   <Text style={S.eyebrow}>{x.subtitle.toUpperCase()}</Text>
+   <Text style={S.heading}>{x.title}</Text>
+   <Text style={S.body}>{x.description}</Text>
+   <Text style={S.muted}>{x.scripture}</Text>
+   <Pressable accessibilityRole="button" style={S.chip} onPress={()=>navigation.navigate('Academy',{pillar:x.title})}><Text style={S.body}>Study this theme  ›</Text></Pressable>
+  </View>)}
+  <View style={S.card}>
+   <Text style={S.eyebrow}>FROM ADAM TO CHRIST</Text>
+   <Text style={S.heading}>A House Not Made With Hands</Text>
+   <Button label="Open book study companion" onPress={()=>navigation.navigate('BookCompanion')}/>
+   <Pressable accessibilityRole="button" style={S.chip} onPress={()=>void openLink(ministry.book)}><Text style={S.body}>Official book page  ›</Text></Pressable>
+  </View>
+  <Button label="More on the official YouTube channel" onPress={()=>void openLink(ministry.youtube)}/>
+  {playing&&playerId&&<TeachingPlayer key={playerId} videoId={playerId} title={playing.title} description={playing.description||''} onClose={()=>setPlaying(null)}/>}
+ </Page>;
+}
 type Entry={id:string;kind:string;title:string;body:string};
 
 function PasswordRecovery({initialEmail,onClose,onDone}:{
@@ -187,8 +272,40 @@ function PasswordRecovery({initialEmail,onClose,onDone}:{
  </View>;
 }
 
+// Private photo storage: the backend enforces the same account-owned path.
+const photoLimit=2*1024*1024;
+const photoRoot=(process.env.EXPO_PUBLIC_SUPABASE_URL||'').replace(/\/$/,'')+'/storage/v1';
+async function photoRequest(path:string,accessToken:string,method='GET',body?:ArrayBuffer|string,contentType='application/json',upsert=false){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),20000);
+ try{
+  return await fetch(photoRoot+path,{
+   method,signal:controller.signal,
+   headers:{apikey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY||'',Authorization:'Bearer '+accessToken,
+    'Content-Type':contentType,...(upsert?{'x-upsert':'true'}:{})},
+   ...(body===undefined?{}:{body})
+  });
+ }finally{clearTimeout(timer);}
+}
+function photoBytes(base64:string):ArrayBuffer{
+ const raw=atob(base64);
+ if(raw.length<3||raw.length>photoLimit||raw.charCodeAt(0)!==255||raw.charCodeAt(1)!==216||raw.charCodeAt(2)!==255)
+  throw new Error('Choose a smaller JPEG photo.');
+ const buffer=new ArrayBuffer(raw.length);
+ const bytes=new Uint8Array(buffer);
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ return buffer;
+}
+function photoData(bytes:ArrayBuffer){
+ const view=new Uint8Array(bytes);
+ if(view.length>photoLimit)throw new Error('Photo too large.');
+ let raw='';
+ for(let i=0;i<view.length;i+=8192)raw+=String.fromCharCode(...view.subarray(i,i+8192));
+ return 'data:image/jpeg;base64,'+btoa(raw);
+}
+
 // Personal profile metadata is for display only, never authorization.
-function AccountProfile({session}:{session:{access_token:string;user:{id:string;email?:string}}}){
+function AccountProfile({session,onDeleted}:{session:{access_token:string;user:{id:string;email?:string}},onDeleted:()=>void}){
  const [name,setName]=useState('');
  const [savedName,setSavedName]=useState('');
  const [editing,setEditing]=useState(false);
@@ -197,6 +314,142 @@ function AccountProfile({session}:{session:{access_token:string;user:{id:string;
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [loaded,setLoaded]=useState(false);
+ const [exporting,setExporting]=useState(false);
+ const [deleting,setDeleting]=useState(false);
+ const [deletePassword,setDeletePassword]=useState('');
+ const [deleteWord,setDeleteWord]=useState('');
+ const [deleteBusy,setDeleteBusy]=useState(false);
+ const deletionLock=useRef(false);
+ async function deleteAccount(){
+  if(deletionLock.current||deleteWord!=='DELETE'||!deletePassword)return;
+  deletionLock.current=true;setDeleteBusy(true);setError('');
+  try{
+   const result=await api('/functions/v1/delete-account','POST',{password:deletePassword,confirmation:deleteWord},session.access_token);
+   if(result?.deleted!==true)throw new Error('Deletion not confirmed.');
+   try{
+    const id=session.user.id;
+    const exact=['pm.personal.journal.v2.','pm.ai.consent.v1.','pm.ai.openai.consent.v1.','pm.scripture.bookmarks.v2.','pm.reading.progress.v2.','pm.daily.practice.v2.','pm.sacred.visited.v2.','pm.fathers.favorites.v2.'].map(prefix=>prefix+id);
+    const keys=await AsyncStorage.getAllKeys();
+    const owned=keys.filter(key=>exact.includes(key)||key.startsWith('pm.tvt.draft.v2.'+id+'.'));
+    if(owned.length)await AsyncStorage.multiRemove(owned);
+   }
+   catch{Alert.alert('Local cleanup','Your online account was deleted. Some device-only data may remain on this device.');}
+   onDeleted();
+  }catch{setError('Account deletion could not be confirmed. Sign in again and contact the ministry if the problem continues.');}
+  finally{setDeletePassword('');setDeleteWord('');deletionLock.current=false;setDeleteBusy(false);}
+ }
+
+
+ async function exportData(){
+  if(exporting)return;
+  setExporting(true);
+  setError('');
+  try{
+   const account=await api('/auth/v1/user','GET',undefined,session.access_token);
+   if(account?.id!==session.user.id)throw new Error('Account mismatch.');
+   const entries:unknown[]=[];
+   let cursor='';
+   let size=0;
+   while(true){
+    const filter=cursor?'&id=gt.'+encodeURIComponent(cursor):'';
+    const rows=await api('/rest/v1/sanctuary_entries?select=id,kind,title,body,created_at&user_id=eq.'+encodeURIComponent(session.user.id)+'&order=id.asc&limit=200'+filter,'GET',undefined,session.access_token);
+    if(!Array.isArray(rows))throw new Error('Invalid export response.');
+    if(!rows.length)break;
+    for(const row of rows){
+     size+=JSON.stringify(row).length;
+     if(size>2000000)throw new Error('Export too large for the device share sheet.');
+     entries.push(row);
+    }
+    const next=rows[rows.length-1]?.id;
+    if(typeof next!=='string'||next===cursor)throw new Error('Invalid export cursor.');
+    cursor=next;
+   }
+   const data=JSON.stringify({
+    format:'patristic-mystic-account-export-v1',
+    exported_at:new Date().toISOString(),
+    account:{email:account.email??null,display_name:typeof account.user_metadata?.display_name==='string'?account.user_metadata.display_name:'',created_at:account.created_at??null},
+    sanctuary_entries:entries
+   },null,2);
+   await Share.share({title:'Patristic Mystic account export',message:data});
+  }catch{
+   setError('Unable to export account data. Try again. Large journals may exceed the device share limit.');
+  }finally{setExporting(false);}
+ }
+
+ function confirmExport(){
+  if(Platform.OS==='web'){
+   setError('Open the iPhone or Android app to export your account data.');
+   return;
+  }
+  Alert.alert('Export private account data?','Your profile information and account-synced journal entries will be included as readable text. Device-only reflections and bookmarks are not included. Save it securely. It does not include your password, session tokens or profile photo.',[
+   {text:'Cancel',style:'cancel'},
+   {text:'Continue',onPress:()=>void exportData()}
+  ]);
+ }
+
+ const [photo,setPhoto]=useState<string|null>(null);
+ const [photoBusy,setPhotoBusy]=useState(true);
+ const [photoError,setPhotoError]=useState('');
+ const photoLock=useRef(false);
+ const photoPath=session.user.id+'/avatar.jpg';
+ const objectPath='/object/profile-photos/'+photoPath;
+
+ async function loadPhoto(active:()=>boolean=()=>true){
+  setPhotoBusy(true);
+  setPhotoError('');
+  try{
+   const list=await photoRequest('/object/list/profile-photos',session.access_token,'POST',JSON.stringify({prefix:session.user.id,limit:10,offset:0}));
+   if(!list.ok)throw new Error('Photo lookup failed.');
+   const files=await list.json();
+   if(!Array.isArray(files))throw new Error('Invalid photo response.');
+   if(!files.some((file:any)=>file?.name==='avatar.jpg')){
+    if(active())setPhoto(null);
+    return;
+   }
+   const response=await photoRequest('/object/authenticated/profile-photos/'+photoPath,session.access_token);
+   if(!response.ok)throw new Error('Photo download failed.');
+   const data=photoData(await response.arrayBuffer());
+   if(active())setPhoto(data);
+  }catch{if(active())setPhotoError('Unable to load your photo. Try again.');}
+  finally{if(active())setPhotoBusy(false);}
+ }
+ useEffect(()=>{let active=true;void loadPhoto(()=>active);return()=>{active=false;};},[session.user.id]);
+
+ async function choosePhoto(){
+  if(photoLock.current||photoBusy)return;
+  photoLock.current=true;
+  setPhotoBusy(true);
+  setPhotoError('');
+  try{
+   const result=await ImagePicker.launchImageLibraryAsync({
+    mediaTypes:['images'],allowsEditing:true,aspect:[1,1],quality:0.45,base64:true,exif:false
+   });
+   if(result.canceled)return;
+   const base64=result.assets[0]?.base64;
+   if(!base64||base64.length>Math.ceil(photoLimit/3)*4){
+    setPhotoError('Choose a smaller photo (up to 2 MB).');return;
+   }
+   let bytes:ArrayBuffer;
+   try{bytes=photoBytes(base64);}catch{setPhotoError('Choose a smaller JPEG photo.');return;}
+   const response=await photoRequest(objectPath,session.access_token,'POST',bytes,'image/jpeg',true);
+   if(!response.ok)throw new Error('Upload failed.');
+   setPhoto('data:image/jpeg;base64,'+base64);
+  }catch{setPhotoError('Unable to save your photo. Please try again.');}
+  finally{photoLock.current=false;setPhotoBusy(false);}
+ }
+ async function removePhoto(){
+  if(photoLock.current||photoBusy)return;
+  photoLock.current=true;
+  setPhotoBusy(true);
+  setPhotoError('');
+  try{
+   const response=await photoRequest('/object/profile-photos',session.access_token,'DELETE',JSON.stringify({prefixes:[photoPath]}));
+   if(!response.ok)throw new Error('Removal failed.');
+   setPhoto(null);
+  }catch{setPhotoError('Unable to remove your photo. Please try again.');}
+  finally{photoLock.current=false;setPhotoBusy(false);}
+ }
+
 
  async function load(){
   setLoading(true);
@@ -236,13 +489,16 @@ function AccountProfile({session}:{session:{access_token:string;user:{id:string;
   <Text style={S.eyebrow}>PERSONAL PROFILE</Text>
   <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
    <View style={{width:64,height:64,borderRadius:32,borderWidth:1,borderColor:p.gold,backgroundColor:p.panel,alignItems:'center',justifyContent:'center'}}>
-    <Text style={[S.heading,{fontSize:23}]} accessibilityLabel="Profile initials">{initials}</Text>
+    {photo?<Image source={{uri:photo}} accessibilityLabel="Your profile photo" style={{width:60,height:60,borderRadius:30}}/>:<Text style={[S.heading,{fontSize:23}]} accessibilityLabel="Profile initials">{initials}</Text>}
    </View>
    <View style={{flex:1,gap:4}}>
     <Text style={S.heading}>{savedName||'My Sanctuary'}</Text>
     <Text style={S.muted}>{session.user.email}</Text>
    </View>
   </View>
+  <Button label={photoBusy?'Working…':photo?'Change profile photo':'Add profile photo'} disabled={photoBusy} onPress={()=>void choosePhoto()}/>
+  {!!photo&&<Button label="Remove photo" disabled={photoBusy} onPress={()=>Alert.alert('Remove profile photo?','Your saved photo will be deleted.',[{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:()=>void removePhoto()}])}/>}
+  {!!photoError&&<><Text style={S.muted} accessibilityLiveRegion="polite">{photoError}</Text><Button label="Retry photo" disabled={photoBusy} onPress={()=>void loadPhoto()}/></>}
   {loading?<Text style={S.muted}>Loading profile…</Text>:!loaded?
    <Button label="Retry profile" onPress={()=>void load()}/>:editing?<>
    <Text style={S.body}>Display name</Text>
@@ -256,20 +512,31 @@ function AccountProfile({session}:{session:{access_token:string;user:{id:string;
   <Button label={privacy?'Hide privacy & security':'Privacy & security'} onPress={()=>setPrivacy(v=>!v)}/>
   {privacy&&<View style={{gap:8}}>
    <Text style={S.heading}>Your account</Text>
-   <Text style={S.body}>Your display name is stored with your signed-in account. It is not published to a member directory.</Text>
+   <Text style={S.body}>Your display name and photo are stored with your signed-in account. They are not published to a member directory.</Text>
    <Text style={S.muted}>Journal entries use account-level access controls. They are not end-to-end encrypted. Avoid storing highly sensitive information.</Text>
    <Text style={S.body}>To change your password, sign out and use Forgot password? to receive a recovery code.</Text>
    <Text style={S.muted}>You can delete individual journal entries below.</Text>
+   <Text style={S.body}>Export your account information and account-synced journal entries as structured text.</Text>
+   <Button label={exporting?'Preparing export…':'Export account data'} disabled={exporting||deleteBusy} onPress={confirmExport}/>
+   <Text style={S.heading}>Delete account</Text>
+   <Text style={S.muted}>Permanently remove your online account, profile photo, synced journal, bookmarks and study progress. Export any records you want to keep first. Unassigned device data is not removed.</Text>
+   {!deleting?<Button label="Delete my account" disabled={busy||photoBusy||exporting} onPress={()=>{setDeleting(true);setError('')}}/>:<>
+    <TextInput style={S.input} placeholder="Current password" accessibilityLabel="Current password" secureTextEntry value={deletePassword} editable={!deleteBusy} onChangeText={setDeletePassword}/>
+    <TextInput style={S.input} placeholder="Type DELETE" accessibilityLabel="Type DELETE" autoCapitalize="characters" autoCorrect={false} value={deleteWord} editable={!deleteBusy} onChangeText={setDeleteWord}/>
+    <Button label={deleteBusy?'Deleting account…':'Permanently delete account'} disabled={deleteBusy||deleteWord!=='DELETE'||!deletePassword||exporting||photoBusy||busy} onPress={()=>Alert.alert('Permanently delete your account?','This cannot be undone.',[{text:'Cancel',style:'cancel'},{text:'Delete account',style:'destructive',onPress:()=>void deleteAccount()}])}/>
+    <Button label="Cancel deletion" disabled={deleteBusy} onPress={()=>{setDeleting(false);setDeletePassword('');setDeleteWord('');setError('')}}/>
+   </>}
   </View>}
  </View>;
 }
 
-export function Account(){const {session,signIn,signOut}=useAuth();const dispatch=useDispatch();const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [entries,setEntries]=useState<Entry[]>([]);const [recovering,setRecovering]=useState(false);const [kind,setKind]=useState('study');const [title,setTitle]=useState('');const [body,setBody]=useState('');
- useEffect(()=>{let alive=true;setEntries([]);setTitle('');setBody('');if(session)api('/rest/v1/sanctuary_entries?select=*&order=created_at.desc','GET',undefined,session.access_token).then(x=>{if(alive)setEntries(x);}).catch(e=>{if(alive)setMsg(String(e));});return()=>{alive=false;};},[session]);
+export function Account({navigation}:any){const {session}=useAuth();return <AccountContent key={session?.user.id||'guest'} navigation={navigation}/>;}
+function AccountContent({navigation}:any){const {session,signIn,signOut}=useAuth();const dispatch=useDispatch();const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [entries,setEntries]=useState<Entry[]>([]);const [recovering,setRecovering]=useState(false);const [kind,setKind]=useState('study');const [editingEntry,setEditingEntry]=useState<string|null>(null);const [title,setTitle]=useState('');const [body,setBody]=useState('');
+ useFocusEffect(useCallback(()=>{let alive=true;if(session)api('/rest/v1/sanctuary_entries?select=*&order=created_at.desc','GET',undefined,session.access_token).then(x=>{if(alive&&Array.isArray(x))setEntries(x);}).catch(e=>{if(alive)setMsg(String(e));});return()=>{alive=false;};},[session?.user.id,session?.access_token]));
  async function login(register:boolean){if(!email.trim()||password.length<8){setMsg('Enter an email and a password of at least 8 characters.');return;}setBusy(true);try{setMsg(await signIn(email.trim(),password,register));setPassword('');dispatch(clearChat());}catch(e){setMsg(String(e));}finally{setBusy(false);}}
- async function save(){if(!session||!title.trim())return;setBusy(true);try{const x=await api('/rest/v1/sanctuary_entries','POST',{kind,title:title.trim(),body},session.access_token);setEntries(old=>[x[0],...old]);setTitle('');setBody('');setMsg('Saved.');}catch(e){setMsg(String(e));}finally{setBusy(false);}}
- return <Page><AppearancePicker/><Text style={S.title}>My Sanctuary</Text>{!session&&recovering?
+ async function save(){if(!session||!title.trim())return;setBusy(true);try{const x=await api('/rest/v1/sanctuary_entries'+(editingEntry?'?id=eq.'+editingEntry:''),editingEntry?'PATCH':'POST',{kind,title:title.trim(),body},session.access_token);if(!Array.isArray(x)||!x[0])throw Error('No saved entry returned.');setEntries(old=>editingEntry?old.map(e=>e.id===editingEntry?x[0]:e):[x[0],...old]);setEditingEntry(null);setTitle('');setBody('');setMsg('Saved.');}catch(e){setMsg(String(e));}finally{setBusy(false);}}
+ return <Page><BrandSignature subtitle="Your personal sanctuary"/><Text style={S.title}>My Sanctuary</Text><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Home',{screen:'Settings'})} style={S.chip}><Text style={S.body}>App preferences and settings ›</Text></Pressable>{!session&&recovering?
  <PasswordRecovery initialEmail={email}
  onClose={()=>setRecovering(false)}
  onDone={()=>{setRecovering(false);setPassword('');setMsg('Password updated. Sign in with your new password.');}}/>
- :!session?<><Text style={S.body}>Create your personal account for private study notes, prayer and encounter journals, bookmarks and progress.</Text><TextInput style={S.input} placeholder="Email" placeholderTextColor={p.muted} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail}/><TextInput style={S.input} placeholder="Password" placeholderTextColor={p.muted} secureTextEntry value={password} onChangeText={setPassword}/><Button label="Sign in" disabled={busy||!configured} onPress={()=>void login(false)}/><Button label="Forgot password?" disabled={busy||!configured} onPress={()=>{setMsg("");setPassword("");setRecovering(true);}}/><Button label="Create account" disabled={busy||!configured} onPress={()=>void login(true)}/>{!configured&&<Text style={S.muted}>Account service has not been configured.</Text>}</>:<><AccountProfile key={session.user.id} session={session}/><Text style={S.eyebrow}>PRIVATE JOURNAL</Text><Text style={S.muted}>Entries are stored in your account with database access controls. Not end-to-end encrypted; avoid highly sensitive information.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['study','prayer','encounter','bookmark'].map(x=><Pressable key={x} onPress={()=>setKind(x)} style={[S.card,kind===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View><TextInput style={S.input} placeholder="Title" placeholderTextColor={p.muted} value={title} onChangeText={setTitle} maxLength={200}/><TextInput style={[S.input,{minHeight:110}]} placeholder="Private reflection" placeholderTextColor={p.muted} value={body} onChangeText={setBody} multiline maxLength={20000}/><Button label="Save entry" disabled={busy||!title.trim()} onPress={()=>void save()}/>{entries.map(e=><View key={e.id} style={S.card}><Text style={S.eyebrow}>{e.kind}</Text><Text style={S.heading}>{e.title}</Text><Text style={S.body}>{e.body}</Text><Button label="Delete entry" disabled={busy} onPress={async()=>{setBusy(true);try{await api('/rest/v1/sanctuary_entries?id=eq.'+e.id,'DELETE',undefined,session.access_token);setEntries(old=>old.filter(x=>x.id!==e.id));}catch(err){setMsg(String(err));}finally{setBusy(false);}}}/></View>)}<Button label="Sign out" disabled={busy} onPress={()=>{dispatch(clearChat());setEntries([]);setMsg('');signOut();}}/></>}<Text style={S.muted}>{msg}</Text></Page>}
+ :!session?<><Text style={S.body}>Create your personal account for private study notes, prayer and encounter journals, bookmarks and progress.</Text><TextInput style={S.input} placeholder="Email" placeholderTextColor={p.muted} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail}/><TextInput style={S.input} placeholder="Password" placeholderTextColor={p.muted} secureTextEntry value={password} onChangeText={setPassword}/><Button label="Sign in" disabled={busy||!configured} onPress={()=>void login(false)}/><Button label="Forgot password?" disabled={busy||!configured} onPress={()=>{setMsg("");setPassword("");setRecovering(true);}}/><Button label="Create account" disabled={busy||!configured} onPress={()=>void login(true)}/>{!configured&&<Text style={S.muted}>Account service has not been configured.</Text>}</>:<><AccountProfile key={session.user.id} session={session} onDeleted={()=>{dispatch(clearChat());signOut();Alert.alert('Account deleted','Your online account was removed.');}}/><Text style={S.eyebrow}>ACCOUNT-SYNCED JOURNAL</Text><Pressable accessibilityRole="button" style={S.chip} onPress={()=>navigation.navigate('Home',{screen:'PersonalSanctuary'})}><Text style={S.body}>Open device journal ›</Text></Pressable><Text style={S.muted}>Entries are stored in your account with database access controls. Not end-to-end encrypted; avoid highly sensitive information.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['study','prayer','encounter','bookmark'].map(x=><Pressable key={x} onPress={()=>setKind(x)} style={[S.chip,kind===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View><TextInput style={S.input} placeholder="Title" placeholderTextColor={p.muted} value={title} onChangeText={setTitle} maxLength={200}/><TextInput style={[S.input,{minHeight:110}]} placeholder="Private reflection" placeholderTextColor={p.muted} value={body} onChangeText={setBody} multiline maxLength={20000}/><Button label={editingEntry?"Save changes":"Save entry"} disabled={busy||!title.trim()} onPress={()=>void save()}/>{editingEntry&&<Button label="Cancel editing" disabled={busy} onPress={()=>{setEditingEntry(null);setTitle("");setBody("");}}/>}{entries.map(e=><View key={e.id} style={S.card}><Text style={S.eyebrow}>{e.kind}</Text><Text style={S.heading}>{e.title}</Text><Text style={S.body}>{e.body}</Text><Button label="Edit entry" disabled={busy} onPress={()=>{if(title.trim()||body.trim()){setMsg("Save or cancel your current draft before editing another entry.");return;}setEditingEntry(e.id);setKind(e.kind);setTitle(e.title);setBody(e.body);setMsg("Entry opened in the editor above.");}}/><Button label="Delete entry" disabled={busy} onPress={()=>Alert.alert("Delete this reflection?","This permanently removes the account-synced entry.",[{text:"Cancel",style:"cancel"},{text:"Delete",style:"destructive",onPress:async()=>{setBusy(true);try{await api('/rest/v1/sanctuary_entries?id=eq.'+e.id,'DELETE',undefined,session.access_token);setEntries(old=>old.filter(x=>x.id!==e.id));if(editingEntry===e.id){setEditingEntry(null);setTitle("");setBody("");}}catch(err){setMsg(String(err));}finally{setBusy(false);}}}])}/></View>)}<Button label="Sign out" disabled={busy} onPress={()=>{dispatch(clearChat());setEntries([]);setMsg('');signOut();}}/></>}<Text style={S.muted}>{msg}</Text></Page>}

@@ -14,6 +14,8 @@ import StudyPathScreen from '../screens/StudyPathScreen';
 // src/navigation/RootNavigator.tsx
 
 import React from 'react';
+import {BrandMark} from '../components/BrandIdentity';
+import {useWindowDimensions} from 'react-native';
 
 import Svg, { Path } from 'react-native-svg';
 
@@ -64,11 +66,18 @@ const HomeStackNavigator = () => {
       screenOptions={{
         headerShown: false,
         headerTintColor: palette.text,
+        headerBackTitle:'Home',
+        gestureEnabled:true,
+        fullScreenGestureEnabled:false,
+        headerBackTitleVisible:false,
+        headerShadowVisible:false,
+        headerTransparent:false,
+        contentStyle:{backgroundColor:palette.background},
         headerStyle: {backgroundColor: palette.panel},
         animation: 'default',
       }}
     >
-      <Stack.Screen name="HomeTab" component={SanctuaryHome} />
+      <Stack.Screen name="HomeTab" component={SanctuaryHome} options={{title:"Home"}} />
       <Stack.Screen name="BibleLibrary" component={BibleLibraryScreen} options={{headerShown:true,title:"Scripture Library"}} />
       <Stack.Screen name="SacredSpaces" component={SacredSpacesScreen} options={{headerShown:true,title:"Sacred Spaces"}} />
       <Stack.Screen name="PersonalSanctuary" component={PersonalSanctuaryScreen} options={{headerShown:true,title:"My Sanctuary"}} />
@@ -99,6 +108,8 @@ const CalendarStackNavigator = () => {
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
+        gestureEnabled:true,
+        fullScreenGestureEnabled:true,
       }}
     >
       <Stack.Screen name="CalendarTab" component={CalendarScreen} />
@@ -113,6 +124,8 @@ const LexiconStackNavigator = () => {
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
+        gestureEnabled:true,
+        fullScreenGestureEnabled:false,
       }}
     >
       <Stack.Screen name="LexiconTab" component={LexiconScreen} />
@@ -124,32 +137,37 @@ const LexiconStackNavigator = () => {
 // Root Navigator - Bottom Tab Navigation
 export const RootNavigator = () => {
   const {colors:palette}=useAppearance();
+  const {width}=useWindowDimensions();
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.gold,
         tabBarInactiveTintColor: palette.muted,
-        tabBarBackground: ()=> <NavigationGlassBackdrop/>,
+        tabBarHideOnKeyboard: true,
+        tabBarBackground:()=> <NavigationGlassBackdrop/>,
         tabBarStyle: {
-          marginHorizontal: 12,
-          marginBottom: 10,
+          marginHorizontal: width>=760?32:12,
+          marginBottom: 6,
           borderRadius: 26,
+          borderCurve:'continuous',
           borderWidth: 1,
-          borderColor: 'rgba(219,190,135,0.25)',
-          shadowColor: '#000',
-          shadowOpacity: 0.35,
-          shadowRadius: 18,
-          elevation: 8,
+          borderColor: palette.border,
+          borderTopWidth:1,
+          shadowColor:'#000',
+          shadowOpacity: .12,
+          shadowRadius: 12,
+          shadowOffset:{width:0,height:4},
+          elevation: 0,
           backgroundColor: 'transparent',
-          borderTopColor: palette.border,
-          borderTopWidth: 1,
-          paddingBottom: 7,
-          paddingTop: 6,
-          minHeight: 66,
+          paddingTop: 5,
+          paddingBottom: 6,
+          minHeight: 64,
         },
+        tabBarItemStyle:{minWidth:0},
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: width>=760?12:10,
+          fontWeight:'600',
           marginBottom: 4,
         },
       }}
@@ -161,7 +179,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Home',
           tabBarIcon: ({ color, size }) => (
-            <SacredIcon name="Home" color={color} size={size}/>
+            <BrandMark size={size+4}/>
           ),
         }}
       />
@@ -172,6 +190,7 @@ export const RootNavigator = () => {
         component={CalendarStackNavigator}
         options={{
           tabBarLabel: 'Calendar',
+          ...(width<760?{tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const}}:{}),
           tabBarIcon: ({ color, size }) => (
             <SacredIcon name="Calendar" color={color} size={size}/>
           ),
@@ -207,7 +226,8 @@ export const RootNavigator = () => {
         name="Lexicon"
         component={LexiconStackNavigator}
         options={{
-          tabBarLabel: 'Ελληνικά',
+          tabBarLabel: 'Greek',
+          ...(width<760?{tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const}}:{}),
           tabBarIcon: ({ color, size }) => (
             <SacredIcon name="Lexicon" color={color} size={size}/>
           ),

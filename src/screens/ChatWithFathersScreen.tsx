@@ -1,20 +1,27 @@
 import {resolveFatherPortrait} from '../components/FatherPortraits';
 import {openFatherWork} from '../data/FatherReading';
 import {useState as useGalleryState} from 'react';
-import FathersGallery,{FathersProfileFrame} from '../components/FathersGallery';
-import { Linking, Alert } from 'react-native';
+import FathersGallery,{findAuthor} from '../components/FathersGallery';
+import {BrandMark} from '../components/BrandIdentity';
+import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
+import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
+import Svg,{Path} from 'react-native-svg';
+import { Linking, Alert, Share } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
 import React, { useState, useRef, useEffect } from 'react';
-import {View,Text,TextInput,ScrollView,TouchableOpacity,KeyboardAvoidingView} from '@theme/Appearance';
-import {StyleSheet,ActivityIndicator,Platform,Image} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {View,Text,TextInput,ScrollView,Pressable,KeyboardAvoidingView,Keyboard,Modal,ActivityIndicator,Platform,Image,useWindowDimensions,PanResponder} from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/Auth';
 import type { RootState, AppDispatch } from '@store/index';
 import { addMessage, clearThread, ChatMessage } from '@store/slices/chatSlice';
+import {findBook,isNewTestament} from '../data/scriptureBooks';
+import {localStudy} from '../services/local-study';
 import { sendMessageToFathers } from '@services/patristic-ai-service';
 
 type Message = ChatMessage;
 const EMPTY: Message[] = [];
+const starters:Record<string,string[]>={paul:['How do I live as a son of God?','What does it mean to hear the Spirit?'],john:['How do I abide in Christ?','What does eternal life mean now?'],peter:['How do I remain faithful in suffering?','What is participation in divine life?'],mary:['What does it mean to receive the Word?','How can I grow in faithfulness?'],ignatius:['What is unity in Christ?','How do I follow Christ in suffering?'],irenaeus:['How does Christ restore Adam?','What is the purpose of human creation?'],athanasius:['Why did God become human?','What is deification by grace?'],basil:['How do I live in the Holy Spirit?','What does prayer teach us?'],gregory:['Why does spiritual growth never end?','How do I seek God in darkness?'],cyril:['What does union with Christ mean?','How does the incarnation heal us?'],isaac:['How do I grow in mercy?','What is the purpose of silence?'],ephrem:['What does Paradise reveal about God?','How does Scripture speak in symbols?'],maximus:['What does the Logos mean for creation?','How does virtue lead toward union?'],chrysostom:['How should I live the Gospel daily?','What does Paul teach about grace?']};
 
 
 const scriptureTargets: Record<string,[string,string]> = {
@@ -76,7 +83,7 @@ function openStudyReading(navigation:any,title:string,url:string){
  Alert.alert('Unable to open Scripture Library');
 }
 
-const readingLinks: Record<string,string[][]> = {"paul": [["Romans 8", "https://www.biblegateway.com/passage/?version=KJV&search=Romans+8"], ["Galatians 4", "https://www.biblegateway.com/passage/?version=KJV&search=Galatians+4"], ["2 Corinthians 3", "https://www.biblegateway.com/passage/?version=KJV&search=2+Corinthians+3"]], "john": [["John 1", "https://www.biblegateway.com/passage/?version=KJV&search=John+1"], ["John 15\u201317", "https://www.biblegateway.com/passage/?version=KJV&search=John+15-17"], ["First John", "https://www.biblegateway.com/passage/?version=KJV&search=1+John"]], "peter": [["First Peter", "https://www.biblegateway.com/passage/?version=KJV&search=1+Peter"], ["Second Peter", "https://www.biblegateway.com/passage/?version=KJV&search=2+Peter"]], "mary": [["The Annunciation", "https://www.biblegateway.com/passage/?version=KJV&search=Luke+1"], ["The Incarnation", "https://www.biblegateway.com/passage/?version=KJV&search=Luke+2"], ["Mary at Cana", "https://www.biblegateway.com/passage/?version=KJV&search=John+2"]], "ignatius": [["Letter to the Ephesians", "https://www.newadvent.org/fathers/0104.htm"]], "irenaeus": [["Against Heresies", "https://www.newadvent.org/fathers/0103.htm"], ["Union with God \u2014 Book V.1", "https://www.newadvent.org/fathers/0103501.htm"]], "athanasius": [["On the Incarnation", "https://www.newadvent.org/fathers/2802.htm"]], "basil": [["On the Holy Spirit", "https://www.newadvent.org/fathers/3203.htm"]], "gregory": [["The Life of Moses", "https://voicesofthefathers.org/library/life-of-moses"]], "cyril": [["Commentary on John", "https://adfonteslibrary.org/cyril"]], "isaac": [["Mystic Treatises", "https://www.atour.com/library/religion/20120113a.html"]], "ephrem": [["Hymns on Paradise \u2014 selections", "https://katholikon.org/ephrem-the-syrian/hymns-on-paradise"]], "maximus": [["Ambigua \u2014 edition reference", "https://books.google.com/books/about/On_Difficulties_in_the_Church_Fathers_Am.html?id=jDEZngEACAAJ"]], "chrysostom": [["Homilies on Romans", "https://www.newadvent.org/fathers/2102.htm"]]};
+const readingLinks: Record<string,string[][]> = {"paul": [["Romans 8", "https://www.biblegateway.com/passage/?version=NASB&search=Romans+8"], ["Galatians 4", "https://www.biblegateway.com/passage/?version=NASB&search=Galatians+4"], ["2 Corinthians 3", "https://www.biblegateway.com/passage/?version=NASB&search=2+Corinthians+3"]], "john": [["John 1", "https://www.biblegateway.com/passage/?version=NASB&search=John+1"], ["John 15\u201317", "https://www.biblegateway.com/passage/?version=NASB&search=John+15-17"], ["First John", "https://www.biblegateway.com/passage/?version=NASB&search=1+John"]], "peter": [["First Peter", "https://www.biblegateway.com/passage/?version=NASB&search=1+Peter"], ["Second Peter", "https://www.biblegateway.com/passage/?version=NASB&search=2+Peter"]], "mary": [["The Annunciation", "https://www.biblegateway.com/passage/?version=NASB&search=Luke+1"], ["The Incarnation", "https://www.biblegateway.com/passage/?version=NASB&search=Luke+2"], ["Mary at Cana", "https://www.biblegateway.com/passage/?version=NASB&search=John+2"]], "ignatius": [["Letter to the Ephesians", "https://www.newadvent.org/fathers/0104.htm"]], "irenaeus": [["Against Heresies", "https://www.newadvent.org/fathers/0103.htm"], ["Union with God \u2014 Book V.1", "https://www.newadvent.org/fathers/0103501.htm"]], "athanasius": [["On the Incarnation", "https://www.newadvent.org/fathers/2802.htm"]], "basil": [["On the Holy Spirit", "https://www.newadvent.org/fathers/3203.htm"]], "gregory": [["On the Making of Man", "https://www.newadvent.org/fathers/2914.htm"], ["The Great Catechism", "https://www.newadvent.org/fathers/2908.htm"]], "cyril": [["Commentary on John, Book IV", "https://tertullian.org/fathers/cyril_on_john_04_book4.htm"]], "isaac": [["Mystic Treatises (Wensinck, 1923)", "https://en.wikisource.org/wiki/Mystic_Treatises"]], "ephrem": [["Hymns on the Nativity", "https://www.newadvent.org/fathers/3703.htm"]], "maximus": [["Four Hundred Chapters on Love", "https://nicaealibrary.com/works/maximus-chapters-on-love"]], "chrysostom": [["Homilies on Romans", "https://www.newadvent.org/fathers/2102.htm"]]};
 const historicalBackground: Record<string,string[]> = {"paul": ["First century", "Apostolic witness to Christ, adoption, resurrection and life in the Spirit."], "john": ["First century", "The Johannine tradition explores the Logos, divine life, love and abiding in Christ."], "peter": ["First century", "Apostolic witness to Christ, holiness, hope and faithful endurance."], "mary": ["First century", "Mother of Jesus and biblical witness to the incarnation and faithful discipleship."], "ignatius": ["Early second century", "Bishop of Antioch whose letters emphasize Christ, unity and martyrdom."], "irenaeus": ["Second century", "Bishop of Lyons who defended apostolic faith and humanity's restoration in Christ."], "athanasius": ["Fourth century", "Bishop of Alexandria and defender of the eternal divinity of the Son."], "basil": ["Fourth century", "Cappadocian theologian of the Holy Spirit, prayer and communal Christian life."], "gregory": ["Fourth century", "Cappadocian theologian of divine likeness and continual spiritual growth."], "cyril": ["Fifth century", "Alexandrian theologian of the incarnation and participation in Christ."], "isaac": ["Seventh century", "East Syriac ascetical writer known for prayer, contemplation and divine mercy."], "ephrem": ["Fourth century", "Syriac poet and theologian of Paradise, incarnation and sacred symbolism."], "maximus": ["Seventh century", "Theologian of the Logos, human freedom and participation in divine life."], "chrysostom": ["Fourth to fifth century", "Preacher and biblical interpreter known for his pastoral and ethical teaching."]};
 const portraitSources: Record<string,string> = {"paul": "https://commons.wikimedia.org/wiki/File:Rublev_Saint_Paul.jpg", "mary": "https://commons.wikimedia.org/wiki/File:Virgin_of_Vladimir.jpg", "chrysostom": "https://commons.wikimedia.org/wiki/File:Johnchrysostom.jpg", "john": "https://commons.wikimedia.org/wiki/File:John_Evangelist.jpg", "peter": "https://commons.wikimedia.org/wiki/File:St_Peter_Icon_Sinai_7th_century.jpg", "ignatius": "https://commons.wikimedia.org/wiki/File:Ignatius_of_Antioch.jpg", "irenaeus": "https://commons.wikimedia.org/wiki/File:Saint_Irenaeus.jpg", "athanasius": "https://commons.wikimedia.org/wiki/File:Athanasius_I.jpg", "basil": "https://commons.wikimedia.org/wiki/File:Basil_of_Caesarea.jpg", "gregory": "https://commons.wikimedia.org/wiki/File:Gregory_of_Nyssa.jpg", "cyril": "https://commons.wikimedia.org/wiki/File:Cyril_of_Alexandria.jpg", "isaac": "https://commons.wikimedia.org/wiki/File:Isaac_Sirin.jpg", "ephrem": "https://commons.wikimedia.org/wiki/File:Ephrem.jpg", "maximus": "https://commons.wikimedia.org/wiki/File:Athonite_Fresco_Icon_of_Saint_Maximos_the_Confessor.jpg"};
 const portraits: Record<string,number> = {paul: require("../../assets/images/fathers/paul.jpg"),john: require("../../assets/images/fathers/john.jpg"),peter: require("../../assets/images/fathers/peter.jpg"),mary: require("../../assets/images/fathers/mary.jpg"),irenaeus: require("../../assets/images/fathers/irenaeus.jpg"),athanasius: require("../../assets/images/fathers/athanasius.jpg"),basil: require("../../assets/images/fathers/basil.jpg"),gregory: require("../../assets/images/fathers/gregory.jpg"),chrysostom: require("../../assets/images/fathers/chrysostom.jpg")};
@@ -100,6 +107,18 @@ const studyLibrary: Record<string,string[]> = {
 
 export default function ChatWithFathersScreen({navigation}:any) {
  const [showFatherGallery,setShowFatherGallery]=useGalleryState(true);
+ const {colors:c,dark}=useAppearance();
+ const [details,setDetails]=useState(false);
+ const [readingSize,setReadingSize]=useState(17);
+ const [menuOpen,setMenuOpen]=useState(false);
+ const nearBottom=useRef(true);
+ const [keyboardOpen,setKeyboardOpen]=useState(false);
+ const composerRef=useRef<React.ComponentRef<typeof TextInput>>(null);
+ useEffect(()=>{
+  const show=Keyboard.addListener('keyboardDidShow',()=>setKeyboardOpen(true));
+  const hide=Keyboard.addListener('keyboardDidHide',()=>setKeyboardOpen(false));
+  return ()=>{show.remove();hide.remove();};
+ },[]);
 
   const dispatch = useDispatch<AppDispatch>();
   const {session}=useAuth();
@@ -107,24 +126,33 @@ export default function ChatWithFathersScreen({navigation}:any) {
   sessionRef.current=session;
   const [profile,setProfile]=useState('paul');
   const [errorText,setErrorText]=useState('');
-  const thread = `${session?.user.id ?? "guest"}:${profile}`;
-  const messages = useSelector((state: RootState) => session ? state.chat.threads[thread] ?? EMPTY : EMPTY);
+  const [consent,setConsent]=useState(false);
+  const [consentReady,setConsentReady]=useState(false);
+  const [mode,setMode]=useState<'library'|'live'>('library');
+  const [pending,setPending]=useState('');
+  const thread = `${session?.user.id ?? "guest"}:${profile}:${mode}`;
+  const messages = useSelector((state: RootState) => state.chat.threads[thread] ?? EMPTY);
   const inFlight = useRef(false);
   const mounted = useRef(true);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;}},[]);
-  useEffect(()=>{setInputText("");setErrorText("");},[session?.user.id]);
+  useEffect(()=>{setInputText("");setErrorText("");setConsent(false);setConsentReady(false);let active=true;const id=session?.user.id;if(id)AsyncStorage.getItem('pm.ai.openai.consent.v1.'+id).then(v=>{if(active)setConsent(v==='yes')}).catch(()=>{}).finally(()=>{if(active)setConsentReady(true)});return()=>{active=false};},[session?.user.id]);
+  async function allowAI(){if(!session)return;const id=session.user.id;try{await AsyncStorage.setItem('pm.ai.openai.consent.v1.'+id,'yes');if(sessionRef.current?.user.id===id)setConsent(true)}catch{setErrorText('Unable to save your privacy preference.')}}
+  async function withdrawAI(){if(!session||inFlight.current)return;const id=session.user.id;try{await AsyncStorage.removeItem('pm.ai.openai.consent.v1.'+id);if(sessionRef.current?.user.id===id){setConsent(false);setMode('library');setMenuOpen(false);setInputText('');setErrorText('');}}catch{setErrorText('Unable to update your privacy preference.');}}
+  function reportAnswer(answer:string){Alert.alert('Report an answer','Review the answer before sharing it with the ministry. No report is sent automatically.',[{text:'Cancel',style:'cancel'},{text:'Share report',onPress:()=>void Share.share({message:'Patristic Mystic answer report · '+profile+'\n\n'+answer}).catch(()=>{})}]);}
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
-    scrollViewRef.current?.scrollToEnd({ animated: true });
-  }, [messages]);
+    if((messages.length||pending)&&nearBottom.current)scrollViewRef.current?.scrollToEnd({animated:true});
+  }, [messages,keyboardOpen,pending]);
 
   const handleSendMessage = async () => {
-    if (!inputText.trim() || inFlight.current || !session) return;
+    if (!inputText.trim() || inFlight.current || (mode==='live'&&(!session||!consent))) return;
+    setDetails(false);setMenuOpen(false);nearBottom.current=true;
+    Keyboard.dismiss();
     inFlight.current=true;
-    const token=session.access_token; setErrorText('');
+    const token=session?.access_token; const owner=session?.user.id; setErrorText('');
 
     // Add user message
     const userMessage: Message = {
@@ -135,11 +163,10 @@ export default function ChatWithFathersScreen({navigation}:any) {
     };
 
     // Commit the exchange only after a successful response. Failed drafts remain editable.
-    setLoading(true);
+    setLoading(true);setPending(userMessage.content);setInputText('');
 
     try {
-      // Call Claude API with patristic context
-      const response = await sendMessageToFathers(userMessage.content, messages, profile, token);
+      const response = mode==='library'?localStudy(userMessage.content,profile,findAuthor(profiles.find(p=>p.id===profile)?.name||profile),messages.filter(m=>m.role==='user').slice(-3).map(m=>m.content)):await sendMessageToFathers(userMessage.content, messages, profile, token, findAuthor(profiles.find(p=>p.id===profile)?.name||profile));
 
       // Add father's response
       const fatherMessage: Message = {
@@ -150,16 +177,16 @@ export default function ChatWithFathersScreen({navigation}:any) {
         source: response.sources,
       };
 
-      if(mounted.current && sessionRef.current?.access_token===token) {
+      if(mounted.current && sessionRef.current?.user.id===owner) {
         dispatch(addMessage({thread,message:userMessage}));
         dispatch(addMessage({thread,message:fatherMessage}));
         setInputText("");
       }
     } catch (error) {
-      if(mounted.current && sessionRef.current?.access_token===token) setErrorText(error instanceof Error ? error.message : 'Unable to answer.');
+      if(mounted.current && sessionRef.current?.user.id===owner){setInputText(userMessage.content);setErrorText(error instanceof Error ? error.message : 'Unable to answer.');}
     } finally {
       inFlight.current=false;
-      if(mounted.current) setLoading(false);
+      if(mounted.current){setLoading(false);setPending('');}
     }
   };
 
@@ -167,352 +194,95 @@ export default function ChatWithFathersScreen({navigation}:any) {
     dispatch(clearThread(thread));
   };
 
-  return showFatherGallery ? <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{setProfile(id as any);setShowFatherGallery(false);}} /> : <FathersProfileFrame profiles={profiles} profile={profile} onBack={()=>setShowFatherGallery(true)}>{((
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
-      style={styles.container}
-    >
-      <View style={styles.header}>
-        <Text style={styles.title}>Chat with the Fathers</Text>
-        <Text style={styles.subtitle}>
-          AI historical study · separate conversations per figure, kept for this session
-        </Text>
-        {messages.length > 0 && (
-          <TouchableOpacity disabled={loading} onPress={handleClearChat} style={styles.clearButton}>
-            <Text style={styles.clearButtonText}>Clear this conversation</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
-      <ScrollView horizontal style={{maxHeight:62,flexGrow:0}} contentContainerStyle={{padding:8,gap:8}} showsHorizontalScrollIndicator={false}>{profiles.map(p=><TouchableOpacity accessibilityRole="button" accessibilityState={{selected:profile===p.id}} key={p.id} disabled={loading} onPress={()=>{if(profile!==p.id){setErrorText('');setInputText('');setProfile(p.id);}}} style={{padding:12,borderRadius:14,backgroundColor:profile===p.id?'#dbb578':'#302820'}}><Text style={{color:profile===p.id?'#171410':'#f0e4d1'}}>{p.name}</Text></TouchableOpacity>)}</ScrollView>
-      <Text style={{padding:10,color:'#dbb578'}}>Study perspective: {profiles.find(p=>p.id===profile)?.name} · historical reconstruction</Text>
-      <ScrollView
-        ref={scrollViewRef}
-        style={styles.messagesContainer}
-        contentContainerStyle={styles.messagesContent}
-      >
-        {messages.length === 0 ? (
-          <View style={styles.emptyState}>
-            
-
-{resolveFatherPortrait(profile,profile,portraits) ? (
-  <Image source={resolveFatherPortrait(profile,profile,portraits)}
-    resizeMode="contain"
-    style={{width:150,height:205,borderRadius:18,
-      marginBottom:16,backgroundColor:'#24211d'}}/>
-) : (
-  <View style={{width:80,height:80,borderRadius:40,
-    borderWidth:1,borderColor:'#dbb578',
-    alignItems:'center',justifyContent:'center',marginBottom:16}}>
-    <Text style={{fontSize:30,color:'#dbb578'}}>
-      {profiles.find(p=>p.id===profile)?.name.charAt(0)}
-    </Text>
-  </View>
-)}
-<Text style={{color:'#c5a36a',letterSpacing:2,
-marginBottom:14}}>
-{historicalBackground[profile]?.[0]}
-</Text>
-{resolveFatherPortrait(profile,profile,portraits)&&(
- <TouchableOpacity accessibilityRole="link"
-  onPress={()=>((target:string)=>openFatherWork(navigation,'',target))(portraitSources[profile]).catch(
-   ()=>Alert.alert("Unable to open artwork source")
-  )}>
-  <Text style={{fontSize:12,color:'#c5a36a',
-    marginBottom:12,textAlign:'center'}}>
-   Traditional depiction · Artwork source ↗
-  </Text>
- </TouchableOpacity>
-)}
-
-<Text style={{color:'#f0e4d1',fontSize:15,
-lineHeight:23,textAlign:'center',marginBottom:18}}>
-{historicalBackground[profile]?.[1]}
-</Text>
-
-<Text style={{fontSize:12,letterSpacing:3,
-color:'#dbb578',marginBottom:12}}>
-HISTORICAL STUDY
-</Text>
-<Text style={{fontSize:26,color:'#dbb578',
-fontFamily:'Georgia',textAlign:'center'}}>
-{profiles.find(p=>p.id===profile)?.name}
-</Text>
-<Text style={{fontSize:17,color:'#dbb578',
-marginVertical:15,textAlign:'center'}}>
-{studyLibrary[profile]?.[0]}
-</Text>
-<Text style={{color:'#f0e4d1',textAlign:'center',
-lineHeight:24}}>
-{profiles.find(p=>p.id===profile)?.style}
-</Text>
-<View style={{width:'100%',padding:20,
-marginTop:24,borderRadius:22,borderWidth:1,
-borderColor:'#534735',backgroundColor:'#24211d'}}>
-<Text style={{color:'#dbb578',fontWeight:'600',
-letterSpacing:2,marginBottom:12}}>
-PRIMARY SOURCES
-</Text>
-<Text style={{color:'#f0e4d1',fontSize:16,lineHeight:25}}>
-{studyLibrary[profile]?.[1]}
-</Text>
-{(readingLinks[profile] || []).map(([title,url])=>(
-  <TouchableOpacity key={url}
-    accessibilityRole="link"
-    onPress={()=>openStudyReading(navigation,title,url)}
-    style={{padding:15,marginTop:10,
-      borderRadius:14,borderWidth:1,
-      borderColor:'#534735',
-      backgroundColor:'#302820'}}>
-    <Text style={{color:'#dbb578',
-      fontWeight:'600',fontSize:15}}>
-      {title} ↗
-    </Text>
-    <Text style={{color:'#b8a88f',fontSize:12,
-      marginTop:5}}>{url.includes('biblegateway.com')?'Read in Scripture Library':'Open external source'}</Text>
-  </TouchableOpacity>
-))}
-
-</View>
-<Text style={{color:'#b8a88f',marginTop:22,
-textAlign:'center',lineHeight:22}}>
-Explore these historical writings without an account.
-Interactive AI research requires a configured account service.
-</Text>
-</View>
-        ) : (
-          messages.map((msg, index) => (
-            <View
-              key={msg.id}
-              style={[styles.messageWrapper, msg.role === 'user' && styles.userWrapper]}
-            >
-              <View
-                style={[
-                  styles.messageBubble,
-                  msg.role === 'user' ? styles.userMessage : styles.fatherMessage,
-                ]}
-              >
-                <Text style={[styles.messageText, msg.role === 'user' && styles.userText]}>
-                  {msg.content}
-                </Text>
-                {msg.source && (
-                  <Text style={styles.sourceText}>
-                    {'\n'}— {msg.source}
-                  </Text>
-                )}
-              </View>
-            </View>
-          ))
-        )}
-        {loading && (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#6B4423" />
-            <Text style={styles.loadingText}>Researching your question…</Text>
+  const person=profiles.find(p=>p.id===profile);
+  const portrait=resolveFatherPortrait(profile,profile,portraits);
+  const author=findAuthor(person?.name||profile);
+  const close=()=>{Keyboard.dismiss();setDetails(false);setMenuOpen(false);setShowFatherGallery(true);};
+  const read=(title:string,url:string)=>{close();openStudyReading(navigation,title,url);};
+  const openAccount=()=>{close();navigation.navigate('AccountTab');};
+  const closeRef=useRef(close);closeRef.current=close;
+  const swipeBack=React.useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>g.x0<32&&g.dx>16&&Math.abs(g.dy)<g.dx*.65,onPanResponderRelease:(_,g)=>{if(g.dx>70)closeRef.current()}}),[]);
+  const sendDisabled=loading||!inputText.trim()||(mode==='live'&&(!session||!consent));
+  const scrollLatest=()=>{if((messages.length||pending)&&!details&&nearBottom.current)scrollViewRef.current?.scrollToEnd({animated:false});};
+  const action=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:12,opacity:pressed?.6:1})}><Text style={{color:c.gold,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
+  return <>
+   <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{
+    if(inFlight.current)return;
+    setProfile(id);nearBottom.current=true;setMenuOpen(false);setMode('library');setInputText('');setErrorText('');setDetails(false);setShowFatherGallery(false);
+   }}/>
+   <Modal visible={!showFatherGallery} presentationStyle="fullScreen" animationType="fade" onRequestClose={close}>
+    <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}>
+     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,backgroundColor:c.background}}>
+      <SafeAreaView {...swipeBack.panHandlers} edges={keyboardOpen?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
+       <View style={{flex:1,minHeight:0,width:'100%',maxWidth:850,alignSelf:'center'}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:7,borderBottomWidth:1,borderColor:c.border,backgroundColor:c.panel}}>
+         <Pressable accessibilityRole="button" accessibilityLabel="Back to Fathers" onPress={close} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M15 5L8 12L15 19" stroke={c.gold} strokeWidth={2} strokeLinecap="round" fill="none"/></Svg></Pressable>
+         {portrait?<Image source={portrait} resizeMode="contain" style={{width:44,height:44,borderRadius:22,backgroundColor:c.quiet,borderWidth:2,borderColor:c.gold}}/>:<BrandMark size={40}/>}
+         <View style={{flex:1,minWidth:0,gap:2}}>
+          <Text numberOfLines={2} style={{fontSize:16,lineHeight:21,fontWeight:'600',color:c.text}}>{person?.name}</Text>
+          <Text numberOfLines={1} style={{fontSize:11,color:c.muted}}>Historical dialogue · AI</Text>
+         </View>
+         <Pressable accessibilityRole="button" accessibilityLabel="Show or hide primary sources" accessibilityState={{expanded:details}} onPress={()=>{Keyboard.dismiss();setDetails(v=>!v)}} style={{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}>
+          <Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M12 5V21 M12 5C8 2 5 3 2 4V19C6 18 9 18 12 21C15 18 18 18 22 19V4C19 3 16 2 12 5Z" stroke={c.gold} fill="none" strokeWidth={1.5} strokeLinejoin="round"/></Svg>
+         </Pressable>
+         <Pressable accessibilityRole="button" accessibilityLabel="Conversation options" accessibilityState={{expanded:menuOpen}} onPress={()=>{Keyboard.dismiss();setMenuOpen(v=>!v)}} style={{minHeight:44,minWidth:36,alignItems:'center',justifyContent:'center'}}><Text style={{color:c.gold,fontSize:23,letterSpacing:1}}>···</Text></Pressable>
+        </View>
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:16,paddingVertical:4,borderBottomWidth:1,borderColor:c.border}}>
+         <Text style={{flex:1,color:c.muted,fontSize:11,lineHeight:16}}>{mode==='live'?'AI historical reconstruction':'Scripture and primary-source research · offline'}</Text>
+         <Pressable disabled={loading} accessibilityRole="button" accessibilityLabel={mode==='live'?'Open offline research':'Optional live AI (activation required)'} onPress={()=>{setMode(mode==='live'?'library':'live');setErrorText('');setDetails(false)}} style={{minHeight:44,justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'600',color:c.gold}}>{mode==='live'?'Study':'Live AI'}</Text></Pressable>
+        </View>
+        {menuOpen&&<View style={{margin:12,padding:12,gap:6,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.panel}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:c.text,fontWeight:'600'}}>Reading size</Text>{action('A−',()=>setReadingSize(v=>Math.max(15,v-1)))}{action('A+',()=>setReadingSize(v=>Math.min(25,v+1)))}</View>{session&&consent&&!loading&&action('Withdraw AI consent',()=>Alert.alert('Withdraw AI consent?','Future questions will not be sent to the AI provider unless you consent again. Previously submitted requests cannot be recalled.',[{text:'Cancel',style:'cancel'},{text:'Withdraw',onPress:()=>void withdrawAI()}]))}{action('New conversation',()=>Alert.alert('Start a new conversation?','This clears the current session thread.',[{text:'Cancel',style:'cancel'},{text:'Start new',style:'destructive',onPress:()=>{if(!loading){handleClearChat();setMenuOpen(false);setErrorText('')}}}]))}</View>}
+        <ScrollView ref={scrollViewRef} style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:18,paddingVertical:16,gap:16}} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'} onContentSizeChange={scrollLatest} onLayout={scrollLatest} scrollEventThrottle={100} onScroll={e=>{const n=e.nativeEvent;nearBottom.current=n.contentSize.height-n.layoutMeasurement.height-n.contentOffset.y<130}}>
+         {details&&<View style={{gap:12,padding:16,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,backgroundColor:c.panel}}>
+          <Text style={{...d.type.eyebrow,color:c.gold}}>HISTORICAL BACKGROUND</Text>
+          <Text style={{...d.type.section,color:c.text}}>{historicalBackground[profile]?.[0]}</Text>
+          <Text style={{...d.type.body,color:c.text}}>{historicalBackground[profile]?.[1]}</Text>
+          <Text style={{...d.type.body,color:c.muted}}>{person?.style}</Text>
+          {portrait&&portraitSources[profile]&&<Pressable accessibilityRole="link" onPress={()=>read('',portraitSources[profile])}><Text style={{color:c.gold}}>Traditional depiction · artwork source ↗</Text></Pressable>}
+          <Text style={{...d.type.eyebrow,color:c.gold}}>PRIMARY SOURCES</Text>
+          {author&&<Pressable accessibilityRole="button" onPress={()=>{close();navigation.navigate('Home',{screen:'AncientLibrary',params:{query:author,collection:'Christian',workId:null}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>Read original writings ›</Text></Pressable>}
+          <Text style={{...d.type.body,color:c.text}}>{studyLibrary[profile]?.[1]}</Text>
+          {(readingLinks[profile]||[]).map(([title,url])=><Pressable key={url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center',borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.supporting,color:c.gold}}>{title} ↗</Text></Pressable>)}
+         </View>}
+         {!messages.length&&!pending&&!details&&<View style={{gap:18,paddingTop:8}}>
+          <View style={{alignItems:'center',gap:9,paddingVertical:12}}>
+           {portrait?<View style={{padding:4,borderRadius:22,borderWidth:1,borderColor:c.gold,backgroundColor:c.raised,shadowColor:dark?'#DAB879':'#2C2112',shadowOpacity:dark?.18:.12,shadowRadius:14,shadowOffset:{width:0,height:5}}}><Image source={portrait} resizeMode="contain" style={{width:128,height:140,borderRadius:17,backgroundColor:c.quiet}}/></View>:<BrandMark size={90}/>}
+           <Text style={{...d.type.title,color:c.text,textAlign:'center'}}>{person?.name}</Text>
+           <Text style={{...d.type.eyebrow,color:c.gold,textAlign:'center'}}>{historicalBackground[profile]?.[0]}</Text>
+           <Text style={{...d.type.body,color:c.muted,textAlign:'center',maxWidth:500}}>{historicalBackground[profile]?.[1]}</Text>
           </View>
-        )}
-      </ScrollView>
+          <Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='live'?'BEGIN A CONVERSATION':'ASK A STUDY QUESTION'}</Text>
+          {(starters[profile]||['What is union with God?','What should I study?']).map(q=><Pressable key={q} accessibilityRole="button" disabled={loading||(mode==='live'&&(!session||!consent))} onPress={()=>{setInputText(q);setDetails(false);composerRef.current?.focus()}} style={({pressed})=>({padding:13,minHeight:52,borderWidth:1,borderColor:c.border,borderRadius:14,backgroundColor:c.panel,opacity:pressed?.7:1,flexDirection:'row',alignItems:'center',gap:12})}><Text style={{...d.type.body,fontSize:15,lineHeight:22,color:c.text,flex:1}}>{q}</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></Pressable>)}
+         </View>}
+         {messages.map(msg=><View key={msg.id} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'86%':'100%',maxWidth:700,gap:8}}>
+          <Text style={{...d.type.eyebrow,color:c.gold,textAlign:msg.role==='user'?'right':'left'}}>{msg.role==='user'?'YOU':mode==='library'?'LIBRARY SOURCES':(person?.name||'Historical teacher')+' · AI'}</Text>
+          <View style={{padding:msg.role==='user'?15:4,borderRadius:18,backgroundColor:msg.role==='user'?c.raised:'transparent',borderWidth:msg.role==='user'?1:0,borderColor:c.border}}>
+           <Text selectable style={{fontSize:readingSize,lineHeight:readingSize*1.56,color:c.text,fontFamily:msg.role==='father'&&Platform.OS==='ios'?'Georgia':undefined}}>{msg.content}</Text>
+           {msg.role==='father'&&mode==='library'&&<View style={{gap:4,marginTop:12,borderTopWidth:1,borderColor:c.border,paddingTop:10}}>
+            <Text style={{...d.type.eyebrow,color:c.gold}}>OPEN THE SOURCES</Text>
+            {(msg.source||'').split('; ').map((label,index)=>{const m=label.match(/^(.+?) (\d+):(\d+) \((?:Greek NT|Brenton LXX)/);if(!m)return null;const code=findBook(m[1]);if(!code)return null;const ref=m[1]+' '+m[2]+':'+m[3];return <Pressable key={index} accessibilityRole="link" onPress={()=>{close();navigation.navigate('Home',{screen:'BibleLibrary',params:{studyReference:{book:code,chapter:m[2],verse:m[3],edition:isNewTestament(code)?'NASB 2020 (online)':'Brenton'}}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{ref} ›</Text></Pressable>})}
+            {(readingLinks[profile]||[]).filter(([,url])=>!url.includes('biblegateway.com')).map(([title,url])=><Pressable key={url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{title} ↗</Text></Pressable>)}
+           </View>}
+           {!!msg.source&&<Text selectable style={{...d.type.supporting,color:c.muted,marginTop:10}}>Sources: {msg.source}</Text>}{msg.role==='father'&&mode==='live'&&<Pressable accessibilityRole="button" onPress={()=>reportAnswer(msg.content)} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><Text style={{color:c.muted,fontSize:12}}>Report answer</Text></Pressable>}
+          </View>
+         </View>)}
+         {loading&&!!pending&&<View style={{alignSelf:'flex-end',maxWidth:'88%',padding:14,borderRadius:16,backgroundColor:c.raised}}><Text style={{color:c.text,fontSize:16,lineHeight:24}}>{pending}</Text></View>}
+         {loading&&<View style={{flexDirection:'row',alignItems:'center',gap:10}}><ActivityIndicator color={c.gold}/><Text style={{...d.type.supporting,color:c.muted}}>Considering your question…</Text></View>}
 
-      {!session&&(
-  <TouchableOpacity
-    accessibilityRole="button"
-    onPress={()=>navigation.navigate('AccountTab')}
-    style={{margin:12,padding:16,borderRadius:18,
-      backgroundColor:'#302820',
-      borderWidth:1,borderColor:'#dbb578'}}>
-    <Text style={{color:'#dbb578',fontSize:16,
-      fontWeight:'600'}}>Sign in to your Sanctuary ›</Text>
-    <Text style={{color:'#c4b49b',marginTop:5}}>
-      Access AI research and personal conversations.
-    </Text>
-  </TouchableOpacity>
-)}
-      {!!errorText&&<Text style={{padding:12,color:'#eea49b'}}>{errorText}</Text>}
-      {session && <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.input}
-          placeholder="Ask about sonship, union or the Fathers..."
-          placeholderTextColor="#999"
-          value={inputText}
-          onChangeText={setInputText}
-          multiline
-          maxLength={2000}
-          editable={!loading && !!session}
-        />
-        <TouchableOpacity
-          style={[styles.sendButton, loading && styles.sendButtonDisabled]}
-          onPress={handleSendMessage}
-          disabled={loading || !inputText.trim() || !session}
-        >
-          <Text style={styles.sendButtonText}>Send</Text>
-        </TouchableOpacity>
-      </View>}
-    </KeyboardAvoidingView>
-  ))}</FathersProfileFrame>;
+        </ScrollView>
+        {!!errorText&&<View style={{paddingHorizontal:16,paddingVertical:6,gap:4}}><Text accessibilityLiveRegion="polite" style={{color:c.text,fontSize:13}}>{errorText}</Text>{(mode==='library'||(session&&consent))&&!!inputText.trim()&&action('Retry question',()=>void handleSendMessage())}</View>}
+        {mode==='live'&&session&&!consent?<View style={{padding:16,gap:8,borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.headline,color:c.text}}>AI study privacy</Text><Text style={{...d.type.supporting,color:c.muted}}>Your questions, recent conversation and relevant library passages are sent to OpenAI to generate a historically inspired dialogue. This is an educational simulation, not contact with the actual Father. Avoid confidential information. References may be incomplete or inaccurate.</Text><Pressable accessibilityRole="button" disabled={!consentReady} onPress={()=>void allowAI()} style={{minHeight:44,backgroundColor:c.gold,borderRadius:12,justifyContent:'center',alignItems:'center',opacity:consentReady?1:.5}}><Text style={{color:c.inverse,fontWeight:'600'}}>Begin conversation</Text></Pressable></View>:mode==='library'||session?<View style={{flexShrink:0,paddingHorizontal:12,paddingTop:10,paddingBottom:keyboardOpen?8:10,borderTopWidth:1,borderColor:c.border,backgroundColor:c.background}}>
+         <View style={{flexDirection:'row',alignItems:'flex-end',gap:8,padding:7,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.panel}}>
+          <TextInput ref={composerRef} accessibilityLabel="Your question" value={inputText} onChangeText={setInputText} placeholder={mode==='live'?'Continue the conversation…':'Ask about Scripture or the Fathers…'} placeholderTextColor={c.muted} multiline maxLength={2000} editable={!loading} style={{flex:1,minHeight:44,maxHeight:108,paddingHorizontal:10,paddingVertical:10,fontSize:16,lineHeight:22,color:c.text,textAlignVertical:'top'}}/>
+          <Pressable accessibilityRole="button" accessibilityLabel="Send question" accessibilityState={{disabled:sendDisabled}} disabled={sendDisabled} onPress={handleSendMessage} style={{width:44,height:44,borderRadius:22,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:sendDisabled?.45:1}}>
+           <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M12 20V4 M5 11L12 4L19 11" stroke={c.inverse} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none"/></Svg>
+          </Pressable>
+         </View>
+        </View>:<View style={{padding:12,borderTopWidth:1,borderColor:c.border}}>{action('Sign in to begin the conversation ›',openAccount)}</View>}
+       </View>
+      </SafeAreaView>
+     </KeyboardAvoidingView>
+    </SafeAreaProvider>
+   </Modal>
+  </>;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#171410',
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    backgroundColor: '#29231d',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E8DDD8',
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#f0e4d1',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 13,
-    color: '#c4b49b',
-    marginBottom: 8,
-  },
-  clearButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    backgroundColor: '#FFE8E0',
-    borderRadius: 6,
-    alignSelf: 'flex-start',
-  },
-  clearButtonText: {
-    fontSize: 12,
-    color: '#C85A28',
-    fontWeight: '600',
-  },
-  messagesContainer: {
-    flex: 1,
-  },
-  messagesContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  emptyState: {
-    paddingHorizontal: 16,
-    paddingVertical: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 48,
-    marginBottom: 16,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#f0e4d1',
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  emptyDescription: {
-    fontSize: 14,
-    color: '#c4b49b',
-    textAlign: 'center',
-    marginBottom: 16,
-    lineHeight: 20,
-  },
-  exampleLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#6B4423',
-    marginTop: 12,
-    marginBottom: 8,
-  },
-  example: {
-    fontSize: 13,
-    color: '#c4b49b',
-    marginVertical: 4,
-    lineHeight: 18,
-  },
-  messageWrapper: {
-    marginBottom: 12,
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-  },
-  userWrapper: {
-    justifyContent: 'flex-end',
-  },
-  messageBubble: {
-    maxWidth: '85%',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
-  },
-  fatherMessage: {
-    backgroundColor: '#302820',
-    borderLeftWidth: 3,
-    borderLeftColor: '#6B4423',
-  },
-  userMessage: {
-    backgroundColor: '#423524',
-    borderRightWidth: 3,
-    borderRightColor: '#6B4423',
-  },
-  messageText: {
-    fontSize: 14,
-    color: '#f0e4d1',
-    lineHeight: 20,
-  },
-  userText: {
-    color: '#f0e4d1',
-  },
-  sourceText: {
-    fontSize: 11,
-    color: '#999',
-    fontStyle: 'italic',
-    marginTop: 6,
-  },
-  loadingContainer: {
-    alignItems: 'center',
-    paddingVertical: 24,
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 13,
-    color: '#c4b49b',
-    fontStyle: 'italic',
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    backgroundColor: '#29231d',
-    borderTopWidth: 1,
-    borderTopColor: '#E8DDD8',
-    gap: 8,
-  },
-  input: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: '#211d19',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E8DDD8',
-    fontSize: 14,
-    color: '#f0e4d1',
-    maxHeight: 100,
-  },
-  sendButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: '#6B4423',
-    borderRadius: 8,
-    justifyContent: 'center',
-  },
-  sendButtonDisabled: {
-    backgroundColor: '#D4C4B9',
-    opacity: 0.6,
-  },
-  sendButtonText: {
-    color: '#FFF',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-});

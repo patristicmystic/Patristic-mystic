@@ -125,12 +125,15 @@ function revoke(token?: string) {
 }
 
 export function AuthProvider({
-  children
+  children,
+  onReady
 }: {
   children: React.ReactNode;
+  onReady?: () => void;
 }) {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  useEffect(() => { if (ready) onReady?.(); }, [ready, onReady]);
   const busy = useRef(false);
   const started = useRef(false);
   const generation = useRef(0);

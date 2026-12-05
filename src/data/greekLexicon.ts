@@ -1,5 +1,5 @@
 // src/data/greekLexicon.ts
-// 140+ Essential Greek Theological Terms
+// Selected Greek theological terms — editorial study glossary
 
 export interface GreekTerm {
   id: string;
@@ -20,11 +20,11 @@ export const greekLexicon: GreekTerm[] = [
     greek: 'θέωσις',
     transliteration: 'theosis',
     englishMeaning: 'Deification, divinization',
-    theologicalDefinition: 'Union with God through participation in divine energies; becoming divine by grace. The ultimate goal of Christian life.',
+    theologicalDefinition: 'Participation in God’s life by grace, not identity with God by essence. Later Byzantine theology, particularly Gregory Palamas, articulates participation using the distinction between divine essence and energies.',
     koineUsage: 'Post-New Testament theological noun; compare 2 Peter 1:4. Athanasius, On the Incarnation 54.3.',
     
     category: 'Theosis',
-    relatedTerms: ['metaschesis', 'theandric', 'synergy'],
+    relatedTerms: ['theandric', 'synergy'],
     patristicSources: ['Gregory of Nyssa', 'Maximus the Confessor', 'Athanasius']
   },
   {
@@ -41,12 +41,11 @@ export const greekLexicon: GreekTerm[] = [
   },
   {
     id: 'theandric-003',
-    greek: 'θεάνδρος',
-    transliteration: 'theandric',
-    englishMeaning: 'God-man, theandric union',
-    theologicalDefinition: 'The perfect union of divine and human natures in Christ without confusion, separation, or change.',
-    koineUsage: 'The Word became flesh and dwelt among us - John 1:14',
-    strongsNumber: '3056',
+    greek: 'θεανδρικός',
+    transliteration: 'theandrikos',
+    englishMeaning: 'Divine-human, theandric',
+    theologicalDefinition: 'A later Christological adjective describing the divine-human activity of the incarnate Word. Compare Pseudo-Dionysius, Letter 4, and Maximus’s interpretation; distinguish the union of natures from the question of their operations.',
+    koineUsage: 'Post-New Testament adjective; compare θεανδρικὴ ἐνέργεια in Pseudo-Dionysius, Letter 4. John 1:14 provides biblical background, not an occurrence of this adjective.',
     category: 'Christology',
     relatedTerms: ['hypostasis', 'ousia', 'nature'],
     patristicSources: ['Maximus the Confessor', 'Chalcedon Council']
@@ -69,7 +68,7 @@ export const greekLexicon: GreekTerm[] = [
     transliteration: 'ousia',
     englishMeaning: 'Essence, substance, nature',
     theologicalDefinition: 'The essential nature shared by all persons of the Trinity; what is common to all three Persons.',
-    koineUsage: 'The Son is the brightness of His glory and the express image of His substance - Hebrews 1:3',
+    koineUsage: 'Luke 15:12–13 uses οὐσία for property. Hebrews 1:3 uses ὑπόστασις, not οὐσία.',
     strongsNumber: '3776',
     category: 'Trinity',
     relatedTerms: ['hypostasis', 'energeia'],
@@ -81,7 +80,7 @@ export const greekLexicon: GreekTerm[] = [
     transliteration: 'energeia',
     englishMeaning: 'Energy, activity, operation, divine action',
     theologicalDefinition: 'God\'s self-disclosure and uncreated activity through which He relates to creation; distinct from but inseparable from His essence.',
-    koineUsage: 'The kingdom of God does not come with observation - Luke 17:20',
+    koineUsage: 'Compare Ephesians 1:19 and Colossians 1:29 for ἐνέργεια, effective working. Later theological usage requires its historical context.',
     strongsNumber: '1753',
     category: 'Theosis',
     relatedTerms: ['ousia', 'grace', 'synergy'],
@@ -317,7 +316,7 @@ export const greekLexicon: GreekTerm[] = [
   },
 ];
 
-// Extended lexicon continues... (total 140+ terms)
+// Additional entries require editorial verification.
 // For brevity, I've shown the essential 25 terms. 
 // The complete lexicon would include all terms from ORTHODOX_APP_COMPILATION.md
 
