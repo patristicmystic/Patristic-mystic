@@ -1,5 +1,6 @@
+import {useEdgeBack} from './EdgeBack';
 import React,{useState} from 'react';
-import {Modal,View,Text,TextInput,Pressable,ScrollView,Platform,useWindowDimensions,PanResponder} from 'react-native';
+import {Modal,View,Text,TextInput,Pressable,ScrollView,Platform,useWindowDimensions} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useAppearance} from '../theme/Appearance';
 import {bibleBookName,isNewTestament as nt} from '../data/scriptureBooks';
@@ -24,13 +25,13 @@ export default function BiblePassagePicker({edition,book,chapter,onSelect,onClos
  }
  function changeEdition(next:string){setEd(next);setStage('Books');setQuery('');const rows=entries(next);if(!rows.some(([id])=>testament==='NT'?nt(id):!nt(id)))setTestament(rows.some(([id])=>nt(id))?'NT':'OT');}
  const back=()=>stage==='Chapters'?setStage('Books'):onClose();
- const backSwipe=React.useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>g.x0<32&&g.dx>16&&Math.abs(g.dy)<g.dx*.65,onPanResponderRelease:(_,g)=>{if(g.dx>70)back()}}),[stage,onClose]);
+ const backSwipe=useEdgeBack(true,back);
  const chip=(label:string,active:boolean,fn:()=>void)=><Pressable accessibilityRole="button" accessibilityState={{selected:active}} onPress={fn} style={{flex:1,minHeight:44,paddingHorizontal:9,paddingVertical:10,borderRadius:12,justifyContent:'center',alignItems:'center',backgroundColor:active?c.gold:c.panel,borderWidth:1,borderColor:active?c.gold:c.border}}><Text style={{color:active?c.inverse:c.text,fontSize:14,fontWeight:'600',textAlign:'center'}}>{label}</Text></Pressable>;
  return <Modal visible animationType="slide" presentationStyle={Platform.OS==='ios'?'pageSheet':'fullScreen'} onRequestClose={onClose}>
-  <SafeAreaView edges={['top','bottom','left','right']} style={{flex:1,backgroundColor:c.background}} {...backSwipe.panHandlers}>
+  <SafeAreaView edges={['top','bottom','left','right']} style={{flex:1,backgroundColor:c.background}} {...backSwipe}>
    <View style={{flex:1,width:'100%',maxWidth:900,alignSelf:'center'}}>
     <View style={{padding:16,gap:12,borderBottomWidth:1,borderColor:c.border}}>
-     <View style={{flexDirection:'row',alignItems:'center',gap:10}}><Text style={{flex:1,color:c.text,fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:24}}>Choose passage</Text><Pressable accessibilityRole="button" onPress={onClose} style={{minHeight:44,justifyContent:'center',paddingHorizontal:10}}><Text style={{color:c.gold,fontWeight:'600'}}>Done</Text></Pressable></View>
+     <View style={{flexDirection:'row',alignItems:'center',gap:10}}><Pressable accessibilityRole="button" onPress={back} style={{minHeight:44,justifyContent:'center',paddingHorizontal:8}}><Text style={{color:c.gold,fontWeight:'600'}}>‹ Back</Text></Pressable><Text style={{flex:1,color:c.text,fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:24}}>Choose passage</Text></View>
      <View style={{flexDirection:'row',gap:8}}>{chip('Old Testament',testament==='OT',()=>changeTestament('OT'))}{chip('New Testament',testament==='NT',()=>changeTestament('NT'))}</View>
      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:8}}>{Object.keys(library).filter(e=>entries(e).some(([id])=>testament==='NT'?nt(id):!nt(id))).map(e=><Pressable key={e} accessibilityRole="button" accessibilityState={{selected:ed===e}} onPress={()=>changeEdition(e)} style={{paddingHorizontal:12,minHeight:44,justifyContent:'center',borderRadius:12,borderWidth:1,borderColor:ed===e?c.gold:c.border,backgroundColor:ed===e?c.raised:c.panel}}><Text style={{color:ed===e?c.gold:c.text,fontSize:14}}>{e}</Text></Pressable>)}</ScrollView>
      {stage==='Books'?<TextInput accessibilityLabel="Find biblical book" value={query} onChangeText={setQuery} placeholder="Find a biblical book" placeholderTextColor={c.muted} style={{backgroundColor:c.panel,color:c.text,padding:12,fontSize:16,borderRadius:12,borderWidth:1,borderColor:c.border}}/>:<Pressable accessibilityRole="button" onPress={()=>setStage('Books')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>‹ All books · {bibleBookName(selected)}</Text></Pressable>}
