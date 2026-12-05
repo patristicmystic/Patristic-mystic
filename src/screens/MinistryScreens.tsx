@@ -4,7 +4,7 @@ import wisdom from '../data/dailyWisdom.json';
 import React,{useEffect,useState,useRef} from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import {View,Text,ScrollView,Pressable,TextInput} from '@theme/Appearance';
-import {Image,Linking,StyleSheet,Alert,useWindowDimensions} from 'react-native';
+import {Image,Linking,StyleSheet,Alert,Share,Platform,useWindowDimensions} from 'react-native';
 import {api,configured,useAuth} from '../auth/Auth';
 import {ministry,palette as p} from '../config/ministry';
 import {useDispatch} from 'react-redux';
@@ -221,7 +221,7 @@ function photoData(bytes:ArrayBuffer){
 }
 
 // Personal profile metadata is for display only, never authorization.
-function AccountProfile({session}:{session:{access_token:string;user:{id:string;email?:string}}}){
+function AccountProfile({session,onDeleted}:{session:{access_token:string;user:{id:string;email?:string}};onDeleted:()=>void}){
  const [name,setName]=useState('');
  const [savedName,setSavedName]=useState('');
  const [editing,setEditing]=useState(false);
@@ -230,6 +230,78 @@ function AccountProfile({session}:{session:{access_token:string;user:{id:string;
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [loaded,setLoaded]=useState(false);
+ const [exporting,setExporting]=useState(false);
+
+ async function exportData(){
+  if(exporting)return;
+  setExporting(true);
+  setError('');
+  try{
+   const account=await api('/auth/v1/user','GET',undefined,session.access_token);
+   if(account?.id!==session.user.id)throw new Error('Account mismatch.');
+   const entries:unknown[]=[];
+   let cursor='';
+   let size=0;
+   while(true){
+    const filter=cursor?'&id=gt.'+encodeURIComponent(cursor):'';
+    const rows=await api('/rest/v1/sanctuary_entries?select=id,kind,title,body,created_at&user_id=eq.'+encodeURIComponent(session.user.id)+'&order=id.asc&limit=200'+filter,'GET',undefined,session.access_token);
+    if(!Array.isArray(rows))throw new Error('Invalid export response.');
+    if(!rows.length)break;
+    for(const row of rows){
+     size+=JSON.stringify(row).length;
+     if(size>2000000)throw new Error('Export too large for the device share sheet.');
+     entries.push(row);
+    }
+    const next=rows[rows.length-1]?.id;
+    if(typeof next!=='string'||next===cursor)throw new Error('Invalid export cursor.');
+    cursor=next;
+   }
+   const data=JSON.stringify({
+    format:'patristic-mystic-account-export-v1',
+    exported_at:new Date().toISOString(),
+    account:{email:account.email??null,display_name:typeof account.user_metadata?.display_name==='string'?account.user_metadata.display_name:'',created_at:account.created_at??null},
+    sanctuary_entries:entries
+   },null,2);
+   await Share.share({title:'Patristic Mystic account export',message:data});
+  }catch{
+   setError('Unable to export account data. Try again. Large journals may exceed the device share limit.');
+  }finally{setExporting(false);}
+ }
+
+ function confirmExport(){
+  if(Platform.OS==='web'){
+   setError('Open the iPhone or Android app to export your account data.');
+   return;
+  }
+  Alert.alert('Export private account data?','Your profile information and journal entries will be included as readable text. Save it securely. It does not include your password, session tokens or profile photo.',[
+   {text:'Cancel',style:'cancel'},
+   {text:'Continue',onPress:()=>void exportData()}
+  ]);
+ }
+
+ const [deleting,setDeleting]=useState(false);
+ const [deletePassword,setDeletePassword]=useState('');
+ const [deleteWord,setDeleteWord]=useState('');
+ const [deleteBusy,setDeleteBusy]=useState(false);
+ const deletionLock=useRef(false);
+
+ async function deleteAccount(){
+  if(deletionLock.current||deleteWord!=='DELETE'||!deletePassword)return;
+  deletionLock.current=true;
+  setDeleteBusy(true);
+  setError('');
+  try{
+   const result=await api('/functions/v1/delete-account','POST',{password:deletePassword,confirmation:deleteWord},session.access_token);
+   if(result?.deleted!==true)throw new Error('Deletion not confirmed.');
+   setDeletePassword('');
+   setDeleteWord('');
+   onDeleted();
+  }catch{
+   setDeletePassword('');
+   setError('Account deletion could not be confirmed. Sign in again if needed and contact support if the issue continues.');
+  }finally{deletionLock.current=false;setDeleteBusy(false);}
+ }
+
  const [photo,setPhoto]=useState<string|null>(null);
  const [photoBusy,setPhotoBusy]=useState(true);
  const [photoError,setPhotoError]=useState('');
@@ -359,6 +431,17 @@ function AccountProfile({session}:{session:{access_token:string;user:{id:string;
    <Text style={S.muted}>Journal entries use account-level access controls. They are not end-to-end encrypted. Avoid storing highly sensitive information.</Text>
    <Text style={S.body}>To change your password, sign out and use Forgot password? to receive a recovery code.</Text>
    <Text style={S.muted}>You can delete individual journal entries below.</Text>
+   <Text style={S.body}>Export your account information and private journal entries as structured text.</Text>
+   <Button label={exporting?'Preparing export…':'Export account data'} disabled={exporting||deleteBusy} onPress={confirmExport}/>
+   <Text style={S.heading}>Delete account</Text>
+   <Text style={S.muted}>Permanently remove your account, saved profile photo and private sanctuary entries. Export your records first if you wish to keep them.</Text>
+   {!deleting?<Button label="Delete my account" disabled={busy||photoBusy||exporting} onPress={()=>{setDeleting(true);setError('');}}/>:<>
+    <Text style={S.body}>This cannot be undone. Enter your current password and type DELETE to confirm.</Text>
+    <TextInput style={S.input} placeholder="Current password" accessibilityLabel="Current password" secureTextEntry value={deletePassword} editable={!deleteBusy} onChangeText={setDeletePassword}/>
+    <TextInput style={S.input} placeholder="Type DELETE" accessibilityLabel="Type DELETE" autoCapitalize="characters" autoCorrect={false} value={deleteWord} editable={!deleteBusy} onChangeText={setDeleteWord}/>
+    <Button label={deleteBusy?'Deleting account…':'Permanently delete account'} disabled={deleteBusy||deleteWord!=='DELETE'||!deletePassword||exporting||photoBusy||busy} onPress={()=>Alert.alert('Permanently delete your account?','Your saved profile and journal entries will be removed. This cannot be undone.',[{text:'Cancel',style:'cancel'},{text:'Delete account',style:'destructive',onPress:()=>void deleteAccount()}])}/>
+    <Button label="Cancel deletion" disabled={deleteBusy} onPress={()=>{setDeleting(false);setDeletePassword('');setDeleteWord('');setError('');}}/>
+   </>}
   </View>}
  </View>;
 }
@@ -371,4 +454,4 @@ export function Account(){const {session,signIn,signOut}=useAuth();const dispatc
  <PasswordRecovery initialEmail={email}
  onClose={()=>setRecovering(false)}
  onDone={()=>{setRecovering(false);setPassword('');setMsg('Password updated. Sign in with your new password.');}}/>
- :!session?<><Text style={S.body}>Create your personal account for private study notes, prayer and encounter journals, bookmarks and progress.</Text><TextInput style={S.input} placeholder="Email" placeholderTextColor={p.muted} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail}/><TextInput style={S.input} placeholder="Password" placeholderTextColor={p.muted} secureTextEntry value={password} onChangeText={setPassword}/><Button label="Sign in" disabled={busy||!configured} onPress={()=>void login(false)}/><Button label="Forgot password?" disabled={busy||!configured} onPress={()=>{setMsg("");setPassword("");setRecovering(true);}}/><Button label="Create account" disabled={busy||!configured} onPress={()=>void login(true)}/>{!configured&&<Text style={S.muted}>Account service has not been configured.</Text>}</>:<><AccountProfile key={session.user.id} session={session}/><Text style={S.eyebrow}>PRIVATE JOURNAL</Text><Text style={S.muted}>Entries are stored in your account with database access controls. Not end-to-end encrypted; avoid highly sensitive information.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['study','prayer','encounter','bookmark'].map(x=><Pressable key={x} onPress={()=>setKind(x)} style={[S.card,kind===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View><TextInput style={S.input} placeholder="Title" placeholderTextColor={p.muted} value={title} onChangeText={setTitle} maxLength={200}/><TextInput style={[S.input,{minHeight:110}]} placeholder="Private reflection" placeholderTextColor={p.muted} value={body} onChangeText={setBody} multiline maxLength={20000}/><Button label="Save entry" disabled={busy||!title.trim()} onPress={()=>void save()}/>{entries.map(e=><View key={e.id} style={S.card}><Text style={S.eyebrow}>{e.kind}</Text><Text style={S.heading}>{e.title}</Text><Text style={S.body}>{e.body}</Text><Button label="Delete entry" disabled={busy} onPress={async()=>{setBusy(true);try{await api('/rest/v1/sanctuary_entries?id=eq.'+e.id,'DELETE',undefined,session.access_token);setEntries(old=>old.filter(x=>x.id!==e.id));}catch(err){setMsg(String(err));}finally{setBusy(false);}}}/></View>)}<Button label="Sign out" disabled={busy} onPress={()=>{dispatch(clearChat());setEntries([]);setMsg('');signOut();}}/></>}<Text style={S.muted}>{msg}</Text></Page>}
+ :!session?<><Text style={S.body}>Create your personal account for private study notes, prayer and encounter journals, bookmarks and progress.</Text><TextInput style={S.input} placeholder="Email" placeholderTextColor={p.muted} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail}/><TextInput style={S.input} placeholder="Password" placeholderTextColor={p.muted} secureTextEntry value={password} onChangeText={setPassword}/><Button label="Sign in" disabled={busy||!configured} onPress={()=>void login(false)}/><Button label="Forgot password?" disabled={busy||!configured} onPress={()=>{setMsg("");setPassword("");setRecovering(true);}}/><Button label="Create account" disabled={busy||!configured} onPress={()=>void login(true)}/>{!configured&&<Text style={S.muted}>Account service has not been configured.</Text>}</>:<><AccountProfile key={session.user.id} session={session} onDeleted={()=>{dispatch(clearChat());setEntries([]);setPassword('');setMsg('Your account has been deleted.');signOut();}}/><Text style={S.eyebrow}>PRIVATE JOURNAL</Text><Text style={S.muted}>Entries are stored in your account with database access controls. Not end-to-end encrypted; avoid highly sensitive information.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['study','prayer','encounter','bookmark'].map(x=><Pressable key={x} onPress={()=>setKind(x)} style={[S.card,kind===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View><TextInput style={S.input} placeholder="Title" placeholderTextColor={p.muted} value={title} onChangeText={setTitle} maxLength={200}/><TextInput style={[S.input,{minHeight:110}]} placeholder="Private reflection" placeholderTextColor={p.muted} value={body} onChangeText={setBody} multiline maxLength={20000}/><Button label="Save entry" disabled={busy||!title.trim()} onPress={()=>void save()}/>{entries.map(e=><View key={e.id} style={S.card}><Text style={S.eyebrow}>{e.kind}</Text><Text style={S.heading}>{e.title}</Text><Text style={S.body}>{e.body}</Text><Button label="Delete entry" disabled={busy} onPress={async()=>{setBusy(true);try{await api('/rest/v1/sanctuary_entries?id=eq.'+e.id,'DELETE',undefined,session.access_token);setEntries(old=>old.filter(x=>x.id!==e.id));}catch(err){setMsg(String(err));}finally{setBusy(false);}}}/></View>)}<Button label="Sign out" disabled={busy} onPress={()=>{dispatch(clearChat());setEntries([]);setMsg('');signOut();}}/></>}<Text style={S.muted}>{msg}</Text></Page>}
