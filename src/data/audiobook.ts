@@ -1,0 +1,16 @@
+export type Track={id:string;title:string;text:string};
+export type Audiobook={format:'pm-audiobook-v1';title:string;edition:string;tracks:Track[]};
+export function parseAudiobook(raw:string):Audiobook{
+ if(raw.length>1500000)throw Error('Choose an audiobook file smaller than 1.5 MB.');
+ const b=JSON.parse(raw);
+ if(b?.format!=='pm-audiobook-v1'||typeof b.title!=='string'||typeof b.edition!=='string'||!Array.isArray(b.tracks)||!b.tracks.length||b.tracks.length>150)throw Error('Choose a valid Patristic Mystic audiobook JSON file.');
+ const ids=new Set<string>();let length=0;
+ for(const t of b.tracks){if(typeof t.id!=='string'||!t.id||ids.has(t.id)||typeof t.title!=='string'||!t.title.trim()||typeof t.text!=='string'||!t.text.trim())throw Error('The audiobook contains an invalid chapter.');ids.add(t.id);length+=t.text.length;}
+ if(length>1200000)throw Error('The audiobook is too large.');
+ return {format:'pm-audiobook-v1',title:b.title,edition:b.edition,tracks:b.tracks.map((t:Track)=>({id:t.id,title:t.title,text:t.text}))};
+}
+export function splitNarration(text:string,max=1200):string[]{
+ const chunks:string[]=[];let rest=text.trim();
+ while(rest){let cut=rest.length<=max?rest.length:rest.lastIndexOf(' ',max);if(rest.length>max){const end=rest.slice(0,max).match(/.*[.!?](?=\s)/s);if(end&&end[0].length>max/2)cut=end[0].length;}if(cut<1)cut=Math.min(max,rest.length);chunks.push(rest.slice(0,cut));rest=rest.slice(cut).trimStart();}
+ return chunks;
+}

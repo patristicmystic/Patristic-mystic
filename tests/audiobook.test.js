@@ -1,0 +1,5 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript'),Module=require('node:module'),path=require('node:path');
+const filename=path.resolve(__dirname,'../src/data/audiobook.ts'),m=new Module(filename,module);m.filename=filename;m.paths=module.paths;m._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,filename);
+const {parseAudiobook,splitNarration}=m.exports;
+test('private import validates structure and prevents duplicate chapters',()=>{const b={format:'pm-audiobook-v1',title:'Private book',edition:'Preview',tracks:[{id:'1',title:'Chapter one',text:'First paragraph.'}]};assert.deepEqual(parseAudiobook(JSON.stringify(b)),b);b.tracks.push(b.tracks[0]);assert.throws(()=>parseAudiobook(JSON.stringify(b)));});
+test('narration splits long text into bounded segments without losing words',()=>{const t='A long sentence. '.repeat(250).trim();const chunks=splitNarration(t,100);assert.ok(chunks.every(x=>x.length<=100));assert.equal(chunks.join(' '),t);});
