@@ -9,7 +9,7 @@ import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useFocusEffect} from '@react-navigation/native';
 import {useAuth} from '../auth/Auth';
-import {useAppearance,AppearancePicker,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
+import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
 
 const logo=require('../../assets/images/original-door.webp');
@@ -80,7 +80,6 @@ function Dashboard({navigation}:any){
  const tablet=width>=760;
  const [page,setPage]=useState('Today');
  const [category,setCategory]=useState('Library');
- const [settings,setSettings]=useState(false);
  const [last,setLast]=useState<any>(null);
  const [audio,setAudio]=useState<EarlyTeaching|null>(null);
  const [completed,setCompleted]=useState<string[]>([]);
@@ -198,10 +197,9 @@ function Dashboard({navigation}:any){
    </View>
    <Pressable accessibilityRole="button" accessibilityLabel="Search library" onPress={()=>navigation.navigate('ResearchLibrary')}
     style={({pressed})=>({width:44,height:44,borderRadius:13,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,alignItems:'center',justifyContent:'center',opacity:pressed?.6:1})}>{icon('search')}</Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel="Appearance settings" onPress={()=>setSettings(v=>!v)}
-    style={({pressed})=>({width:44,height:44,alignItems:'center',justifyContent:'center',opacity:pressed?.6:1})}>{icon('settings')}</Pressable>
+
   </View>
-  {settings&&<AppearancePicker/>}
+
 
   <View style={{flexDirection:'row',gap:4,padding:4,borderRadius:d.radius.pill,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}>
    {['Today','Explore'].map(name=><Pressable key={name} accessibilityRole="button" accessibilityState={{selected:page===name}}
