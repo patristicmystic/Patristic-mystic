@@ -19,9 +19,7 @@
         "backgroundColor": "#211913"
       },
       "package": "com.patristicmystic.app",
-      "permissions": [
-        "android.permission.POST_NOTIFICATIONS"
-      ],
+      "permissions": [],
       "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
