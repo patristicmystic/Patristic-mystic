@@ -241,12 +241,12 @@ function SacredTour(){
   <NativeText style={{color:c.gold,fontSize:12,fontWeight:'600'}}>{visitedCount} of {current.stops.length} stations studied</NativeText>
   <NativeView style={{height:4,borderRadius:2,backgroundColor:c.border,overflow:'hidden'}}><NativeView style={{height:4,width:(visitedCount/current.stops.length*100)+'%',backgroundColor:c.gold}}/></NativeView>
   <NativeView style={{flexDirection:'row',gap:8}}>
-   <NativePressable accessibilityRole="button" onPress={()=>setShowModel(v=>!v)} style={{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:c.border,borderRadius:12,padding:10}}><NativeText style={{color:c.gold,textAlign:'center'}}>{showModel?'Hide model':'Explore study model'}</NativeText></NativePressable>
+   <NativePressable accessibilityRole="button" onPress={()=>setShowModel(v=>!v)} style={{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:c.border,borderRadius:12,padding:10}}><NativeText style={{color:c.gold,textAlign:'center'}}>{showModel?'Hide diagram':'Diagram (rotate)'}</NativeText></NativePressable>
    <NativePressable accessibilityRole="button" onPress={()=>setFloorPlan(v=>!v)} style={{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:c.border,borderRadius:12,padding:10}}><NativeText style={{color:c.gold,textAlign:'center'}}>{floorPlan?'Hide plan':'Floor plan'}</NativeText></NativePressable>
   </NativeView>
   {showModel&&<SacredSpaceModel key={space} scene={space} title={current.title} station={station} onSelect={setStation} stationNames={current.stops.map(x=>x.name)}/>}
   <View style={{gap:8}}>
-   {floorPlan&&<>   <Svg width="100%" height={300} viewBox="0 0 360 260">
+   {floorPlan&&<><Svg width="100%" height={300} viewBox="0 0 360 260">
     {current.zones.map((z,i)=><React.Fragment key={i}>
      <Rect x={z.x} y={z.y} width={z.w} height={z.h}
       rx={5} fill={['#28241d','#403321','#655033'][i]}
@@ -268,7 +268,7 @@ function SacredTour(){
       <SvgText x={point.x} y={point.y+4}
        textAnchor="middle" fontSize={11}
        fill={station===i?'#151310':'#e5c78c'}
-       onPress={()=>setStation(i)}>{i+1}</SvgText>
+       onPress={()=>setStation(i)}>{String(i+1)}</SvgText>
      </React.Fragment>)}
    </Svg>
 

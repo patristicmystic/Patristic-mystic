@@ -21,7 +21,7 @@ const banner=require('../../assets/images/original-banner.webp');
 const logo=require('../../assets/images/original-door.webp');
 export const S=StyleSheet.create({
  page:{flex:1,backgroundColor:p.background},
- wrap:{padding:d.space.edge,paddingBottom:d.space.xxl,maxWidth:1100,width:'100%',alignSelf:'center',gap:d.space.base},
+ wrap:{padding:d.space.edge,paddingBottom:56,maxWidth:1100,width:'100%',alignSelf:'center',gap:d.space.base},
  title:{...d.type.title,color:p.text},
  eyebrow:{...d.type.eyebrow,color:p.gold},
  body:{...d.type.body,color:p.text},

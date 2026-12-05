@@ -12,8 +12,8 @@ type Mode='light'|'dark'|'system';
 
 const palettes={
  dark:{
-  background:'#0F1012',panel:'#191A1D',
-  gold:'#DFC18A',text:'#F4F0E8',
+  background:'#14120F',panel:'#201C17',
+  gold:'#E2C487',text:'#F4F0E8',
   muted:'#B5ADA1',border:'#403B34',
   inverse:'#111113',raised:'#28251F',quiet:'#131416',onHero:'#F4E9D5',hero:'#211913',heroLine:'#826944'
  },

@@ -86,7 +86,7 @@ export default function SacredSpaceModel({scene,title,station,onSelect,stationNa
     <Rect width={360} height={280} fill="url(#sceneGround)"/>
     <Ellipse cx={180} cy={201} rx={135} ry={35} fill="#0C0907" opacity={.65}/>
     {faces.map((f,i)=><Polygon key={i} points={f.points} fill={f.fill} stroke="#3F3328" strokeWidth={.45} strokeLinejoin="round"/>)}
-    {showMarkers&&markers.map(([x,y],i)=><G key={i} onPress={()=>onSelect(i)} accessibilityLabel={stationNames[i]}><Path d={'M'+x+' '+(y-10)+'V'+y} stroke="#E5C78C" strokeWidth={1.4}/><Circle cx={x} cy={y-19} r={12} fill={station===i?'#E5C78C':'#211913'} stroke="#E5C78C" strokeWidth={1.3}/><SvgText x={x} y={y-15} fontSize={10} fontWeight="bold" textAnchor="middle" fill={station===i?'#211913':'#FFF4DF'}>{i+1}</SvgText></G>)}
+    {showMarkers&&markers.map(([x,y],i)=><G key={i} onPress={()=>onSelect(i)} accessibilityLabel={stationNames[i]}><Path d={'M'+x+' '+(y-10)+'V'+y} stroke="#E5C78C" strokeWidth={1.4}/><Circle cx={x} cy={y-19} r={12} fill={station===i?'#E5C78C':'#211913'} stroke="#E5C78C" strokeWidth={1.3}/><SvgText x={x} y={y-15} fontSize={10} fontWeight="bold" textAnchor="middle" fill={station===i?'#211913':'#FFF4DF'}>{String(i+1)}</SvgText></G>)}
    </Svg>
   </View>
   <View style={{flexDirection:'row',gap:8,alignItems:'center',justifyContent:'space-between'}}>
@@ -94,6 +94,6 @@ export default function SacredSpaceModel({scene,title,station,onSelect,stationNa
   </View>
   <Pressable accessibilityRole="button" accessibilityState={{selected:showMarkers}} onPress={()=>setShowMarkers(v=>!v)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{showMarkers?'Hide numbered stations':'Show numbered stations'}</Text></Pressable>
   <Text style={{color:c.text,fontSize:15,fontWeight:'600'}}>{stationNames[station]}</Text>
-  <Text style={{color:c.muted,fontSize:12,lineHeight:18}}>Illustrative cutaway · not a scale reconstruction. Drag to rotate; tap a number to study its station.</Text>
+  <Text style={{color:c.muted,fontSize:12,lineHeight:18}}>Conceptual diagram · not a realistic 3D reconstruction. Drag to rotate; tap a number to study its station.</Text>
  </View>;
 }
