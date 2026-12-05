@@ -67,6 +67,12 @@ const HomeStackNavigator = () => {
         headerShown: false,
         headerTintColor: palette.text,
         headerBackTitle:'Home',
+        gestureEnabled:true,
+        fullScreenGestureEnabled:true,
+        headerBackTitleVisible:false,
+        headerShadowVisible:false,
+        headerTransparent:false,
+        contentStyle:{backgroundColor:palette.background},
         headerStyle: {backgroundColor: palette.panel},
         animation: 'default',
       }}
@@ -102,6 +108,8 @@ const CalendarStackNavigator = () => {
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
+        gestureEnabled:true,
+        fullScreenGestureEnabled:true,
       }}
     >
       <Stack.Screen name="CalendarTab" component={CalendarScreen} />
