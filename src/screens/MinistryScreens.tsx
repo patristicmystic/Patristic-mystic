@@ -1,5 +1,5 @@
 import TodayDashboard from './TodayDashboard';
-import {AppearancePicker,DashboardWidgets,sanctuaryDesign as d} from '../theme/Appearance';
+import {AppearancePicker,DashboardWidgets,useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
 import React,{useEffect,useState,useRef} from 'react';
 import * as ImagePicker from 'expo-image-picker';
@@ -73,34 +73,75 @@ const ministryCollections=[
  }
 ];
 
-export function Teachings({navigation}:any){const [items,setItems]=useState<Teaching[]>([]);const [filter,setFilter]=useState('All');const [status,setStatus]=useState('');useEffect(()=>{if(!configured){setStatus('Explore the study collections below. The individually curated video catalog is awaiting configuration.');return;}let alive=true;setStatus('Loading…');api('/rest/v1/teachings?select=*&published=eq.true&order=featured.desc').then(x=>{if(alive){setItems(x);setStatus(x.length?'':'No published teachings yet.');}}).catch(e=>{if(alive)setStatus(String(e));});return()=>{alive=false;};},[]);return <Page><Text style={S.title}>Teaching Vault</Text><Text style={S.muted}>The ministry’s selected teachings, organized around its theological pillars.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['All',...ministryCollections.map(x=>x.title)].map(x=><Pressable key={x} onPress={()=>setFilter(x)} style={[S.chip,filter===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View>
-{ministryCollections.filter(x=>filter==='All'||x.title===filter).map(x=>
- <View key={x.title} style={S.card}>
-  <Text style={S.eyebrow}>TEACHING COLLECTION</Text>
-  <Text style={S.title}>{x.title}</Text>
-  <Text style={S.heading}>{x.subtitle}</Text>
-  <Text style={S.body}>{x.description}</Text>
-  <Text style={S.muted}>{x.scripture}</Text>
-  <Button label="Explore teachings on YouTube"
-   onPress={()=>void openLink(
-    ministry.youtube+'/search?query='+encodeURIComponent(x.query)
-   )}/>
-  <Card title="Related study path"
-   body="Explore Scripture and theological reflection"
-   onPress={()=>navigation.navigate('Academy',{pillar:x.title})}/>
- </View>
-)}
-<View style={S.card}>
- <Text style={S.eyebrow}>FROM ADAM TO CHRIST</Text>
- <Text style={S.heading}>A House Not Made With Hands</Text>
- <Button label="Open book study companion"
-  onPress={()=>navigation.navigate('BookCompanion')}/>
- <Button label="Visit official book page"
-  onPress={()=>void openLink(ministry.book)}/>
- <Button label="Explore Sacred Scriptures"
-  onPress={()=>navigation.navigate('BibleLibrary')}/>
-</View>
-{items.filter(x=>filter==='All'||x.pillar===filter).map(x=><Card key={x.id} title={x.title} body={x.pillar+' · '+x.description} onPress={()=>void openLink(x.youtube_url)}/>)}<Text style={S.muted}>{status}</Text><Button label="Visit Torn Veil Ministries on YouTube" disabled={!ministry.youtube} onPress={()=>void openLink(ministry.youtube)}/></Page>}
+function teachingVideoId(url:string){
+ const match=url.match(/^https:\/\/(?:www\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([\w-]{11})(?:&|$)/)||url.match(/^https:\/\/youtu\.be\/([\w-]{11})(?:[?&#]|$)/);
+ return match?.[1]||null;
+}
+function TeachingVideo({item}:{item:Teaching}){
+ const {colors:c}=useAppearance();
+ const videoId=teachingVideoId(item.youtube_url);
+ return <Pressable accessibilityRole="button" accessibilityLabel={'Watch '+item.title} onPress={()=>void openLink(item.youtube_url)} style={[S.card,{padding:0,overflow:'hidden'}]}>
+  {videoId&&<Image source={{uri:'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg'}} resizeMode="cover" style={{width:'100%',aspectRatio:16/9,backgroundColor:c.quiet}}/>}
+  <View style={{padding:d.space.base,gap:8}}>
+   <Text style={S.eyebrow}>{item.featured?'FEATURED TEACHING':item.pillar.toUpperCase()}</Text>
+   <Text style={S.heading}>{item.title}</Text>
+   {!!item.description&&<Text style={S.muted} numberOfLines={3}>{item.description}</Text>}
+   <Text style={{color:c.gold,fontWeight:'600'}}>Watch on YouTube  ›</Text>
+  </View>
+ </Pressable>;
+}
+export function Teachings({navigation}:any){
+ const {colors:c}=useAppearance();
+ const [items,setItems]=useState<Teaching[]>([]);
+ const [filter,setFilter]=useState('All');
+ const [status,setStatus]=useState('');
+ const [reload,setReload]=useState(0);
+ useEffect(()=>{
+  if(!configured){setStatus('The curated video catalog is awaiting configuration.');return;}
+  let alive=true;
+  setStatus('Loading selected teachings…');
+  api('/rest/v1/teachings?select=*&published=eq.true&order=featured.desc').then(x=>{
+   if(!Array.isArray(x))throw Error('Catalog unavailable');
+   if(alive){setItems(x);setStatus(x.length?'':'No individually curated videos have been published yet.');}
+  }).catch(()=>{if(alive)setStatus('The video catalog is unavailable. You can still visit the ministry channel.');});
+  return()=>{alive=false;};
+ },[reload]);
+ const videos=items.filter(x=>filter==='All'||x.pillar===filter);
+ return <Page>
+  <View style={{backgroundColor:c.hero,borderRadius:d.radius.hero,borderWidth:1,borderColor:c.heroLine,overflow:'hidden'}}>
+   <Image source={banner} resizeMode="contain" accessibilityLabel="Torn Veil Ministries original banner" style={{width:'100%',aspectRatio:3,backgroundColor:c.hero}}/>
+   <View style={{padding:d.space.lg,gap:12}}>
+    <Text style={{...d.type.eyebrow,color:'#E5C78C'}}>TORN VEIL MINISTRIES</Text>
+    <Text style={{...d.type.title,color:c.onHero}}>Teaching Vault</Text>
+    <Text style={{...d.type.body,color:'#D6C4A5'}}>Explore sonship, union with God and the ancient Christian faith.</Text>
+    <Pressable accessibilityRole="button" onPress={()=>void openLink(ministry.youtube)} style={{padding:12,minHeight:48,borderRadius:d.radius.control,backgroundColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#151310',fontWeight:'600'}}>Visit the YouTube channel  ›</Text></Pressable>
+   </View>
+  </View>
+  <Text style={S.heading}>Browse by theme</Text>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>
+   {['All',...ministryCollections.map(x=>x.title)].map(x=><Pressable key={x} accessibilityRole="button" accessibilityState={{selected:filter===x}} onPress={()=>setFilter(x)} style={[S.chip,filter===x&&{backgroundColor:c.gold,borderColor:c.gold}]}><Text style={filter===x?S.buttonText:S.body}>{x}</Text></Pressable>)}
+  </ScrollView>
+  {videos.length>0&&<Text style={S.heading}>Selected teachings</Text>}
+  {videos.map(x=><TeachingVideo key={x.id} item={x}/>)}
+  {!!status&&<View style={{gap:8}}><Text style={S.muted}>{status}</Text>{status.includes('unavailable')&&<Button label="Refresh video catalog" onPress={()=>setReload(v=>v+1)}/>}</View>}
+  <Text style={S.heading}>Study collections</Text>
+  {ministryCollections.filter(x=>filter==='All'||x.title===filter).map(x=><View key={x.title} style={S.card}>
+   <Text style={S.eyebrow}>{x.subtitle.toUpperCase()}</Text>
+   <Text style={S.title}>{x.title}</Text>
+   <Text style={S.body}>{x.description}</Text>
+   <Text style={S.muted}>{x.scripture}</Text>
+   <Button label="Watch related teachings" onPress={()=>void openLink(ministry.youtube+'/search?query='+encodeURIComponent(x.query))}/>
+   <Pressable accessibilityRole="button" style={S.chip} onPress={()=>navigation.navigate('Academy',{pillar:x.title})}><Text style={S.body}>Study this theme  ›</Text></Pressable>
+  </View>)}
+  <View style={S.card}>
+   <Text style={S.eyebrow}>FROM ADAM TO CHRIST</Text>
+   <Text style={S.heading}>A House Not Made With Hands</Text>
+   <Button label="Open book study companion" onPress={()=>navigation.navigate('BookCompanion')}/>
+   <Pressable accessibilityRole="button" style={S.chip} onPress={()=>void openLink(ministry.book)}><Text style={S.body}>Official book page  ›</Text></Pressable>
+   <Pressable accessibilityRole="button" style={S.chip} onPress={()=>navigation.navigate('BibleLibrary')}><Text style={S.body}>Explore Sacred Scriptures  ›</Text></Pressable>
+  </View>
+ </Page>;
+}
 type Entry={id:string;kind:string;title:string;body:string};
 
 function PasswordRecovery({initialEmail,onClose,onDone}:{
