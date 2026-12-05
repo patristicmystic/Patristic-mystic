@@ -50,7 +50,12 @@ export function BrandedLoading(){
 
 export default function DoorLaunch({ready,onDone}:{ready:boolean;onDone:()=>void}){
  const {width,height}=useWindowDimensions();
- const size=Math.min(340,width*.78,height*.48);
+ // The original artwork has a generous textured border. Enlarge the artwork
+ // behind a clipped stage so the actual door, not its padding, dominates.
+ const landscape=width>height*1.15;
+ const size=landscape?Math.min(width*.90,height*1.03,900):Math.min(width*1.96,height*.88,1024);
+ const stageWidth=landscape?Math.min(width*.53,size):Math.min(width,size);
+ const stageHeight=size*.78;
  const value=useRef(new Animated.Value(0)).current;
  const [progress,setProgress]=useState(0);
  const [motion,setMotion]=useState<boolean|null>(null);
@@ -87,12 +92,13 @@ export default function DoorLaunch({ready,onDone}:{ready:boolean;onDone:()=>void
  const opacity=1-smooth((progress-.86)/.14);
  return <View accessibilityViewIsModal style={[styles.overlay,{opacity}]}>
   <StatusBar barStyle="light-content"/>
-  <View style={{alignItems:'center',gap:18,padding:24,width:'100%'}}>
-   <View style={{width:size,height:size,borderRadius:22,overflow:'hidden'}}>
+  <View style={{alignItems:'center',justifyContent:'center',flexDirection:landscape?'row':'column',gap:landscape?24:12,paddingHorizontal:landscape?24:0,width:'100%'}}>
+   <View style={{width:stageWidth,height:stageHeight,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+   <View style={{width:size,height:size}}>
     <Image source={logo} resizeMode="contain" accessibilityLabel="Torn Veil Ministries gold door" style={{width:'100%',height:'100%'}}/>
     {ready&&motion===false&&<OpeningLeaf progress={progress}/>}
-   </View>
-   <View style={{alignItems:'center',gap:9,opacity:motion===false?reveal:1}}>
+   </View></View>
+   <View style={{alignItems:'center',gap:9,maxWidth:landscape?width*.39:width-36,opacity:motion===false?reveal:1}}>
     <Text style={styles.brand}>TORN VEIL MINISTRIES</Text>
     <Text style={styles.title}>Patristic Mystic</Text>
     <Text style={styles.subtitle}>Face to Face with God</Text>
@@ -105,9 +111,9 @@ export default function DoorLaunch({ready,onDone}:{ready:boolean;onDone:()=>void
 }
 const styles=StyleSheet.create({
  loading:{flex:1,backgroundColor:background,alignItems:'center',justifyContent:'center'},
- overlay:{...StyleSheet.absoluteFillObject,zIndex:1000,elevation:30,backgroundColor:background,alignItems:'center',justifyContent:'center'},
+ overlay:{...StyleSheet.absoluteFill,zIndex:1000,elevation:30,backgroundColor:background,alignItems:'center',justifyContent:'center'},
  brand:{color:gold,fontSize:11,fontWeight:'600',letterSpacing:2.5,textAlign:'center'},
  title:{color:'#F4E9D5',fontSize:34,fontFamily:Platform.OS==='ios'?'Georgia':'serif',textAlign:'center'},
  subtitle:{color:'#D6C4A5',fontSize:15,letterSpacing:.6,textAlign:'center'},
- skip:{position:'absolute',bottom:48,right:24,minHeight:44,minWidth:60,alignItems:'center',justifyContent:'center'}
+ skip:{position:'absolute',bottom:28,right:24,minHeight:44,minWidth:60,alignItems:'center',justifyContent:'center'}
 });
