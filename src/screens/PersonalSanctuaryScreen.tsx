@@ -1,7 +1,7 @@
 
-import React,{useState,useEffect} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
-import {useAuth} from '../auth/Auth';
+import {useAuth,api,accessToken} from '../auth/Auth';
 import {BrandSignature} from '../components/BrandIdentity';
 import {Alert,Share} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -32,6 +32,11 @@ export default function PersonalSanctuaryScreen({navigation}:any){
  return <ScopedJournal key={owner} owner={owner} navigation={navigation}/>;
 }
 function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
+ const {session}=useAuth();
+ const copyLock=useRef(false);
+ const activeOwner=useRef(session?.user.id);
+ activeOwner.current=session?.user.id;
+ useEffect(()=>()=>{activeOwner.current=undefined},[]);
  const storageKey='pm.personal.journal.v2.'+owner;
  const [legacyAvailable,setLegacyAvailable]=useState(false);
  useEffect(()=>{let live=true;AsyncStorage.getItem(legacyKey).then(v=>{if(live)setLegacyAvailable(!!v)}).catch(()=>{});return()=>{live=false}},[]);
@@ -50,6 +55,25 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  const [busy,setBusy]=useState(false);
  const [deleting,setDeleting]=useState<string|null>(null);
  const [backup,setBackup]=useState(false);
+ async function copyToAccount(e:Entry){
+  if(copyLock.current||busy||!session||session.user.id!==owner||activeOwner.current!==owner)return;
+  if(!e.title.trim()||e.title.length>200||e.body.length>20000){Alert.alert('Reflection too long','Use a title of up to 200 characters and a reflection of up to 20,000 characters.');return;}
+  copyLock.current=true;setBusy(true);
+  try{
+   const token=accessToken();
+   if(!token||activeOwner.current!==owner)return;
+   const filter='&user_id=eq.'+encodeURIComponent(owner)+'&device_source_id=eq.'+encodeURIComponent(e.id);
+   const found=await api('/rest/v1/sanctuary_entries?select=id'+filter,'GET',undefined,token);
+   if(!Array.isArray(found))throw Error('Invalid lookup');
+   if(found.length){Alert.alert('Already copied','An account copy exists. Edit that copy in your account journal.');return;}
+   if(activeOwner.current!==owner)return;
+   const kind=e.category==='Prayer'||e.category==='Thanksgiving'?'prayer':e.category==='Spiritual Encounter'?'encounter':'study';
+   const rows=await api('/rest/v1/sanctuary_entries','POST',{kind,title:e.title,body:e.body,device_source_id:e.id,created_at:e.created},token);
+   if(!Array.isArray(rows)||!rows[0])throw Error('Copy not confirmed');
+   Alert.alert('Copied to account','The original device reflection is retained. Open your account journal to view the cloud copy.');
+  }catch{Alert.alert('Copy not confirmed','Your device reflection is unchanged. Check the account journal before retrying.');}
+  finally{copyLock.current=false;setBusy(false);}
+ }
 
  useEffect(()=>{
   AsyncStorage.getItem(storageKey).then(raw=>{
@@ -152,14 +176,14 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
    <TextInput style={S.input}
     editable={!busy} value={title}
     onChangeText={setTitle}
-    placeholder="Give your reflection a title"
+    maxLength={200} placeholder="Give your reflection a title"
     placeholderTextColor="#b8a88f"/>
 
    <TextInput style={[S.input,{
     minHeight:200,textAlignVertical:'top'
    }]} multiline editable={!busy}
     value={body} onChangeText={setBody}
-    placeholder="Write your prayer, study or reflection..."
+    maxLength={20000} placeholder="Write your prayer, study or reflection..."
     placeholderTextColor="#b8a88f"/>
 
    <Pressable disabled={!ready||busy}
@@ -199,6 +223,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
      {new Date(e.created).toLocaleDateString()}
     </Text>
     <Text selectable style={S.body}>{e.body}</Text>
+    {session&&<Pressable accessibilityRole="button" disabled={busy} style={S.chip} onPress={()=>Alert.alert('Copy reflection to account?','This uploads a copy to your signed-in account. The original stays on this device. Copies are not automatically synchronized.',[{text:'Cancel',style:'cancel'},{text:'Copy',onPress:()=>void copyToAccount(e)}])}><Text style={S.body}>Copy to account journal ›</Text></Pressable>}
 
     <Pressable disabled={busy} style={S.card}
      onPress={()=>{
