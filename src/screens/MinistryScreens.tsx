@@ -1,7 +1,8 @@
 import TodayDashboard from './TodayDashboard';
 import {AppearancePicker,DashboardWidgets} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useState,useRef} from 'react';
+import * as ImagePicker from 'expo-image-picker';
 import {View,Text,ScrollView,Pressable,TextInput} from '@theme/Appearance';
 import {Image,Linking,StyleSheet,Alert,useWindowDimensions} from 'react-native';
 import {api,configured,useAuth} from '../auth/Auth';
@@ -187,6 +188,38 @@ function PasswordRecovery({initialEmail,onClose,onDone}:{
  </View>;
 }
 
+// Private photo storage: the backend enforces the same account-owned path.
+const photoLimit=2*1024*1024;
+const photoRoot=(process.env.EXPO_PUBLIC_SUPABASE_URL||'').replace(/\/$/,'')+'/storage/v1';
+async function photoRequest(path:string,accessToken:string,method='GET',body?:ArrayBuffer|string,contentType='application/json',upsert=false){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),20000);
+ try{
+  return await fetch(photoRoot+path,{
+   method,signal:controller.signal,
+   headers:{apikey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY||'',Authorization:'Bearer '+accessToken,
+    'Content-Type':contentType,...(upsert?{'x-upsert':'true'}:{})},
+   ...(body===undefined?{}:{body})
+  });
+ }finally{clearTimeout(timer);}
+}
+function photoBytes(base64:string):ArrayBuffer{
+ const raw=atob(base64);
+ if(raw.length<3||raw.length>photoLimit||raw.charCodeAt(0)!==255||raw.charCodeAt(1)!==216||raw.charCodeAt(2)!==255)
+  throw new Error('Choose a smaller JPEG photo.');
+ const buffer=new ArrayBuffer(raw.length);
+ const bytes=new Uint8Array(buffer);
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ return buffer;
+}
+function photoData(bytes:ArrayBuffer){
+ const view=new Uint8Array(bytes);
+ if(view.length>photoLimit)throw new Error('Photo too large.');
+ let raw='';
+ for(let i=0;i<view.length;i+=8192)raw+=String.fromCharCode(...view.subarray(i,i+8192));
+ return 'data:image/jpeg;base64,'+btoa(raw);
+}
+
 // Personal profile metadata is for display only, never authorization.
 function AccountProfile({session}:{session:{access_token:string;user:{id:string;email?:string}}}){
  const [name,setName]=useState('');
@@ -197,6 +230,69 @@ function AccountProfile({session}:{session:{access_token:string;user:{id:string;
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [loaded,setLoaded]=useState(false);
+ const [photo,setPhoto]=useState<string|null>(null);
+ const [photoBusy,setPhotoBusy]=useState(true);
+ const [photoError,setPhotoError]=useState('');
+ const photoLock=useRef(false);
+ const photoPath=session.user.id+'/avatar.jpg';
+ const objectPath='/object/profile-photos/'+photoPath;
+
+ async function loadPhoto(active:()=>boolean=()=>true){
+  setPhotoBusy(true);
+  setPhotoError('');
+  try{
+   const list=await photoRequest('/object/list/profile-photos',session.access_token,'POST',JSON.stringify({prefix:session.user.id,limit:10,offset:0}));
+   if(!list.ok)throw new Error('Photo lookup failed.');
+   const files=await list.json();
+   if(!Array.isArray(files))throw new Error('Invalid photo response.');
+   if(!files.some((file:any)=>file?.name==='avatar.jpg')){
+    if(active())setPhoto(null);
+    return;
+   }
+   const response=await photoRequest('/object/authenticated/profile-photos/'+photoPath,session.access_token);
+   if(!response.ok)throw new Error('Photo download failed.');
+   const data=photoData(await response.arrayBuffer());
+   if(active())setPhoto(data);
+  }catch{if(active())setPhotoError('Unable to load your photo. Try again.');}
+  finally{if(active())setPhotoBusy(false);}
+ }
+ useEffect(()=>{let active=true;void loadPhoto(()=>active);return()=>{active=false;};},[session.user.id]);
+
+ async function choosePhoto(){
+  if(photoLock.current||photoBusy)return;
+  photoLock.current=true;
+  setPhotoBusy(true);
+  setPhotoError('');
+  try{
+   const result=await ImagePicker.launchImageLibraryAsync({
+    mediaTypes:['images'],allowsEditing:true,aspect:[1,1],quality:0.45,base64:true,exif:false
+   });
+   if(result.canceled)return;
+   const base64=result.assets[0]?.base64;
+   if(!base64||base64.length>Math.ceil(photoLimit/3)*4){
+    setPhotoError('Choose a smaller photo (up to 2 MB).');return;
+   }
+   let bytes:ArrayBuffer;
+   try{bytes=photoBytes(base64);}catch{setPhotoError('Choose a smaller JPEG photo.');return;}
+   const response=await photoRequest(objectPath,session.access_token,'POST',bytes,'image/jpeg',true);
+   if(!response.ok)throw new Error('Upload failed.');
+   setPhoto('data:image/jpeg;base64,'+base64);
+  }catch{setPhotoError('Unable to save your photo. Please try again.');}
+  finally{photoLock.current=false;setPhotoBusy(false);}
+ }
+ async function removePhoto(){
+  if(photoLock.current||photoBusy)return;
+  photoLock.current=true;
+  setPhotoBusy(true);
+  setPhotoError('');
+  try{
+   const response=await photoRequest('/object/profile-photos',session.access_token,'DELETE',JSON.stringify({prefixes:[photoPath]}));
+   if(!response.ok)throw new Error('Removal failed.');
+   setPhoto(null);
+  }catch{setPhotoError('Unable to remove your photo. Please try again.');}
+  finally{photoLock.current=false;setPhotoBusy(false);}
+ }
+
 
  async function load(){
   setLoading(true);
@@ -236,13 +332,16 @@ function AccountProfile({session}:{session:{access_token:string;user:{id:string;
   <Text style={S.eyebrow}>PERSONAL PROFILE</Text>
   <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
    <View style={{width:64,height:64,borderRadius:32,borderWidth:1,borderColor:p.gold,backgroundColor:p.panel,alignItems:'center',justifyContent:'center'}}>
-    <Text style={[S.heading,{fontSize:23}]} accessibilityLabel="Profile initials">{initials}</Text>
+    {photo?<Image source={{uri:photo}} accessibilityLabel="Your profile photo" style={{width:60,height:60,borderRadius:30}}/>:<Text style={[S.heading,{fontSize:23}]} accessibilityLabel="Profile initials">{initials}</Text>}
    </View>
    <View style={{flex:1,gap:4}}>
     <Text style={S.heading}>{savedName||'My Sanctuary'}</Text>
     <Text style={S.muted}>{session.user.email}</Text>
    </View>
   </View>
+  <Button label={photoBusy?'Working…':photo?'Change profile photo':'Add profile photo'} disabled={photoBusy} onPress={()=>void choosePhoto()}/>
+  {!!photo&&<Button label="Remove photo" disabled={photoBusy} onPress={()=>Alert.alert('Remove profile photo?','Your saved photo will be deleted.',[{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:()=>void removePhoto()}])}/>}
+  {!!photoError&&<><Text style={S.muted} accessibilityLiveRegion="polite">{photoError}</Text><Button label="Retry photo" disabled={photoBusy} onPress={()=>void loadPhoto()}/></>}
   {loading?<Text style={S.muted}>Loading profile…</Text>:!loaded?
    <Button label="Retry profile" onPress={()=>void load()}/>:editing?<>
    <Text style={S.body}>Display name</Text>
@@ -256,7 +355,7 @@ function AccountProfile({session}:{session:{access_token:string;user:{id:string;
   <Button label={privacy?'Hide privacy & security':'Privacy & security'} onPress={()=>setPrivacy(v=>!v)}/>
   {privacy&&<View style={{gap:8}}>
    <Text style={S.heading}>Your account</Text>
-   <Text style={S.body}>Your display name is stored with your signed-in account. It is not published to a member directory.</Text>
+   <Text style={S.body}>Your display name and photo are stored with your signed-in account. They are not published to a member directory.</Text>
    <Text style={S.muted}>Journal entries use account-level access controls. They are not end-to-end encrypted. Avoid storing highly sensitive information.</Text>
    <Text style={S.body}>To change your password, sign out and use Forgot password? to receive a recovery code.</Text>
    <Text style={S.muted}>You can delete individual journal entries below.</Text>
