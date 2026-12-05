@@ -107,6 +107,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
  const {colors:c}=useAppearance();
  const [details,setDetails]=useState(false);
  const [keyboardOpen,setKeyboardOpen]=useState(false);
+ const composerRef=useRef<React.ComponentRef<typeof TextInput>>(null);
  useEffect(()=>{
   const show=Keyboard.addListener('keyboardDidShow',()=>setKeyboardOpen(true));
   const hide=Keyboard.addListener('keyboardDidHide',()=>setKeyboardOpen(false));
@@ -139,6 +140,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const handleSendMessage = async () => {
     if (!inputText.trim() || inFlight.current || !session || !consent) return;
     setDetails(false);
+    Keyboard.dismiss();
     inFlight.current=true;
     const token=session.access_token; setErrorText('');
 
@@ -230,7 +232,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
           <Text style={{...d.type.section,color:c.text}}>{studyLibrary[profile]?.[0]||'Explore the ancient faith'}</Text>
           <Text style={{...d.type.body,color:c.muted}}>{historicalBackground[profile]?.[1]}</Text>
           <Text style={{...d.type.eyebrow,color:c.gold}}>START YOUR STUDY</Text>
-          {['What are the key themes in these writings?','How does this relate to union with God?','Which primary sources should I read?'].map(q=><Pressable key={q} accessibilityRole="button" disabled={!session||loading} onPress={()=>{setInputText(q);setDetails(false)}} style={({pressed})=>({padding:12,minHeight:44,borderWidth:1,borderColor:c.border,borderRadius:d.radius.control,backgroundColor:c.panel,opacity:pressed?.7:1})}><Text style={{...d.type.supporting,color:c.text}}>{q}</Text></Pressable>)}
+          {['What are the key themes in these writings?','How does this relate to union with God?','Which primary sources should I read?'].map(q=><Pressable key={q} accessibilityRole="button" disabled={!session||loading||!consent} onPress={()=>{setInputText(q);setDetails(false);composerRef.current?.focus()}} style={({pressed})=>({padding:12,minHeight:44,borderWidth:1,borderColor:c.border,borderRadius:d.radius.control,backgroundColor:c.panel,opacity:pressed?.7:1})}><Text style={{...d.type.supporting,color:c.text}}>{q}</Text></Pressable>)}
          </View>}
          {messages.map(msg=><View key={msg.id} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'88%':'100%',maxWidth:760,gap:6}}>
           <Text style={{...d.type.eyebrow,color:c.gold,textAlign:msg.role==='user'?'right':'left'}}>{msg.role==='user'?'YOU':'HISTORICAL STUDY'}</Text>
@@ -242,10 +244,10 @@ export default function ChatWithFathersScreen({navigation}:any) {
          {loading&&<View style={{flexDirection:'row',alignItems:'center',gap:10}}><ActivityIndicator color={c.gold}/><Text style={{...d.type.supporting,color:c.muted}}>Researching your question…</Text></View>}
          {messages.length>0&&!loading&&action('Clear conversation',()=>Alert.alert('Clear this conversation?','This removes the current session thread.',[{text:'Cancel',style:'cancel'},{text:'Clear',style:'destructive',onPress:handleClearChat}]))}
         </ScrollView>
-        {!!errorText&&<Text accessibilityLiveRegion="polite" style={{paddingHorizontal:16,paddingVertical:6,color:c.text,fontSize:13}}>{errorText}</Text>}
+        {!!errorText&&<View style={{paddingHorizontal:16,paddingVertical:6,gap:4}}><Text accessibilityLiveRegion="polite" style={{color:c.text,fontSize:13}}>{errorText}</Text>{session&&consent&&!!inputText.trim()&&action('Retry question',()=>void handleSendMessage())}</View>}
         {session&&!consent?<View style={{padding:16,gap:8,borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.headline,color:c.text}}>AI study privacy</Text><Text style={{...d.type.supporting,color:c.muted}}>Your questions and recent conversation are sent to our AI provider, Anthropic, to generate study responses. Avoid confidential journal entries and personal information. Answers and citations may be inaccurate.</Text><Pressable accessibilityRole="button" disabled={!consentReady} onPress={()=>void allowAI()} style={{minHeight:44,backgroundColor:c.gold,borderRadius:12,justifyContent:'center',alignItems:'center',opacity:consentReady?1:.5}}><Text style={{color:c.inverse,fontWeight:'600'}}>Allow AI study</Text></Pressable></View>:session?<View style={{flexShrink:0,paddingHorizontal:12,paddingTop:10,paddingBottom:keyboardOpen?8:10,borderTopWidth:1,borderColor:c.border,backgroundColor:c.background}}>
          <View style={{flexDirection:'row',alignItems:'flex-end',gap:8,padding:6,borderWidth:1,borderColor:c.border,borderRadius:22,backgroundColor:c.panel}}>
-          <TextInput accessibilityLabel="Your question" value={inputText} onChangeText={setInputText} placeholder="Ask a question…" placeholderTextColor={c.muted} multiline maxLength={2000} editable={!loading} style={{flex:1,minHeight:44,maxHeight:108,paddingHorizontal:10,paddingVertical:10,fontSize:16,lineHeight:22,color:c.text,textAlignVertical:'top'}}/>
+          <TextInput ref={composerRef} accessibilityLabel="Your question" value={inputText} onChangeText={setInputText} placeholder="Ask a question…" placeholderTextColor={c.muted} multiline maxLength={2000} editable={!loading} style={{flex:1,minHeight:44,maxHeight:108,paddingHorizontal:10,paddingVertical:10,fontSize:16,lineHeight:22,color:c.text,textAlignVertical:'top'}}/>
           <Pressable accessibilityRole="button" accessibilityLabel="Send question" accessibilityState={{disabled:sendDisabled}} disabled={sendDisabled} onPress={handleSendMessage} style={{width:44,height:44,borderRadius:22,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:sendDisabled?.45:1}}>
            <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M12 20V4 M5 11L12 4L19 11" stroke={c.inverse} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none"/></Svg>
           </Pressable>
