@@ -3,3 +3,5 @@ const filename=path.resolve(__dirname,'../src/data/audiobook.ts'),m=new Module(f
 const {parseAudiobook,splitNarration}=m.exports;
 test('private import validates structure and prevents duplicate chapters',()=>{const b={format:'pm-audiobook-v1',title:'Private book',edition:'Preview',tracks:[{id:'1',title:'Chapter one',text:'First paragraph.'}]};assert.deepEqual(parseAudiobook(JSON.stringify(b)),b);b.tracks.push(b.tracks[0]);assert.throws(()=>parseAudiobook(JSON.stringify(b)));});
 test('narration splits long text into bounded segments without losing words',()=>{const t='A long sentence. '.repeat(250).trim();const chunks=splitNarration(t,100);assert.ok(chunks.every(x=>x.length<=100));assert.equal(chunks.join(' '),t);});
+
+test('import retains the supplied original JPEG cover and rejects non-image URIs',()=>{const b={format:'pm-audiobook-v1',title:'Book',edition:'Private',cover:'data:image/jpeg;base64,/9j/AA==',tracks:[{id:'1',title:'One',text:'Text.'}]};assert.deepEqual(parseAudiobook(JSON.stringify(b)),b);b.cover='https://example.com/cover.jpg';assert.throws(()=>parseAudiobook(JSON.stringify(b)));});

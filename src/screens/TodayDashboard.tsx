@@ -1,5 +1,6 @@
 
 import React,{useState,useCallback} from 'react';
+import ActualBookCover,{useImportedBookCover} from '../components/ActualBookCover';
 import {BrandMark} from '../components/BrandIdentity';
 import {AudioPlayer} from '../components/EarlyTeachings';
 import {earlyTeachings,type EarlyTeaching} from '../data/earlyTeachings';
@@ -65,7 +66,7 @@ const collections:Record<string,Item[]>={
  ],
  Ministry:[
  {title:'Teaching Vault',detail:'Torn Veil Ministries',icon:'play',route:'Teachings'},
- {title:'From Adam to Christ',detail:'Book companion',icon:'book',route:'BookCompanion'},
+ {title:'From Adam to Christ',detail:'Read & listen',icon:'book',route:'BookCompanion'},
  {title:'Patristic Mystic Shop',detail:'Ministry merchandise',icon:'shop',route:'Shop'},
  {title:'My Account',detail:'Personal sanctuary',icon:'person',route:'AccountTab',tab:true},
  {title:'Ministry Studio',detail:'Administration',icon:'settings',route:'Admin'}
@@ -74,7 +75,7 @@ const collections:Record<string,Item[]>={
 
 export default function TodayDashboard(props:any){const {session}=useAuth();return <Dashboard key={session?.user.id||'guest'} {...props}/>;}
 function Dashboard({navigation}:any){
- const {session}=useAuth();const owner=session?.user.id||'guest';
+ const {session}=useAuth();const owner=session?.user.id||'guest';const bookCover=useImportedBookCover();
  const {colors:c}=useAppearance();
  const {width}=useWindowDimensions();
  const insets=useSafeAreaInsets();
@@ -148,7 +149,7 @@ function Dashboard({navigation}:any){
     opacity:pressed?.76:1
    })}>
    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-    <View style={{width:42,height:42,borderRadius:14,backgroundColor:c.quiet,alignItems:'center',justifyContent:'center'}}>{icon(item.icon)}</View>
+    {item.route==='BookCompanion'&&bookCover?<ActualBookCover cover={bookCover} width={44}/>:<View style={{width:42,height:42,borderRadius:14,backgroundColor:c.quiet,alignItems:'center',justifyContent:'center'}}>{icon(item.icon)}</View>}
     <Text style={{color:c.muted,fontSize:20}}>›</Text>
    </View>
    <View style={{gap:4}}>
@@ -249,7 +250,7 @@ function Dashboard({navigation}:any){
     <Text style={{...d.type.supporting,color:c.muted}}>A personal rhythm, not a spiritual score. Progress is saved on this device.</Text>
    </View>
    <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BookCompanion')} style={{gap:8,padding:18,borderLeftWidth:2,borderColor:c.gold,backgroundColor:c.panel}}>
-    {label('DAILY WISDOM · A HOUSE NOT MADE WITH HANDS')}
+    {bookCover&&<ActualBookCover cover={bookCover} width={78}/>}{label('DAILY WISDOM · A HOUSE NOT MADE WITH HANDS')}
     <Text style={[d.type.section,{color:c.text}]}>“{daily.quote}”</Text>
     <Text style={[d.type.supporting,{color:c.muted}]}>{daily.chapter}, p. {daily.page} · Read reflection ›</Text>
    </Pressable>
