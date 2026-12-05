@@ -2,11 +2,12 @@ import {bibleBookName,resolveBook,isNewTestament} from '../data/scriptureBooks';
 import {BrandSignature} from '../components/BrandIdentity';
 import BiblePassagePicker from '../components/BiblePassagePicker';
 import GreekStudyVerse from '../components/GreekStudyVerse';
-import {Platform as ReadingPlatform} from 'react-native';
+import {Platform as ReadingPlatform,Text as NativeText,Pressable as NativePressable,View as NativeView} from 'react-native';
 import TVTStudio from './TVTStudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import React,{useState} from 'react';
+import {useIsFocused} from '@react-navigation/native';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
 import {useWindowDimensions,Linking,Alert} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
@@ -17,7 +18,10 @@ import corpus from '../data/scriptureLibrary.json';
 type Books = Record<string,Record<string,string[][]>>;
 const library = corpus as unknown as Record<string,Books>;
 const NASB='NASB 2020 (online)';
-const metadata=(ed:string):Books=>ed===NASB?Object.fromEntries(Object.entries(library['KJV Reference']).filter(([id])=>isNewTestament(id))):library[ed];
+const nasbBooks:Books=Object.fromEntries(Object.entries(library['KJV Reference']).filter(([id])=>isNewTestament(id)));
+const metadata=(ed:string):Books=>ed===NASB?nasbBooks:library[ed]||{};
+const publicEditions=[NASB,...Object.keys(library).filter(e=>e!=='KJV Reference')];
+function readNasb(book:string,chapter:string){return Linking.openURL('https://www.biblegateway.com/passage/?search='+encodeURIComponent(title(book)+' '+chapter)+'&version=NASB').catch(()=>Alert.alert('Unable to open NASB','Check your internet connection and try again.'));}
 
 
 const bookmarkKey='pm.scripture.bookmarks.v1';
@@ -33,6 +37,9 @@ export default function BibleLibraryScreen({route}:any){
  const [chapter,setChapter]=useState('1');
  const [query,setQuery]=useState('');
  const [selecting,setSelecting]=useState(false);
+ const [pickerEdition,setPickerEdition]=useState<string|null>(null);
+ const [restored,setRestored]=useState(false);
+ const focused=useIsFocused();
  const [size,setSize]=useState(20);
  const [authorStudio,setAuthorStudio]=useState(false);
  const [toolsOpen,setToolsOpen]=useState(false);
@@ -52,7 +59,8 @@ export default function BibleLibraryScreen({route}:any){
 
  React.useEffect(()=>{
   AsyncStorage.getItem(bookmarkKey).then(value=>{
-   setSaved(value?JSON.parse(value):[]);
+   const parsed=value?JSON.parse(value):[];
+   setSaved(Array.isArray(parsed)?parsed.filter(r=>r&&typeof r.edition==='string'&&typeof r.book==='string'&&typeof r.chapter==='string'&&typeof r.number==='string'&&typeof r.text==='string'&&metadata(r.edition)[r.book]?.[r.chapter]):[]);
    setReady(true);
   }).catch(()=>setNotice('Unable to load bookmarks.'));
  },[]);
@@ -75,7 +83,7 @@ export default function BibleLibraryScreen({route}:any){
  }
 
  function openVerse(r:VerseRef){
-  setEdition(r.edition);setBook(r.book);
+  setEdition(r.edition);setBook(r.book);setParallel(false);
   setChapter(r.chapter);setSelecting(false);
   setResults([]);setSearched(false);setShowSaved(false);
  }
@@ -97,6 +105,18 @@ export default function BibleLibraryScreen({route}:any){
 
  
  const requested=route?.params?.studyReference;
+ const requestedRef=React.useRef(requested);requestedRef.current=requested;
+ React.useEffect(()=>{let active=true;
+  AsyncStorage.getItem('pm.reading.progress.v1').then(raw=>{
+   if(!active||requestedRef.current||!raw)return;
+   const r=JSON.parse(raw);
+   if(typeof r?.book!=='string'||typeof r?.chapter!=='string')return;
+   const ed=r.edition==='KJV Reference'?(isNewTestament(r.book)?NASB:'Brenton'):r.edition;
+   const b=resolveBook(metadata(ed),r.book);
+   if(b&&metadata(ed)[b]?.[r.chapter]){setEdition(ed);setBook(b);setChapter(r.chapter);}
+  }).catch(()=>{}).finally(()=>{if(active)setRestored(true)});
+  return()=>{active=false};
+ },[]);
 
  React.useEffect(()=>{
   if(!requested)return;
@@ -125,7 +145,7 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
 
  
  React.useEffect(()=>{
-  if(selecting||authorStudio)return;
+  if(!restored||!focused||selecting||authorStudio)return;
 
   AsyncStorage.setItem(
    'pm.reading.progress.v1',
@@ -134,7 +154,7 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
     label:title(book)+' '+chapter
    })
   ).catch(()=>{});
- },[edition,book,chapter,selecting,authorStudio]);
+ },[edition,book,chapter,selecting,authorStudio,restored,focused]);
 
  const books=metadata(edition);
  const chapters=Object.keys(books[book]||{});
@@ -142,24 +162,27 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
  const index=chapters.indexOf(chapter);
  const other=edition==='Brenton'?'Greek LXX':
   edition==='Greek LXX'?'Brenton':
-  edition==='Greek NT'?'KJV Reference':
+  edition==='Greek NT'?NASB:
   resolveBook(library['Greek LXX'],book)?'Greek LXX':'Greek NT';
 
- const otherBook=resolveBook(library[other],book);
+ const otherBook=other===NASB?undefined:resolveBook(metadata(other),book);
  const comparison=otherBook
   ?library[other][otherBook]?.[chapter]||[]:[];
 
 
  function changeEdition(e:string){
-   setEdition(e);setResults([]);setSearched(false);
-   const b=Object.keys(metadata(e))[0];
-   setBook(b);
-   setChapter(Object.keys(metadata(e)[b])[0]);
-   setSelecting(true);
-   setQuery('');
+   const candidate=resolveBook(metadata(e),book);
+   if(candidate&&metadata(e)[candidate]?.[chapter]){
+    setEdition(e);setBook(candidate);setResults([]);setSearched(false);setNotice('');setParallel(false);return;
+   }
+   setPickerEdition(e);setSelecting(true);
  }
+ function closePicker(){setSelecting(false);setPickerEdition(null);}
+ function selectPassage(b:string,ch:string,ed:string){
+  setEdition(ed);setBook(b);setChapter(ch);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
+ }
+ const passagePicker=selecting?<BiblePassagePicker edition={pickerEdition||edition} book={book} chapter={chapter} onClose={closePicker} onSelect={selectPassage}/>:null;
 
- 
  if(authorStudio)return <TVTStudio
   books={Object.keys(library['Greek NT']).map(code=>({
    code,label:title(code),
@@ -171,14 +194,14 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
   <BrandSignature subtitle="New Testament"/>
   <Text style={S.title}>{title(book)} {chapter}</Text>
   <View style={S.card}><Text style={S.eyebrow}>NASB 2020 · ONLINE EDITION</Text><Text style={S.heading}>New American Standard Bible</Text><Text style={S.body}>Read this chapter through Bible Gateway. The full NASB text is not stored in the app; integrated reading is pending licensing.</Text>
-   <Pressable accessibilityRole="link" style={S.button} onPress={()=>void Linking.openURL('https://www.biblegateway.com/passage/?search='+encodeURIComponent(title(book)+' '+chapter)+'&version=NASB').catch(()=>Alert.alert('Unable to open NASB','Check your internet connection and try again.'))}><Text style={S.buttonText}>Read {title(book)} {chapter} in NASB ↗</Text></Pressable>
+   <Pressable accessibilityRole="link" style={S.button} onPress={()=>void readNasb(book,chapter)}><Text style={S.buttonText}>Read {title(book)} {chapter} in NASB ↗</Text></Pressable>
    <Pressable accessibilityRole="button" style={S.chip} onPress={()=>setSelecting(true)}><Text style={S.body}>Choose another passage ›</Text></Pressable>
    <Pressable accessibilityRole="button" style={S.chip} onPress={()=>{const b=resolveBook(library['Greek NT'],book);if(b&&library['Greek NT'][b][chapter]){setBook(b);setEdition('Greek NT');setParallel(false)}else setNotice('Greek chapter unavailable.')}}><Text style={S.body}>Read original Greek offline ›</Text></Pressable>
    <Text style={S.muted}>NASB® © The Lockman Foundation. See the publisher's notice at Bible Gateway.</Text>
   </View>
   {!!notice&&<Text style={S.muted}>{notice}</Text>}
   <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}><Pressable disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>setChapter(chapters[index-1])}><Text style={S.body}>‹ Previous</Text></Pressable><Pressable disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>setChapter(chapters[index+1])}><Text style={S.body}>Next ›</Text></Pressable></View>
-  {selecting&&<BiblePassagePicker edition={edition} book={book} chapter={chapter} onClose={()=>setSelecting(false)} onSelect={(b:string,ch:string,ed:string)=>{setEdition(ed);setBook(b);setChapter(ch);setSelecting(false);setNotice('');setResults([]);setSearched(false);setParallel(false);}}/>}
+  {passagePicker}
  </Page>;
 
  return <Page key={edition+book+chapter}>
@@ -212,9 +235,9 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
     <Text style={S.buttonText}>Search Scripture</Text>
    </Pressable>
    <Pressable style={S.card}
-    onPress={()=>setParallel(!parallel)}>
+    onPress={()=>edition==='Greek NT'?void readNasb(book,chapter):setParallel(!parallel)}>
     <Text style={S.body}>
-     {parallel?'Hide comparison':'Compare Greek and English'}
+     {edition==='Greek NT'?'Read this chapter in NASB ↗':parallel?'Hide comparison':'Compare Greek and English'}
     </Text>
    </Pressable>
    <Pressable style={S.card}
@@ -255,7 +278,7 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
   {notice!==''&&<Text style={S.muted}>{notice}</Text>}
 
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-   {[NASB,...Object.keys(library)].map(e=>
+   {publicEditions.map(e=>
     <Pressable key={e} accessibilityRole="button"
       onPress={()=>changeEdition(e)}
       accessibilityState={{selected:edition===e}} style={[S.chip,edition===e&&{backgroundColor:c.gold,borderColor:c.gold}]}>
@@ -268,7 +291,7 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
    <Text style={S.muted}>Choose passage</Text>
   </Pressable>
 
-  {selecting&&<BiblePassagePicker edition={edition} book={book} chapter={chapter} onClose={()=>setSelecting(false)} onSelect={(nextBook:string,nextChapter:string,nextEdition:string)=>{setEdition(nextEdition||edition);setBook(nextBook);setChapter(nextChapter);setSelecting(false);setResults([]);setSearched(false);}} />}
+  {passagePicker}
 
   </>}
   {parallel&&!focusReading&&<Text style={S.muted}>
@@ -284,9 +307,9 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
      const marked=saved.some(x=>refKey(x)===refKey(r));
      return <View key={number+i}
       style={{flexDirection:'row',gap:10,alignItems:'flex-start'}}>
-      <GreekStudyVerse TextComponent={Text} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
-       color:'#f0e4d1',fontSize:size,lineHeight:size*1.72}}>
-       <Text style={{color:'#dbb578',fontSize:13}}>{number}  </Text>
+      <GreekStudyVerse TextComponent={NativeText} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
+       color:c.text,fontSize:size,lineHeight:size*1.72}}>
+       <NativeText style={{color:c.gold,fontSize:13}}>{number}  </NativeText>
        {text}
       </GreekStudyVerse>
       <Pressable accessibilityRole="button"
