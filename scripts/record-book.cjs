@@ -1,24 +1,33 @@
 // Generate reviewed audio files locally, never from the app or on every playback.
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process'),crypto=require('node:crypto');
-const root=path.resolve(__dirname,'..'),dir=path.join(root,'private-book-audio');
-const b=JSON.parse(fs.readFileSync(path.join(root,'src/data/generated/book.json'),'utf8'));
-if(!b)throw Error('Install the complete book first.');
-const args=process.argv.slice(2),selected=args.find(a=>!a.startsWith('--'))||'sample';
+const root=path.resolve(__dirname,'..');
+const args=process.argv.slice(2),selected=args.find(a=>!a.startsWith('--'))||'sample',isTVT=args.includes('--tvt');
+const dir=path.join(root,isTVT?'private-scripture-audio':'private-book-audio');
 const voice=process.env.ELEVENLABS_VOICE_ID,key=process.env.ELEVENLABS_API_KEY;
 const model='eleven_multilingual_v2';
 const split=(text,max=4500)=>{const parts=[];let rest=text.trim();while(rest.length>max){let at=rest.lastIndexOf('\n\n',max);if(at<max/2)at=rest.lastIndexOf('. ',max);if(at<max/2)at=rest.lastIndexOf(' ',max);if(at<1)at=max-1;parts.push(rest.slice(0,at+1).trim());rest=rest.slice(at+1).trim();}if(rest)parts.push(rest);return parts;};
-const chapter=b.tracks.find(t=>t.id==='chapter-1');
-const sampleText=split(chapter.text,850)[0];
-const tracks=selected==='sample'?[{id:'voice-sample',text:sampleText}]:b.tracks.filter(t=>b.narrationTrackIds.includes(t.id)&&(selected==='all'||selected===t.id));
+let available;
+if(isTVT){
+ const tvt=JSON.parse(fs.readFileSync(path.join(root,'src/data/generated/tvt.json'),'utf8'));
+ if(!tvt)throw Error('Install the private TVT export first.');
+ available=Object.entries(tvt).flatMap(([book,chapters])=>Object.entries(chapters).map(([ch,rows])=>({id:book+'-'+ch,text:rows.map(r=>r[1]).join('\n')})));
+}else{
+ const b=JSON.parse(fs.readFileSync(path.join(root,'src/data/generated/book.json'),'utf8'));
+ if(!b)throw Error('Install the complete book first.');
+ available=b.narrationTrackIds.map(id=>b.tracks.find(t=>t.id===id));
+}
+const sampleText=isTVT?'May the peace of God fill your heart, and may his light guide your steps.': 'The morning light falls across an open doorway. Read slowly, with clarity and reverence, allowing every sentence to breathe.';
+const tracks=selected==='sample'?[{id:'voice-sample',text:sampleText}]:available.filter(t=>selected==='all'||selected===t.id);
 if(!tracks.length)throw Error('Choose sample, all, or a narration section ID.');
 const chars=tracks.reduce((n,t)=>n+t.text.length,0);
-console.log('Requested '+tracks.length+' recording(s), '+chars+' input characters. Provider charges may apply; manuscript text is sent to ElevenLabs.');
-if(!args.includes('--confirm-billing')){console.log('Dry run only. After reviewing pricing/privacy and choosing a voice, add --confirm-billing.');process.exit(0);}
+console.log('Requested '+tracks.length+' recording(s), '+chars+' input characters. Provider charges may apply; selected input is sent to ElevenLabs.');
+if(!args.includes('--confirm-billing')||(selected!=='sample'&&!args.includes('--confirm-private-text'))){console.log('Dry run only. After reviewing pricing/privacy and choosing a voice, add --confirm-billing. For private source text also add --confirm-private-text.');process.exit(0);}
 if(!key||!voice)throw Error('Set ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID as private environment variables.');
 execFileSync('ffmpeg',['-version'],{stdio:'ignore'});fs.mkdirSync(dir,{recursive:true});
 (async()=>{for(const t of tracks){
- const target=path.join(dir,t.id+'.mp3'),hash=crypto.createHash('sha256').update(model+'\0'+voice+'\0'+t.text).digest('hex'),stamp=target+'.sha256';
- if(fs.existsSync(target)&&fs.existsSync(stamp)&&fs.readFileSync(stamp,'utf8')===hash){console.log('Already recorded '+t.id);continue;}
+ if(!/^[A-Za-z0-9-]+$/.test(t.id))throw Error('Invalid recording ID');
+ const target=path.join(dir,t.id+'.mp3'),textHash=crypto.createHash('sha256').update(t.text).digest('hex'),hash=crypto.createHash('sha256').update(model+'\0'+voice+'\0'+t.text).digest('hex'),stamp=target+'.sha256';
+ if(fs.existsSync(target)&&fs.existsSync(stamp)&&fs.readFileSync(stamp,'utf8')===hash&&fs.existsSync(target+'.text.sha256')&&fs.readFileSync(target+'.text.sha256','utf8')===textHash){console.log('Already recorded '+t.id);continue;}
  const work=path.join(dir,'.parts-'+t.id+'-'+hash.slice(0,12));fs.mkdirSync(work,{recursive:true});
  const parts=split(t.text);
  for(let i=0;i<parts.length;i++){
@@ -29,5 +38,5 @@ execFileSync('ffmpeg',['-version'],{stdio:'ignore'});fs.mkdirSync(dir,{recursive
  }
  fs.writeFileSync(path.join(work,'concat.txt'),parts.map((_,i)=>"file '"+i+".mp3'").join('\n'));
  const temp=target+'.tmp.mp3';execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',path.join(work,'concat.txt'),'-af','loudnorm=I=-19:TP=-2:LRA=11','-ac','1','-ar','44100','-b:a','96k',temp],{stdio:'inherit'});
- fs.renameSync(temp,target);fs.writeFileSync(stamp,hash);console.log('Recorded '+t.id+'; listen and verify against text before release.');
-}execFileSync(process.execPath,[path.join(__dirname,'prepare-book.cjs')],{stdio:'inherit'});})().catch(e=>{console.error(e.message);process.exitCode=1;});
+ fs.renameSync(temp,target);fs.writeFileSync(stamp,hash);fs.writeFileSync(target+'.text.sha256',textHash);console.log('Recorded '+t.id+'; listen and verify against text before release.');
+}execFileSync(process.execPath,[path.join(__dirname,isTVT?'prepare-scripture.cjs':'prepare-book.cjs')],{stdio:'inherit'});})().catch(e=>{console.error(e.message);process.exitCode=1;});
