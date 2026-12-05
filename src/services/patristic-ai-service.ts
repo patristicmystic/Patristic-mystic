@@ -37,7 +37,7 @@ export async function sendMessageToFathers(
   const messages = [
     ...conversationHistory.slice(-10).map((msg) => ({
       role: msg.role === 'father' ? 'assistant' : 'user',
-      content: msg.content,
+      content: msg.content.slice(0,3000),
     })),
     { role: 'user', content: userMessage },
   ];
@@ -63,7 +63,7 @@ export async function sendMessageToFathers(
   if(typeof data?.text !== "string" || !data.text.trim()) throw new Error("No answer was returned. Please retry.");
   return {
     text: data.text,
-    sources:evidence.length?'Consulted app passages: '+evidence.map(x=>x.label).join('; '):undefined,
+    sources:evidence.length?'Reference material supplied: '+evidence.map(x=>x.label).join('; '):undefined,
   };
   } catch(error) {
     if(controller.signal.aborted) throw new Error("The request timed out. Your question is still available to retry.");
