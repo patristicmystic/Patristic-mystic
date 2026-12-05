@@ -6,7 +6,7 @@ import {
  View,Text,TextInput,Pressable,
  ScrollView,Platform,Linking
 } from 'react-native';
-import {useAppearance} from '../theme/Appearance';
+import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 
 type Work={
  collection?:string;
@@ -264,7 +264,7 @@ export default function AncientLibraryScreen(
   style={{flex:1,backgroundColor:c.background}}
   keyboardShouldPersistTaps="handled"
   contentContainerStyle={{
-   padding:20,paddingBottom:130,gap:16,
+   padding:d.space.edge,paddingBottom:d.space.xxl,gap:d.space.base,
    width:'100%',maxWidth:1050,
    alignSelf:'center'
   }}>
@@ -274,7 +274,7 @@ export default function AncientLibraryScreen(
   }}>PATRISTIC MYSTIC</Text>
 
   <Text style={{
-   color:c.text,fontSize:30,fontFamily:serif
+   ...d.type.title,color:c.text
   }}>Ancient Library</Text>
 
   <Text style={{color:c.muted,lineHeight:23}}>
@@ -322,7 +322,7 @@ export default function AncientLibraryScreen(
       setLimit(25);
      }}
      style={{
-      padding:13,borderRadius:20,
+      padding:12,borderRadius:d.radius.pill,borderWidth:1,borderColor:c.border,
       backgroundColor:
        collectionType===x?c.gold:c.panel
      }}>
@@ -354,7 +354,7 @@ export default function AncientLibraryScreen(
      style={{
       backgroundColor:
        a===author?c.gold:c.panel,
-      padding:12,borderRadius:20
+      padding:12,borderRadius:d.radius.pill,borderWidth:1,borderColor:c.border
      }}>
      <Text style={{
       color:a===author?c.inverse:c.text
@@ -379,7 +379,7 @@ export default function AncientLibraryScreen(
       color:c.gold,fontSize:12
      }}>{m.work.author}</Text>
      <Text style={{
-      color:c.text,fontSize:22,fontFamily:serif
+      ...d.type.section,color:c.text
      }}>{m.work.title}</Text>
      <Text style={{
       color:c.muted,lineHeight:23
@@ -415,8 +415,8 @@ export default function AncientLibraryScreen(
       }
      ]}>
      <Text style={{
-      color:c.gold,fontSize:30,fontFamily:serif
-     }}>✦</Text>
+      ...d.type.eyebrow,color:c.gold
+     }}>ORIGINAL WRITINGS</Text>
      <Text style={{
       color:c.gold,fontSize:12
      }}>{work.author}</Text>
