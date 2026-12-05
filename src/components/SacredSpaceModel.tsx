@@ -48,18 +48,18 @@ function renderFaces(blocks:Block[],angle:number){
   const {x,y,z,w,d,h,color}=b;
   const p:Point[]=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z],[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]];
   const sides=[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]];
-  sides.forEach((ids,i)=>{const pts=ids.map(j=>p[j]);const xy=pts.map(project);const cross=(xy[1][0]-xy[0][0])*(xy[2][1]-xy[0][1])-(xy[1][1]-xy[0][1])*(xy[2][0]-xy[0][0]);if(i<4&&cross>=0)return;faces.push({points:xy.map(v=>v.join(',')).join(' '),fill:shade(color,[.78,.65,.86,.7,1.08][i]),depth:pts.reduce((sum,[x,y,z])=>sum+(x*sn+y*cs)*.82+z*.57,0)/4})});
+  sides.forEach((ids,i)=>{const pts=ids.map(j=>p[j]);const xy=pts.map(project);const cross=(xy[1][0]-xy[0][0])*(xy[2][1]-xy[0][1])-(xy[1][1]-xy[0][1])*(xy[2][0]-xy[0][0]);if(i<4&&cross<=0)return;faces.push({points:xy.map(v=>v.join(',')).join(' '),fill:shade(color,[.78,.65,.86,.7,1.08][i]),depth:pts.reduce((sum,[x,y,z])=>sum+(x*sn+y*cs)*.82+z*.57,0)/4})});
  }
  return faces.sort((a,b)=>a.depth-b.depth);
 }
 export default function SacredSpaceModel({scene,title}:{scene:number;title:string}){
- const {colors:c}=useAppearance();const [angle,setAngle]=useState(35);const start=useRef(35);
+ const {colors:c}=useAppearance();const [angle,setAngle]=useState(35);const start=useRef(35);const current=useRef(angle);current.current=angle;
  const faces=useMemo(()=>renderFaces(geometry(scene),angle),[scene,angle]);
- const drag=useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>Math.abs(g.dx)>12&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderGrant:()=>{start.current=angle},onPanResponderMove:(_,g)=>setAngle(start.current+g.dx*.55)}),[angle]);
+ const drag=useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>Math.abs(g.dx)>12&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderGrant:()=>{start.current=current.current},onPanResponderMove:(_,g)=>setAngle(start.current+g.dx*.55)}),[]);
  return <View style={{gap:10}}>
   <View accessibilityLabel={'Illustrative three-dimensional architectural model of '+title} style={{borderRadius:20,overflow:'hidden',borderWidth:1,borderColor:c.heroLine,backgroundColor:'#211913'}} {...drag.panHandlers}>
    <Svg width="100%" height={280} viewBox="0 0 360 280">
-    <Defs><LinearGradient id="sceneGround" x1="0" y1="0" x2="0" y2="1"><Stop offset={0} stopColor="#392B20"/><Stop offset={1} stopColor="#16120F"/></LinearGradient></Defs>
+    <Defs><LinearGradient id="sceneGround" x1="0" y1="0" x2="0%" y2="100%"><Stop offset={0} stopColor="#392B20"/><Stop offset={1} stopColor="#16120F"/></LinearGradient></Defs>
     <Rect width={360} height={280} fill="url(#sceneGround)"/>
     <Ellipse cx={180} cy={201} rx={135} ry={35} fill="#0C0907" opacity={.65}/>
     {faces.map((f,i)=><Polygon key={i} points={f.points} fill={f.fill} stroke="#3F3328" strokeWidth={.45} strokeLinejoin="round"/>)}
