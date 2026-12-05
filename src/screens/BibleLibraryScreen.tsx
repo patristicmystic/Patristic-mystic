@@ -68,6 +68,7 @@ export default function BibleLibraryScreen({route}:any){
  const [selecting,setSelecting]=useState(false);
  const [size,setSize]=useState(20);
  const [authorStudio,setAuthorStudio]=useState(false);
+ const [toolsOpen,setToolsOpen]=useState(false);
 
  const {width}=useWindowDimensions();
  const [parallel,setParallel]=useState(false);
@@ -219,6 +220,10 @@ const ed=typeof requested.edition==='string'&&
  return <Page key={edition+book+chapter}>
   <Text style={S.eyebrow}>PATRISTIC MYSTIC · SCRIPTURE</Text>
   <Text style={S.title}>The Sacred Scriptures</Text>
+ <Pressable accessibilityRole="button" accessibilityState={{expanded:toolsOpen}} style={S.chip} onPress={()=>setToolsOpen(v=>!v)}>
+  <Text style={S.body}>{toolsOpen?'Hide study tools':'Study tools · Search, Greek, bookmarks'}  {toolsOpen?'▴':'▾'}</Text>
+ </Pressable>
+ {toolsOpen&&<>
  <Pressable style={[S.card,{borderColor:'#dbb578'}]}
   onPress={()=>setAuthorStudio(true)}>
   <Text style={S.eyebrow}>TORN VEIL TRANSLATION</Text>
@@ -268,14 +273,14 @@ const ed=typeof requested.edition==='string'&&
      </Text>
      <Text style={S.body}>{r.text}</Text>
     </Pressable>)}
-   {notice!==''&&<Text style={S.muted}>{notice}</Text>}
-  </View>
+  </View></>}
+  {notice!==''&&<Text style={S.muted}>{notice}</Text>}
 
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
    {Object.keys(library).map(e=>
     <Pressable key={e} accessibilityRole="button"
       onPress={()=>changeEdition(e)}
-      style={[S.card,edition===e&&{borderColor:'#dbb578'}]}>
+      accessibilityState={{selected:edition===e}} style={[S.chip,edition===e&&{borderColor:'#dbb578'}]}>
      <Text style={S.body}>{e}</Text>
     </Pressable>)}
   </View>
@@ -287,11 +292,12 @@ const ed=typeof requested.edition==='string'&&
 
   {selecting&&<BiblePassagePicker edition={edition} book={book} chapter={chapter} onClose={()=>setSelecting(false)} onSelect={(nextBook:string,nextChapter:string)=>{setBook(nextBook as any);setChapter((typeof chapter==="number"?Number(nextChapter):nextChapter) as any);setSelecting(false);}} />}
 
-  <View style={{flexDirection:'row',gap:12}}>
-   <Pressable style={S.card} onPress={()=>setSize(Math.max(16,size-2))}>
+  <View style={{flexDirection:'row',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+   <Text style={S.muted}>Reading size</Text>
+   <Pressable accessibilityRole="button" accessibilityLabel="Decrease reading font size" style={S.chip} onPress={()=>setSize(Math.max(16,size-2))}>
     <Text style={S.body}>A−</Text>
    </Pressable>
-   <Pressable style={S.card} onPress={()=>setSize(Math.min(32,size+2))}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Increase reading font size" style={S.chip} onPress={()=>setSize(Math.min(32,size+2))}>
     <Text style={S.body}>A+</Text>
    </Pressable>
   </View>
@@ -301,8 +307,8 @@ const ed=typeof requested.edition==='string'&&
    Chapter comparison. Verse numbering and textual
    divisions may differ between editions.
   </Text>}
-  <View style={{flexDirection:parallel&&width>=760?'row':'column',gap:12}}>
-   <View style={[S.card,{flex:1}]}>
+  <View style={{flexDirection:parallel&&width>=760?'row':'column',gap:16,width:'100%',maxWidth:parallel?1100:760,alignSelf:'center'}}>
+   <View style={[S.card,{flex:1,paddingHorizontal:width>=760?32:18,gap:14}]}>
     <Text style={S.eyebrow}>{edition}</Text>
     <Text style={S.title}>{title(book)} {chapter}</Text>
     {verses.map(([number,text],i)=>{
@@ -318,15 +324,15 @@ const ed=typeof requested.edition==='string'&&
       <Pressable accessibilityRole="button"
        accessibilityLabel={marked?'Remove bookmark':'Bookmark verse '+number}
        disabled={!ready||busy} onPress={()=>void toggleBookmark(r)}
-       style={{padding:10}}>
+       style={{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center',padding:8}}>
        <Text style={{color:'#dbb578',fontSize:20}}>
-        {marked?'★':'☆'}
+        {marked?'▮':'▯'}
        </Text>
       </Pressable>
      </View>
     })}
    </View>
-   {parallel&&<View style={[S.card,{flex:1}]}>
+   {parallel&&<View style={[S.card,{flex:1,paddingHorizontal:width>=760?32:18,gap:14}]}>
     <Text style={S.eyebrow}>{other}</Text>
     <Text style={S.title}>{title(book)} {chapter}</Text>
     {comparison.length===0&&<Text style={S.muted}>
