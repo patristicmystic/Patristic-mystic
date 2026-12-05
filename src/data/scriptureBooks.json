@@ -100,7 +100,15 @@
     "JOL": "JOE",
     "NAM": "NAH",
     "MAN": "PRM",
-    "DAG": "DNG"
+    "DAG": "DNG",
+    "PHM": "PHM",
+    "1CO": "1CO",
+    "2CO": "2CO",
+    "1TI": "1TI",
+    "2TI": "2TI",
+    "1TH": "1TH",
+    "2TH": "2TH",
+    "JUD": "JUD"
   },
   "nt": [
     "MAT",
