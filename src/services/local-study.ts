@@ -1,7 +1,7 @@
 import {resolveBook,findBook,isNewTestament,bibleBookName} from '../data/scriptureBooks';
 // Device-only source lookup. This is retrieval, NOT a generative model.
 type Work={id:string;author:string;title:string;edition:string;collection?:string;pages:string[]};
-export type StudyLink={kind:'scripture';book:string;chapter:string;verse:string;edition:string;label:string}|{kind:'work';workId:string;page:number;label:string};
+export type StudyLink={kind:'scripture';book:string;chapter:string;verse:string;edition:string;label:string}|{kind:'work';workId:string;page:number;label:string;collection?:'Christian'|'Jewish'};
 export type StudyEvidence={label:string;excerpt:string;link?:StudyLink};
 type Result={text:string;sources?:string;links?:StudyLink[]};
 type Topic={pattern:RegExp;label:string;refs:[string,string,string,string][]};
@@ -71,7 +71,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const distinct=Array.from(bestByWork.values()).sort((a,b)=>b.score-a.score);
   const unique=distinct.slice(0,3);
   if(jewishContext&&!unique.some(x=>x.work.collection==='Jewish')){const context=distinct.find(x=>x.work.collection==='Jewish');if(context){if(unique.length===3)unique[2]=context;else unique.push(context);}}
-  for(const hit of unique){const cite=hit.work.author+', '+hit.work.title+', app reading page '+(hit.page+1);const own=hit.work.author===selected;ownEvidence.push({label:cite+' · '+hit.work.edition+(own?' · selected teacher':hit.work.collection==='Jewish'?' · Jewish historical context, not Christian commentary':' · related Christian author')+(hit.work.author==='Irenaeus'?' · polemical context: may report opponents’ views':''),excerpt:hit.excerpt,link:{kind:'work',workId:hit.work.id,page:hit.page,label:cite}});}
+  for(const hit of unique){const cite=hit.work.author+', '+hit.work.title+', app reading page '+(hit.page+1);const own=hit.work.author===selected;ownEvidence.push({label:cite+' · '+hit.work.edition+(own?' · selected teacher':hit.work.collection==='Jewish'?' · Jewish historical context, not Christian commentary':' · related Christian author')+(hit.work.author==='Irenaeus'?' · polemical context: may report opponents’ views':''),excerpt:hit.excerpt,link:{kind:'work',workId:hit.work.id,page:hit.page,label:cite,collection:hit.work.collection==='Jewish'?'Jewish':'Christian'}});}
  }
  return [...evidence.slice(0,5),...ownEvidence].slice(0,8);
 }
