@@ -13,7 +13,7 @@ import Svg,{Path} from 'react-native-svg';
 
 type Mode='Read'|'Listen'|'Study';
 type Request={id:number;mode:Mode;play?:boolean};
-const formatTime=(s:number)=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s))%60).padStart(2,'0');
+const formatTime=(s:number)=>{const t=Number.isFinite(s)?Math.max(0,Math.floor(s)):0;return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 export default function BookAudiobook({study,request,onReaderJump}:{study:React.ReactNode;request?:Request;onReaderJump?:()=>void}){
  const {session}=useAuth();return <BookShelf key={session?.user.id||'guest'} owner={session?.user.id||'guest'} study={study} request={request} onReaderJump={onReaderJump}/>;
 }
@@ -33,13 +33,14 @@ function CompleteBook({book,owner,study,request,onReaderJump}:{book:Audiobook;ow
  const readKey='pm.book.reader.v2.'+owner,listenKey='pm.book.audio.v2.'+owner;
  const handled=useRef<number|null>(null);
  useEffect(()=>{let active=true;Promise.all([AsyncStorage.getItem(readKey),AsyncStorage.getItem(listenKey)]).then(([r,l])=>{if(!active)return;if(r&&book.tracks.some(t=>t.id===r))setReadId(r);if(l&&ids.includes(l))setListenId(l);}).catch(()=>{}).finally(()=>{if(active)setReady(true)});return()=>{active=false};},[]);
- useEffect(()=>{if(!ready||!focused||!request||handled.current===request.id)return;handled.current=request.id;setMode(request.mode);setContents(false);if(request.mode==='Listen'&&request.play)setAutoPlay(true);},[request,ready,focused]);
+ useEffect(()=>{if(!ready||!focused||!request||handled.current===request.id)return;handled.current=request.id;onReaderJump?.();setMode(request.mode);setContents(false);if(request.mode==='Listen'&&request.play)setAutoPlay(true);},[request,ready,focused]);
  const currentId=mode==='Listen'?listenId:readId;
  const track=book.tracks.find(t=>t.id===currentId)||book.tracks[0];
  const list=mode==='Listen'?book.tracks.filter(t=>ids.includes(t.id)):book.tracks;
  const index=list.findIndex(t=>t.id===currentId);
  const recordings=book===bundledBook?bookAudio:{};
  const source=recordings[listenId];
+ useEffect(()=>{setDeviceVoice(false);},[listenId,mode]);
  function choose(id:string,play=false){onReaderJump?.();setContents(false);setAutoPlay(play);if(mode==='Listen'){setListenId(id);void AsyncStorage.setItem(listenKey,id).catch(()=>{});}else{setReadId(id);void AsyncStorage.setItem(readKey,id).catch(()=>{});}}
  function nextAudio(){const i=ids.indexOf(listenId);if(i+1<ids.length){const n=ids[i+1];setListenId(n);void AsyncStorage.setItem(listenKey,n).catch(()=>{});setAutoPlay(true);}else setAutoPlay(false);}
  const link=(label:string,fn:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} onPress={fn} style={{minHeight:44,paddingHorizontal:10,justifyContent:'center',opacity:disabled?.35:1}}><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;
@@ -67,16 +68,17 @@ function RecordedPlayer({source,storageKey,autoPlay,onNext}:{source:number;stora
  const {colors:c}=useAppearance();const focused=useIsFocused();
  const player=useAudioPlayer(source,{updateInterval:500});const status=useAudioPlayerStatus(player);
  const [ready,setReady]=useState(false),[rate,setRate]=useState(1),[error,setError]=useState('');
+ const focusRef=useRef(focused);focusRef.current=focused;const playRef=useRef(autoPlay);playRef.current=autoPlay;
  const restored=useRef(false),completed=useRef(false),last=useRef(0),alive=useRef(true);
  const time=status.currentTime||0,duration=status.duration||0;
  const latest=useRef({time,duration});latest.current={time,duration};
  const persist=()=>{const v=latest.current;if(restored.current&&v.duration>0)void AsyncStorage.setItem(storageKey,String(v.time>=v.duration-.5?0:v.time)).catch(()=>{});};
  useEffect(()=>{alive.current=true;void setAudioModeAsync({playsInSilentMode:true}).catch(()=>setError('Unable to configure audio.'));return()=>{alive.current=false;persist();};},[]);
- useEffect(()=>{if(!status.isLoaded||duration<=0||restored.current)return;restored.current=true;void AsyncStorage.getItem(storageKey).then(async raw=>{const saved=Number(raw||0);if(saved>0&&saved<duration-1)await player.seekTo(saved);}).catch(()=>{}).finally(()=>{if(alive.current){setReady(true);if(autoPlay&&focused)try{player.play()}catch{setError('Unable to play recording.')}}});},[status.isLoaded,duration]);
+ useEffect(()=>{if(!status.isLoaded||duration<=0||restored.current)return;restored.current=true;void AsyncStorage.getItem(storageKey).then(async raw=>{const saved=Number(raw||0);if(saved>0&&saved<duration-1)await player.seekTo(saved);}).catch(()=>{}).finally(()=>{if(alive.current){setReady(true);if(playRef.current&&focusRef.current&&AppState.currentState==='active')try{player.play()}catch{setError('Unable to play recording.')}}});},[status.isLoaded,duration]);
  useEffect(()=>{if(!focused){try{player.pause()}catch{}persist();}},[focused]);
  useEffect(()=>{const sub=AppState.addEventListener('change',s=>{if(s!=='active'){try{player.pause()}catch{}persist();}});return()=>sub.remove();},[]);
  useEffect(()=>{if(ready&&Date.now()-last.current>=5000){last.current=Date.now();persist();}},[time,ready]);
- useEffect(()=>{if(status.didJustFinish&&!completed.current){completed.current=true;persist();onNext();}},[status.didJustFinish]);
+ useEffect(()=>{if(status.didJustFinish&&focusRef.current&&!completed.current){completed.current=true;persist();onNext();}},[status.didJustFinish]);
  function toggle(){try{if(status.playing){player.pause();persist();}else{completed.current=false;if(time>=duration-.5)void player.seekTo(0).then(()=>player.play()).catch(()=>setError('Unable to restart.'));else player.play();}}catch{setError('Unable to play recording.');}}
  function seek(delta:number){void player.seekTo(Math.max(0,Math.min(duration,time+delta))).catch(()=>setError('Unable to seek.'));}
  const small=(label:string,fn:()=>void)=><Pressable accessibilityRole="button" disabled={!ready} onPress={fn} style={{minHeight:44,minWidth:60,alignItems:'center',justifyContent:'center'}}><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;

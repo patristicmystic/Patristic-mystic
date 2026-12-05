@@ -4,16 +4,16 @@ import {useIsFocused} from '@react-navigation/native';
 import * as Speech from 'expo-speech';
 import {useAppearance} from '../theme/Appearance';
 
-let currentStop:(()=>void)|undefined;
-export function claimSpeech(stop:()=>void){if(currentStop!==stop)claimSpeech(stop);}
-export function releaseSpeech(stop:()=>void){if(currentStop!==stop)return false;currentStop=undefined;return true;}
+import {speechOwnership} from '../services/speechOwnership';
+export function claimSpeech(stop:()=>void){speechOwnership.claim(stop);}
+export function releaseSpeech(stop:()=>void){return speechOwnership.release(stop);}
 export default function NarrationControl({text,language='en-US',active=true,label='Listen'}:{text:string;language?:string;active?:boolean;label?:string}){
  const {colors:c}=useAppearance();const focused=useIsFocused();
  const [speaking,setSpeaking]=useState(false);const [notice,setNotice]=useState('');
  const generation=useRef(0);const alive=useRef(true);
  const stop=React.useCallback(()=>{
   generation.current++;
-  if(currentStop===stop){currentStop=undefined;void Speech.stop().catch(()=>{});}
+  if(releaseSpeech(stop)){void Speech.stop().catch(()=>{});}
   if(alive.current)setSpeaking(false);
  },[]);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;stop();}},[stop]);
@@ -23,18 +23,20 @@ export default function NarrationControl({text,language='en-US',active=true,labe
  async function play(){
   if(!active||!focused||!text.trim())return;
   if(speaking){stop();return;}
-  currentStop?.();currentStop=stop;const id=++generation.current;setSpeaking(true);setNotice('');
+  const id=++generation.current;setSpeaking(true);setNotice('');
   try{
+   claimSpeech(stop);
    await Speech.stop();
+   if(!alive.current||generation.current!==id||!speechOwnership.owns(stop))return;
    const voices=await Speech.getAvailableVoicesAsync().catch(()=>[]);
-   if(!alive.current||generation.current!==id)return;
+   if(!alive.current||generation.current!==id||!speechOwnership.owns(stop))return;
    const candidates=voices.filter(v=>v.language.toLowerCase().startsWith(language.slice(0,2).toLowerCase()));
    const voice=candidates.find(v=>v.quality==='Enhanced')||candidates[0];
    const max=Math.min(1800,Speech.maxSpeechInputLength||1800);
    const chunks:string[]=[];let remaining=text.trim();
    while(remaining){let cut=remaining.length<=max?remaining.length:remaining.lastIndexOf(' ',max);if(cut<1)cut=Math.min(max,remaining.length);chunks.push(remaining.slice(0,cut));remaining=remaining.slice(cut).trimStart();}
    function next(index:number){
-    if(!alive.current||generation.current!==id)return;
+    if(!alive.current||generation.current!==id||!speechOwnership.owns(stop))return;
     if(index>=chunks.length){stop();return;}
     try{Speech.speak(chunks[index],{language,voice:voice?.identifier,rate:.9,pitch:1,onDone:()=>next(index+1),onStopped:()=>{if(generation.current===id)stop()},onError:()=>{if(generation.current===id){setNotice('Narration is unavailable. Check the device voice settings.');stop();}}});}
     catch{setNotice('Narration is unavailable. Check the device voice settings.');stop();}

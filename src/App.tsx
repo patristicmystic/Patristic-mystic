@@ -10,6 +10,7 @@ import {store,persistor} from '@store/index';
 import {AppearanceProvider,NavigationAppearance,useAppearance} from './theme/Appearance';
 import {AuthProvider} from './auth/Auth';
 import RootNavigator from '@navigation/RootNavigator';
+import AppErrorBoundary from './components/AppErrorBoundary';
 import DoorLaunch,{BrandedLoading} from './components/DoorLaunch';
 
 void SplashScreen.preventAutoHideAsync().catch(()=>{});
@@ -19,7 +20,8 @@ function AppSurface(){
  return <SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:c.background}}><RootNavigator/></SafeAreaView>;
 }
 
-export default function App(){
+export default function App(){return <AppErrorBoundary><AppRoot/></AppErrorBoundary>;}
+function AppRoot(){
  const [intro,setIntro]=useState(true);
  const [nativeReady,setNativeReady]=useState(false);
  const [hydrated,setHydrated]=useState(false);
@@ -27,6 +29,7 @@ export default function App(){
  const [artReady,setArtReady]=useState(false);
  const [layoutReady,setLayoutReady]=useState(false);
  const laidOut=useRef(false);
+ const splashHiding=useRef(false);
  const onLayout=useCallback(()=>{
   if(laidOut.current)return;
   laidOut.current=true;
@@ -40,7 +43,8 @@ export default function App(){
   return ()=>clearTimeout(timeout);
  },[layoutReady]);
  useEffect(()=>{
-  if(!layoutReady||!artReady||!hydrated||!authReady)return;
+  if(!layoutReady||!artReady||!hydrated||!authReady||splashHiding.current)return;
+  splashHiding.current=true;
   // The opening starts immediately after the native splash; never show a
   // stationary app-owned door while account restoration is in progress.
   void SplashScreen.hideAsync().catch(()=>{}).finally(()=>setNativeReady(true));
