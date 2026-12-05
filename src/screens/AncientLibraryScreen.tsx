@@ -3,6 +3,7 @@ import NarrationControl from '../components/NarrationControl';
 import {Alert as SourceAlert} from 'react-native';
 import {useWindowDimensions} from 'react-native';
 
+import {useEdgeBack} from '../components/EdgeBack';
 import React,{useState,useMemo,useEffect,useRef} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useAuth} from '../auth/Auth';
@@ -62,6 +63,7 @@ function AncientLibrary({owner,route}:{owner:string;route:any}){
   useState('All');
  
  const [selected,setSelected]=useState<Work|null>(null);
+ const edgeBack=useEdgeBack(focused&&!!selected,()=>setSelected(null));
  const [page,setPage]=useState(0);
  const [font,setFont]=useState(19);
  const [limit,setLimit]=useState(25);
@@ -204,7 +206,7 @@ function AncientLibrary({owner,route}:{owner:string;route:any}){
  }
 
  if(selected){
-  return <ScrollView
+  return <ScrollView {...edgeBack}
    key={selected.id+'-'+page}
    style={{
     flex:1,backgroundColor:c.background
