@@ -19,7 +19,7 @@ test('offline lookup returns real exact verse references for Romans 8:14 and Joh
 });
 test('offline topical retrieval explicitly distinguishes other Scripture from missing author sources',()=>{
  const answer=localStudy('How does Christ restore Adam?','irenaeus','Irenaeus',[]);
- assert.ok(answer.text.includes('Source-based study'));
+ assert.ok(answer.text.includes('selected teacher')||answer.text.includes('selected teacher’s writings'));
  assert.ok(answer.sources&&answer.sources.includes('Greek NT'));
  assert.ok(answer.links?.some(x=>x.kind==='scripture'&&x.verse&&x.edition==='KJV Reference'));
  const missing=localStudy('How do I grow in mercy?','isaac','Isaac of Nineveh',[]);
@@ -27,3 +27,5 @@ test('offline topical retrieval explicitly distinguishes other Scripture from mi
  assert.ok(missing.links?.some(x=>x.kind==='scripture'));
  assert.ok(missing.sources&&missing.sources.includes('Greek NT'));
 });
+
+test('Paul sonship study recognizes his letters and separates editorial explanation from quotation',()=>{const answer=localStudy('How do I live as a son of God?','paul','Paul',[]);assert.ok(answer.text.includes('editorial study synthesis'));assert.ok(answer.text.includes('Pauline letter'));assert.ok(answer.text.includes('Romans 8:15'));assert.ok(!answer.text.includes('No matching primary writing'));});
