@@ -14,6 +14,7 @@ import StudyPathScreen from '../screens/StudyPathScreen';
 // src/navigation/RootNavigator.tsx
 
 import React from 'react';
+import {BrandMark} from '../components/BrandIdentity';
 import {useWindowDimensions} from 'react-native';
 
 import Svg, { Path } from 'react-native-svg';
@@ -165,7 +166,7 @@ export const RootNavigator = () => {
         options={{
           tabBarLabel: 'Home',
           tabBarIcon: ({ color, size }) => (
-            <SacredIcon name="Home" color={color} size={size}/>
+            <BrandMark size={size+4}/>
           ),
         }}
       />
