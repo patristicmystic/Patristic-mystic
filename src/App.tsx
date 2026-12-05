@@ -35,9 +35,11 @@ export default function App(){
   return ()=>clearTimeout(timeout);
  },[layoutReady]);
  useEffect(()=>{
-  if(!layoutReady||!artReady)return;
+  if(!layoutReady||!artReady||!hydrated||!authReady)return;
+  // The opening starts immediately after the native splash; never show a
+  // stationary app-owned door while account restoration is in progress.
   void SplashScreen.hideAsync().catch(()=>{}).finally(()=>setNativeReady(true));
- },[layoutReady,artReady]);
+ },[layoutReady,artReady,hydrated,authReady]);
  const onHydrated=useCallback(()=>setHydrated(true),[]);
  const accountReady=useCallback(()=>setAuthReady(true),[]);
  const dismiss=useCallback(()=>setIntro(false),[]);
