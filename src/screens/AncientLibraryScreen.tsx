@@ -34,7 +34,6 @@ const authors=Array.from(new Set(
 export default function AncientLibraryScreen(
  {route}:any
 ){
- const {colors:c}=useAppearance();
  const {session}=useAuth();
  const owner=session?.user.id||'guest';
  return <AncientLibrary key={owner} owner={owner} route={route}/>;
@@ -70,16 +69,16 @@ function AncientLibrary({owner,route}:{owner:string;route:any}){
  const [saved,setSaved]=useState<{id:string;page:number}[]>([]);
  const [loaded,setLoaded]=useState(false);
  const [notice,setNotice]=useState('');
- const saveLock=useRef(false);
+ const writes=useRef(Promise.resolve());
  const [savedOnly,setSavedOnly]=useState(false);
  const key='pm.ancient.reading.v1.'+owner;
  const positionsRef=useRef<Record<string,number>>({});
  useEffect(()=>{let active=true;AsyncStorage.getItem(key).then(raw=>{if(!active)return;const state=raw?JSON.parse(raw):{};const valid:Record<string,number>={};for(const w of library){const p=state.positions?.[w.id];if(Number.isInteger(p)&&p>=0&&p<w.pages.length)valid[w.id]=p;}positionsRef.current=valid;setPositions(valid);setSaved(Array.isArray(state.saved)?state.saved.filter((x:any)=>x&&library.some(w=>w.id===x.id&&Number.isInteger(x.page)&&x.page>=0&&x.page<w.pages.length)):[]);const n=state.font;if(Number.isFinite(n)&&n>=15&&n<=30)setFont(n);setLoaded(true);}).catch(()=>{if(active)setNotice('Unable to restore reading history. Saved information is protected.');});return()=>{active=false}},[key]);
- function persist(pos:Record<string,number>,marks:{id:string;page:number}[],size:number){if(!loaded)return;void AsyncStorage.setItem(key,JSON.stringify({positions:pos,saved:marks,font:size})).catch(()=>setNotice('Unable to save reading preferences.'));}
- useEffect(()=>{if(!loaded||!selected||!focused)return;const next={...positionsRef.current,[selected.id]:page};positionsRef.current=next;setPositions(next);persist(next,saved,font)},[selected,page,loaded,focused]);
+ useEffect(()=>{if(!loaded)return;const snapshot=JSON.stringify({positions,saved,font});writes.current=writes.current.then(()=>AsyncStorage.setItem(key,snapshot)).catch(()=>{setNotice('Unable to save reading preferences.')});},[loaded,key,positions,saved,font]);
+ useEffect(()=>{if(!loaded||!selected||!focused)return;const next={...positionsRef.current,[selected.id]:page};positionsRef.current=next;setPositions(next)},[selected,page,loaded,focused]);
  useEffect(()=>{if(!focused||!selected)return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{setSelected(null);return true});return()=>sub.remove()},[focused,selected]);
- function changeFont(delta:number){const n=Math.max(15,Math.min(30,font+delta));setFont(n);persist(positionsRef.current,saved,n);}
- async function toggleSaved(){if(!selected||!loaded||saveLock.current)return;saveLock.current=true;const next=saved.some(x=>x.id===selected.id&&x.page===page)?saved.filter(x=>x.id!==selected.id||x.page!==page):[...saved,{id:selected.id,page}];try{await AsyncStorage.setItem(key,JSON.stringify({positions:positionsRef.current,saved:next,font}));setSaved(next);setNotice('')}catch{setNotice('Unable to save this page.')}finally{saveLock.current=false}}
+ function changeFont(delta:number){setFont(n=>Math.max(15,Math.min(30,n+delta)));}
+ function toggleSaved(){if(!selected||!loaded)return;const id=selected.id;setSaved(old=>old.some(x=>x.id===id&&x.page===page)?old.filter(x=>x.id!==id||x.page!==page):[...old,{id,page}]);setNotice('');}
 
  useEffect(()=>{
   if(route?.params?.query!==undefined){
@@ -273,7 +272,6 @@ function AncientLibrary({owner,route}:{owner:string;route:any}){
    <Text style={{
     color:c.muted,fontSize:12,lineHeight:19
    }}>
-    Public-domain historical edition.
     Reading pages are generated for this app;
     they are not original chapter numbers.
    </Text>
@@ -435,12 +433,7 @@ function AncientLibrary({owner,route}:{owner:string;route:any}){
    <Text style={{
     color:c.muted,lineHeight:20,fontSize:13
    }}>
-    Ante-Nicene Fathers and Nicene and
-    Post-Nicene Fathers. Public-domain
-    digital editions from Tertullian.org.
-    HTML converted into reading pages.
-    Attribution and original source links
-    are retained for each work.
+    Christian and Jewish historical literature in digital editions. Attribution, edition information and original source links are retained for each work.
    </Text>
 
    {button('Edition archive',()=>
