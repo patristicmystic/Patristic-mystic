@@ -14,6 +14,7 @@ import StudyPathScreen from '../screens/StudyPathScreen';
 // src/navigation/RootNavigator.tsx
 
 import React from 'react';
+import {useWindowDimensions} from 'react-native';
 
 import Svg, { Path } from 'react-native-svg';
 
@@ -64,11 +65,12 @@ const HomeStackNavigator = () => {
       screenOptions={{
         headerShown: false,
         headerTintColor: palette.text,
+        headerBackTitle:'Home',
         headerStyle: {backgroundColor: palette.panel},
         animation: 'default',
       }}
     >
-      <Stack.Screen name="HomeTab" component={SanctuaryHome} />
+      <Stack.Screen name="HomeTab" component={SanctuaryHome} options={{title:"Home"}} />
       <Stack.Screen name="BibleLibrary" component={BibleLibraryScreen} options={{headerShown:true,title:"Scripture Library"}} />
       <Stack.Screen name="SacredSpaces" component={SacredSpacesScreen} options={{headerShown:true,title:"Sacred Spaces"}} />
       <Stack.Screen name="PersonalSanctuary" component={PersonalSanctuaryScreen} options={{headerShown:true,title:"My Sanctuary"}} />
@@ -124,24 +126,25 @@ const LexiconStackNavigator = () => {
 // Root Navigator - Bottom Tab Navigation
 export const RootNavigator = () => {
   const {colors:palette}=useAppearance();
+  const {width}=useWindowDimensions();
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.gold,
         tabBarInactiveTintColor: palette.muted,
-        tabBarBackground: ()=> <NavigationGlassBackdrop/>,
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          marginHorizontal: 12,
-          marginBottom: 10,
-          borderRadius: 26,
-          borderWidth: 1,
-          borderColor: 'rgba(219,190,135,0.25)',
+          marginHorizontal: 0,
+          marginBottom: 0,
+          borderRadius: 0,
+          borderWidth: 0,
+          borderColor: palette.border,
           shadowColor: '#000',
-          shadowOpacity: 0.35,
-          shadowRadius: 18,
-          elevation: 8,
-          backgroundColor: 'transparent',
+          shadowOpacity: 0,
+          shadowRadius: 10,
+          elevation: 0,
+          backgroundColor: palette.panel,
           borderTopColor: palette.border,
           borderTopWidth: 1,
           paddingBottom: 7,
@@ -149,7 +152,8 @@ export const RootNavigator = () => {
           minHeight: 66,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: width>=760?12:11,
+          fontWeight:'600',
           marginBottom: 4,
         },
       }}
@@ -172,6 +176,7 @@ export const RootNavigator = () => {
         component={CalendarStackNavigator}
         options={{
           tabBarLabel: 'Calendar',
+          ...(width<760?{tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const}}:{}),
           tabBarIcon: ({ color, size }) => (
             <SacredIcon name="Calendar" color={color} size={size}/>
           ),
@@ -207,7 +212,8 @@ export const RootNavigator = () => {
         name="Lexicon"
         component={LexiconStackNavigator}
         options={{
-          tabBarLabel: 'Ελληνικά',
+          tabBarLabel: 'Greek',
+          ...(width<760?{tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const}}:{}),
           tabBarIcon: ({ color, size }) => (
             <SacredIcon name="Lexicon" color={color} size={size}/>
           ),

@@ -7,6 +7,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React,{useState} from 'react';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
 import {useWindowDimensions} from 'react-native';
+import Svg,{Path} from 'react-native-svg';
+import {useAppearance} from '../theme/Appearance';
 import {Page,S} from './MinistryScreens';
 import corpus from '../data/scriptureLibrary.json';
 
@@ -68,8 +70,10 @@ export default function BibleLibraryScreen({route}:any){
  const [selecting,setSelecting]=useState(false);
  const [size,setSize]=useState(20);
  const [authorStudio,setAuthorStudio]=useState(false);
+ const [toolsOpen,setToolsOpen]=useState(false);
 
  const {width}=useWindowDimensions();
+ const {colors:c}=useAppearance();
  const [parallel,setParallel]=useState(false);
  const [word,setWord]=useState('');
  const [results,setResults]=useState<VerseRef[]>([]);
@@ -219,6 +223,10 @@ const ed=typeof requested.edition==='string'&&
  return <Page key={edition+book+chapter}>
   <Text style={S.eyebrow}>PATRISTIC MYSTIC · SCRIPTURE</Text>
   <Text style={S.title}>The Sacred Scriptures</Text>
+ <Pressable accessibilityRole="button" accessibilityState={{expanded:toolsOpen}} style={S.chip} onPress={()=>setToolsOpen(v=>!v)}>
+  <Text style={S.body}>{toolsOpen?'Hide study tools':'Study tools · Search, Greek, bookmarks'}  {toolsOpen?'▴':'▾'}</Text>
+ </Pressable>
+ {toolsOpen&&<>
  <Pressable style={[S.card,{borderColor:'#dbb578'}]}
   onPress={()=>setAuthorStudio(true)}>
   <Text style={S.eyebrow}>TORN VEIL TRANSLATION</Text>
@@ -268,43 +276,43 @@ const ed=typeof requested.edition==='string'&&
      </Text>
      <Text style={S.body}>{r.text}</Text>
     </Pressable>)}
-   {notice!==''&&<Text style={S.muted}>{notice}</Text>}
   </View>
+  <View style={{flexDirection:'row',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+   <Text style={S.muted}>Reading size</Text>
+   <Pressable accessibilityRole="button" accessibilityLabel="Decrease reading font size" style={S.chip} onPress={()=>setSize(Math.max(16,size-2))}>
+    <Text style={S.body}>A−</Text>
+   </Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Increase reading font size" style={S.chip} onPress={()=>setSize(Math.min(32,size+2))}>
+    <Text style={S.body}>A+</Text>
+   </Pressable>
+  </View>
+  </>}
+  {notice!==''&&<Text style={S.muted}>{notice}</Text>}
 
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
    {Object.keys(library).map(e=>
     <Pressable key={e} accessibilityRole="button"
       onPress={()=>changeEdition(e)}
-      style={[S.card,edition===e&&{borderColor:'#dbb578'}]}>
-     <Text style={S.body}>{e}</Text>
+      accessibilityState={{selected:edition===e}} style={[S.chip,edition===e&&{backgroundColor:c.gold,borderColor:c.gold}]}>
+     <Text style={edition===e?S.buttonText:S.body}>{e}</Text>
     </Pressable>)}
   </View>
 
-  <Pressable onPress={()=>setSelecting(!selecting)} style={S.card}>
+  <Pressable onPress={()=>setSelecting(!selecting)} accessibilityRole="button" accessibilityState={{expanded:selecting}} style={[S.card,{padding:12,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}]}>
    <Text style={S.heading}>{title(book)} {chapter} ▾</Text>
-   <Text style={S.muted}>Choose book and chapter</Text>
+   <Text style={S.muted}>Choose passage</Text>
   </Pressable>
 
   {selecting&&<BiblePassagePicker edition={edition} book={book} chapter={chapter} onClose={()=>setSelecting(false)} onSelect={(nextBook:string,nextChapter:string)=>{setBook(nextBook as any);setChapter((typeof chapter==="number"?Number(nextChapter):nextChapter) as any);setSelecting(false);}} />}
-
-  <View style={{flexDirection:'row',gap:12}}>
-   <Pressable style={S.card} onPress={()=>setSize(Math.max(16,size-2))}>
-    <Text style={S.body}>A−</Text>
-   </Pressable>
-   <Pressable style={S.card} onPress={()=>setSize(Math.min(32,size+2))}>
-    <Text style={S.body}>A+</Text>
-   </Pressable>
-  </View>
-
 
   {parallel&&<Text style={S.muted}>
    Chapter comparison. Verse numbering and textual
    divisions may differ between editions.
   </Text>}
-  <View style={{flexDirection:parallel&&width>=760?'row':'column',gap:12}}>
-   <View style={[S.card,{flex:1}]}>
+  <View style={{flexDirection:parallel&&width>=760?'row':'column',gap:16,width:'100%',maxWidth:parallel?1100:760,alignSelf:'center'}}>
+   <View style={[S.card,{flex:1,paddingHorizontal:width>=760?32:18,gap:14}]}>
     <Text style={S.eyebrow}>{edition}</Text>
-    <Text style={S.title}>{title(book)} {chapter}</Text>
+    <Text style={S.heading}>{title(book)} {chapter}</Text>
     {verses.map(([number,text],i)=>{
      const r={edition,book,chapter,number,text};
      const marked=saved.some(x=>refKey(x)===refKey(r));
@@ -318,15 +326,13 @@ const ed=typeof requested.edition==='string'&&
       <Pressable accessibilityRole="button"
        accessibilityLabel={marked?'Remove bookmark':'Bookmark verse '+number}
        disabled={!ready||busy} onPress={()=>void toggleBookmark(r)}
-       style={{padding:10}}>
-       <Text style={{color:'#dbb578',fontSize:20}}>
-        {marked?'★':'☆'}
-       </Text>
+       style={{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center',padding:8}}>
+       <Svg width={20} height={23} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke={c.gold} strokeWidth={1.5} strokeLinejoin="round" fill={marked?c.gold:'none'}/></Svg>
       </Pressable>
      </View>
     })}
    </View>
-   {parallel&&<View style={[S.card,{flex:1}]}>
+   {parallel&&<View style={[S.card,{flex:1,paddingHorizontal:width>=760?32:18,gap:14}]}>
     <Text style={S.eyebrow}>{other}</Text>
     <Text style={S.title}>{title(book)} {chapter}</Text>
     {comparison.length===0&&<Text style={S.muted}>

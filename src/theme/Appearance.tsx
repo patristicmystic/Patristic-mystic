@@ -14,15 +14,30 @@ const palettes={
   background:'#151310',panel:'#24211d',
   gold:'#e5c78c',text:'#f0e4d1',
   muted:'#c4b49b',border:'#534735',
-  inverse:'#151310'
+  inverse:'#151310',raised:'#302820',quiet:'#211d19',onHero:'#f4e9d5',hero:'#211913',heroLine:'#826944'
  },
  light:{
   background:'#f5efe3',panel:'#fffcf5',
   gold:'#805b29',text:'#30271d',
   muted:'#756650',border:'#d5c4a5',
-  inverse:'#ffffff'
+  inverse:'#ffffff',raised:'#e9ddc7',quiet:'#eee6d8',onHero:'#f4e9d5',hero:'#211913',heroLine:'#826944'
  }
 };
+
+// Shared sanctuary design language; preserve the original ministry gold and door artwork.
+export const sanctuaryDesign={
+ space:{xs:4,sm:8,md:12,base:16,edge:20,lg:24,xl:32,xxl:40},
+ radius:{control:14,panel:20,hero:28,pill:999},
+ type:{
+  display:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:38,lineHeight:48,fontWeight:'400' as const},
+  title:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:30,lineHeight:39,fontWeight:'400' as const},
+  section:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:23,lineHeight:30,fontWeight:'400' as const},
+  headline:{fontSize:17,lineHeight:24,fontWeight:'600' as const},
+  body:{fontSize:17,lineHeight:26},
+  supporting:{fontSize:14,lineHeight:21},
+  eyebrow:{fontSize:11,lineHeight:16,letterSpacing:1.8,fontWeight:'600' as const}
+ }
+} as const;
 
 const Context=createContext({
  mode:'system' as Mode,
@@ -127,6 +142,7 @@ function adapt(style:any,c:typeof palettes.dark):any{
    const v=value.toLowerCase();
 
    if(key.toLowerCase().includes('border')){
+    if(v.startsWith('rgba(219,190,135'))return [key,c.border];
     if(borders.includes(v))return [key,c.border];
     if(golds.includes(v))return [key,c.gold];
    }
@@ -143,7 +159,7 @@ function adapt(style:any,c:typeof palettes.dark):any{
     if(golds.includes(v))return [key,c.gold];
     if(texts.includes(v))return [key,c.text];
     if(muted.includes(v))return [key,c.muted];
-    if(v==='#151310'||v==='#211913')
+    if(v==='#151310'||v==='#211913'||v==='#ffffff'&&flat.backgroundColor==='#e5c78c')
      return [key,c.inverse];
    }
 

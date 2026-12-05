@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   exampleLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#6B4423',
+    color: '#e5c78c',
     marginTop: 12,
     marginBottom: 8,
   },
@@ -439,25 +439,26 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   messageBubble: {
-    maxWidth: '85%',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
+    maxWidth: '90%',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 20,
+    borderCurve: 'continuous',
   },
   fatherMessage: {
     backgroundColor: '#302820',
     borderLeftWidth: 3,
-    borderLeftColor: '#6B4423',
+    borderLeftColor: '#dbb578',
   },
   userMessage: {
     backgroundColor: '#423524',
     borderRightWidth: 3,
-    borderRightColor: '#6B4423',
+    borderRightColor: '#dbb578',
   },
   messageText: {
-    fontSize: 14,
+    fontSize: 16,
     color: '#f0e4d1',
-    lineHeight: 20,
+    lineHeight: 25,
   },
   userText: {
     color: '#f0e4d1',
@@ -502,8 +503,8 @@ const styles = StyleSheet.create({
   sendButton: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: '#6B4423',
-    borderRadius: 8,
+    backgroundColor: '#e5c78c',
+    borderRadius: 14,
     justifyContent: 'center',
   },
   sendButtonDisabled: {
@@ -511,7 +512,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   sendButtonText: {
-    color: '#FFF',
+    color: '#151310',
     fontWeight: '600',
     fontSize: 14,
   },
