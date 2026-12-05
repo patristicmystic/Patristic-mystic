@@ -41,7 +41,7 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
  const button=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,borderRadius:d.radius.pill,padding:12,borderWidth:1,borderColor:c.border,overflow:'hidden',alignItems:'center',justifyContent:'center',opacity:pressed?.7:1})}><GlassBackdrop/><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;
  return <View style={{flex:1,backgroundColor:c.background}}>
   <Header title="The Hours" subtitle="A rhythm of prayer" showBack={false}/>
-  <ScrollView contentContainerStyle={{width:'100%',maxWidth:width>=760?760:1100,alignSelf:'center',padding:d.space.edge,paddingBottom:d.space.xxl,gap:d.space.lg}}>
+  <ScrollView contentContainerStyle={{width:'100%',maxWidth:width>=760?760:1100,alignSelf:'center',padding:d.space.edge,paddingBottom:64,gap:d.space.lg}}>
    <View style={{borderRadius:d.radius.hero,borderCurve:'continuous',backgroundColor:c.hero,borderColor:c.heroLine,borderWidth:1,padding:d.space.lg,gap:d.space.md,alignItems:'center'}}>
     <Svg width={48} height={48} viewBox="0 0 48 48" accessible={false}><Path d="M24 3V45 M10 17H38 M3 24A21 21 0 1 0 45 24A21 21 0 1 0 3 24" stroke="#E5C78C" strokeWidth="1.2" strokeLinecap="round" fill="none"/></Svg>
     <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>A MOMENT IN HIS PRESENCE</Text>
@@ -53,6 +53,7 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
      <Text style={{color:i===selected?c.inverse:c.text,fontWeight:'600'}}>{h.name}</Text><Text style={{color:i===selected?c.inverse:c.muted,fontSize:12}}>{h.time}</Text>
     </Pressable>)}
    </View>
+   <View style={{gap:10}}><Text style={[d.type.section,{color:c.text}]}>Orthodox prayer library</Text>{[['Morning prayers','morning-prayers'],['Evening prayers','evening-prayers'],['Before and after Holy Communion','before-and-after-holy-communion'],['Before reading Scripture','before-reading-the-holy-scripture'],['Prayer of the Hours','prayer-of-the-hours']].map(([label,slug])=><Pressable key={slug} accessibilityRole="link" onPress={()=>void Linking.openURL('https://www.oca.org/orthodoxy/prayers/'+slug).catch(()=>Alert.alert('Unable to open prayer source'))} style={{minHeight:48,justifyContent:'center',borderBottomWidth:1,borderColor:c.border}}><Text style={[d.type.headline,{color:c.gold}]}>{label} ↗</Text><Text style={[d.type.supporting,{color:c.muted}]}>Orthodox Church in America</Text></Pressable>)}</View>
    <Text style={[d.type.supporting,{color:c.muted}]}>Selected prayers and Psalms from the Orthodox tradition for personal devotion. This is not the complete office. Liturgical texts vary by season and local practice.</Text>
    <View style={{gap:d.space.md}}>
     <Text style={[d.type.eyebrow,{color:c.gold}]}>{selected===4?'01 · EVENING HYMN':'01 · TRADITIONAL PRAYER'}</Text>

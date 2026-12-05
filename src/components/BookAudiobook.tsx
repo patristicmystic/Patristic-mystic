@@ -1,17 +1,19 @@
 import React,{useEffect,useMemo,useRef,useState,useCallback} from 'react';
-import {View,Text,Pressable,Platform,ScrollView,AppState} from 'react-native';
+import {View,Text,Pressable,Platform,ScrollView,AppState,Alert,useWindowDimensions} from 'react-native';
 import {useIsFocused} from '@react-navigation/native';
+import * as DocumentPicker from 'expo-document-picker';
+import {File} from 'expo-file-system';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useAudioPlayer,useAudioPlayerStatus,setAudioModeAsync} from 'expo-audio';
 import {useAuth} from '../auth/Auth';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
-import ActualBookCover from './ActualBookCover';
+import ActualBookCover,{bookCoverKey} from './ActualBookCover';
 import {bundledBook,bookAudio,isCompleteBook,narrativeIds} from '../data/bundledBook';
 import {parseAudiobook,type Audiobook} from '../data/audiobook';
 import NarrationControl from './NarrationControl';
 import Svg,{Path} from 'react-native-svg';
 
-type Mode='Read'|'Listen'|'Study';
+type Mode='Library'|'Read'|'Listen'|'Study';
 type Request={id:number;mode:Mode;play?:boolean};
 const formatTime=(s:number)=>{const t=Number.isFinite(s)?Math.max(0,Math.floor(s)):0;return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 export default function BookAudiobook({study,request,onReaderJump}:{study:React.ReactNode;request?:Request;onReaderJump?:()=>void}){
@@ -20,17 +22,21 @@ export default function BookAudiobook({study,request,onReaderJump}:{study:React.
 function BookShelf({owner,study,request,onReaderJump}:{owner:string;study:React.ReactNode;request?:Request;onReaderJump?:()=>void}){
  const {colors:c}=useAppearance();
  const [book,setBook]=useState<Audiobook|null>(isCompleteBook(bundledBook)?bundledBook:null);
- const [ready,setReady]=useState(!!book);
+ const [ready,setReady]=useState(!!book),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  useEffect(()=>{if(book)return;let active=true;AsyncStorage.getItem('pm.audiobook.v1.'+owner).then(raw=>{if(active&&raw){const parsed=parseAudiobook(raw);if(isCompleteBook(parsed))setBook(parsed);}}).catch(()=>{}).finally(()=>{if(active)setReady(true)});return()=>{active=false};},[owner]);
  if(!ready)return <Text style={[d.type.body,{color:c.muted}]}>Opening your book…</Text>;
- if(!book)return <View style={{gap:16,padding:16}}><Text style={[d.type.title,{color:c.text}]}>A House Not Made With Hands</Text><Text style={[d.type.body,{color:c.muted}]}>The complete edition has not been installed in this development build. No excerpt or study guide will be substituted for the book.</Text>{study}</View>;
+ async function install(){if(busy)return;setBusy(true);setNotice('');try{const result=await DocumentPicker.getDocumentAsync({type:['application/json','text/plain','application/octet-stream'],copyToCacheDirectory:true});if(result.canceled)return;const asset=result.assets[0];if(asset.size&&asset.size>1500000)throw Error('Book package is too large.');const raw=await new File(asset.uri).text();const parsed=parseAudiobook(raw);if(!isCompleteBook(parsed)||!parsed.cover)throw Error('Choose the complete 19-chapter book package with its cover.');await AsyncStorage.setItem('pm.audiobook.v1.'+owner,JSON.stringify(parsed));await AsyncStorage.setItem(bookCoverKey(owner),parsed.cover);setBook(parsed);}catch(e){setNotice(e instanceof Error?e.message:'Unable to open book package.');}finally{setBusy(false);}}
+ if(!book)return <View style={{gap:18,padding:20,alignItems:'center'}}><Text style={[d.type.title,{color:c.text,textAlign:'center'}]}>A House Not Made With Hands</Text><Text style={[d.type.supporting,{color:c.muted,textAlign:'center'}]}>From Adam to Christ · Alberto Carlesimo</Text><Text style={[d.type.body,{color:c.muted,textAlign:'center'}]}>Add the complete edition once on this development device. The study guide is not a replacement for the manuscript.</Text><Pressable disabled={busy} accessibilityRole="button" onPress={()=>void install()} style={{minHeight:48,paddingHorizontal:24,justifyContent:'center',backgroundColor:c.gold,borderRadius:24}}><Text style={{color:c.inverse,fontWeight:'600'}}>{busy?'Opening book…':'Add complete book from Files'}</Text></Pressable>{!!notice&&<Text style={{color:c.muted}}>{notice}</Text>}</View>;
  return <CompleteBook book={book} owner={owner} study={study} request={request} onReaderJump={onReaderJump}/>;
 }
 function CompleteBook({book,owner,study,request,onReaderJump}:{book:Audiobook;owner:string;study:React.ReactNode;request?:Request;onReaderJump?:()=>void}){
  const {colors:c}=useAppearance();const focused=useIsFocused();
  const ids=useMemo(()=>narrativeIds(book),[book]);const first=ids[0]||book.tracks[0].id;
- const [mode,setMode]=useState<Mode>(request?.mode||'Read'),[readId,setReadId]=useState(first),[listenId,setListenId]=useState(first),[ready,setReady]=useState(false),[contents,setContents]=useState(false),[size,setSize]=useState(19),[autoPlay,setAutoPlay]=useState(false),[deviceVoice,setDeviceVoice]=useState(false);
- const readKey='pm.book.reader.v2.'+owner,listenKey='pm.book.audio.v2.'+owner;
+ const [mode,setMode]=useState<Mode>(request?.mode||'Library'),[readId,setReadId]=useState(first),[listenId,setListenId]=useState(first),[ready,setReady]=useState(false),[contents,setContents]=useState(false),[size,setSize]=useState(19),[autoPlay,setAutoPlay]=useState(false),[deviceVoice,setDeviceVoice]=useState(false);
+ const readKey='pm.book.reader.v2.'+owner,listenKey='pm.book.audio.v2.'+owner,marksKey='pm.book.marks.v1.'+owner;
+ const [marks,setMarks]=useState<string[]>([]);const [marksReady,setMarksReady]=useState(false);const markLock=useRef(false);const {width}=useWindowDimensions();
+ useEffect(()=>{let active=true;AsyncStorage.getItem(marksKey).then(raw=>{if(active){const v=raw?JSON.parse(raw):[];setMarks(Array.isArray(v)?v.filter(id=>typeof id==='string'&&book.tracks.some(t=>t.id===id)):[]);setMarksReady(true)}}).catch(()=>{});return()=>{active=false}},[marksKey,book]);
+ async function toggleMark(id:string){if(!marksReady||markLock.current)return;markLock.current=true;const next=marks.includes(id)?marks.filter(x=>x!==id):[...marks,id];try{await AsyncStorage.setItem(marksKey,JSON.stringify(next));setMarks(next)}catch{Alert.alert('Bookmark','Unable to save bookmark.')}finally{markLock.current=false;}}
  const handled=useRef<number|null>(null);
  useEffect(()=>{let active=true;Promise.all([AsyncStorage.getItem(readKey),AsyncStorage.getItem(listenKey)]).then(([r,l])=>{if(!active)return;if(r&&book.tracks.some(t=>t.id===r))setReadId(r);if(l&&ids.includes(l))setListenId(l);}).catch(()=>{}).finally(()=>{if(active)setReady(true)});return()=>{active=false};},[]);
  useEffect(()=>{if(!ready||!focused||!request||handled.current===request.id)return;handled.current=request.id;onReaderJump?.();setMode(request.mode);setContents(false);if(request.mode==='Listen'&&request.play)setAutoPlay(true);},[request,ready,focused]);
@@ -45,19 +51,23 @@ function CompleteBook({book,owner,study,request,onReaderJump}:{book:Audiobook;ow
  function nextAudio(){const i=ids.indexOf(listenId);if(i+1<ids.length){const n=ids[i+1];setListenId(n);void AsyncStorage.setItem(listenKey,n).catch(()=>{});setAutoPlay(true);}else setAutoPlay(false);}
  const link=(label:string,fn:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} onPress={fn} style={{minHeight:44,paddingHorizontal:10,justifyContent:'center',opacity:disabled?.35:1}}><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;
  return <View style={{gap:18,maxWidth:720,width:'100%',alignSelf:'center'}}>
-  <View style={{flexDirection:'row',alignItems:'center',gap:18,paddingVertical:8}}>
-   {mode!=='Listen'&&<ActualBookCover cover={book.cover} width={84}/>}
-   <View style={{flex:1,gap:6}}><Text style={[d.type.eyebrow,{color:c.gold}]}>THE BOOK</Text><Text style={[d.type.title,{color:c.text,fontSize:24,lineHeight:31}]}>{book.title}</Text><Text style={[d.type.supporting,{color:c.muted}]}>From Adam to Christ · Alberto Carlesimo</Text><Text style={[d.type.supporting,{color:c.muted}]}>Complete edition · 19 chapters</Text></View>
-  </View>
-  <View style={{flexDirection:'row',padding:4,gap:4,borderRadius:28,borderWidth:1,borderColor:c.border,overflow:'hidden'}}><GlassBackdrop/>{(['Read','Listen','Study'] as const).map(m=><Pressable key={m} accessibilityRole="tab" accessibilityState={{selected:m===mode}} onPress={()=>{onReaderJump?.();setMode(m);setContents(false);setAutoPlay(false);}} style={{flex:1,minHeight:44,borderRadius:24,backgroundColor:m===mode?c.gold:'transparent',alignItems:'center',justifyContent:'center'}}><Text style={[d.type.headline,{color:m===mode?c.inverse:c.text}]}>{m}</Text></Pressable>)}</View>
-  {!ready?<Text style={{color:c.muted}}>Restoring your place…</Text>:mode==='Study'?study:<>
-   <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',borderBottomWidth:1,borderColor:c.border}}>{link(contents?'Close contents':'Contents',()=>setContents(v=>!v))}<Text style={[d.type.supporting,{color:c.muted}]}>{Math.max(0,index+1)} / {list.length}</Text></View>
-   {contents?<View>{list.map(t=><Pressable key={t.id} accessibilityRole="button" accessibilityState={{selected:t.id===currentId}} onPress={()=>choose(t.id)} style={{paddingVertical:14,borderBottomWidth:1,borderColor:c.border,minHeight:48}}><Text style={[d.type.body,{color:t.id===currentId?c.gold:c.text}]}>{t.title}{t.id===currentId?'  ✓':''}</Text></Pressable>)}</View>:mode==='Read'?<>
+  {mode==='Library'?<View style={{alignItems:'center',gap:14,paddingVertical:18}}>
+   <ActualBookCover cover={book.cover} width={Math.min(220,width*.49)}/>
+   <Text style={[d.type.title,{color:c.text,textAlign:'center',maxWidth:460}]}>{book.title}</Text>
+   <Text style={[d.type.headline,{color:c.gold}]}>From Adam to Christ</Text><Text style={[d.type.supporting,{color:c.muted}]}>Alberto Carlesimo · Complete edition</Text>
+   <View style={{flexDirection:'row',gap:12,width:'100%',maxWidth:450,marginTop:12}}>
+    {(['Read','Listen'] as const).map(m=><Pressable key={m} accessibilityRole="button" disabled={!ready} onPress={()=>{setMode(m);setAutoPlay(m==='Listen');onReaderJump?.();}} style={{flex:1,minHeight:52,borderRadius:26,borderWidth:1,borderColor:c.gold,backgroundColor:m==='Read'?c.gold:'transparent',alignItems:'center',justifyContent:'center'}}><Text style={[d.type.headline,{color:m==='Read'?c.inverse:c.gold}]}>{m}</Text></Pressable>)}
+   </View>
+   <View style={{width:'100%',borderTopWidth:1,borderColor:c.border,marginTop:12,paddingTop:10}}><Text style={[d.type.eyebrow,{color:c.gold}]}>CONTINUE READING</Text>{link(book.tracks.find(t=>t.id===readId)?.title||'Open book',()=>{setMode('Read');onReaderJump?.();})}{link('Contents · '+book.tracks.length+' sections',()=>{setMode('Read');setContents(true);onReaderJump?.();})}{link('Saved sections · '+marks.length,()=>{setMode('Read');setContents(true);onReaderJump?.();})}{link('Chapter study guide',()=>{setMode('Study');onReaderJump?.();})}</View>
+  </View>:<View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6}}>{link('‹ Library',()=>{setMode('Library');setAutoPlay(false);setContents(false);onReaderJump?.();})}<View style={{flexDirection:'row',flexWrap:'wrap'}}>{mode!=='Read'&&link('Read',()=>{setMode('Read');setContents(false);setAutoPlay(false);onReaderJump?.();})}{mode!=='Listen'&&link('Listen',()=>{setMode('Listen');setContents(false);setAutoPlay(false);onReaderJump?.();})}{mode!=='Study'&&link('Study',()=>{setMode('Study');setContents(false);setAutoPlay(false);onReaderJump?.();})}</View></View>}
+  {!ready?<Text style={{color:c.muted}}>Restoring your place…</Text>:mode==='Library'?null:mode==='Study'?study:<>
+   <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',borderBottomWidth:1,borderColor:c.border}}>{link(contents?'Close contents':'Contents',()=>setContents(v=>!v))}<Text style={[d.type.supporting,{color:c.muted}]}>{Math.max(0,index+1)} / {list.length}</Text>{mode==='Read'&&link(marks.includes(readId)?'Saved ✓':'Bookmark',()=>void toggleMark(readId),!marksReady)}</View>
+   {contents?<View>{list.map(t=><Pressable key={t.id} accessibilityRole="button" accessibilityState={{selected:t.id===currentId}} onPress={()=>choose(t.id)} style={{paddingVertical:14,borderBottomWidth:1,borderColor:c.border,minHeight:48}}><Text style={[d.type.body,{color:t.id===currentId?c.gold:c.text}]}>{t.title}{marks.includes(t.id)?' · Saved':''}{t.id===currentId?'  ✓':''}</Text></Pressable>)}</View>:mode==='Read'?<>
     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>{link('A−',()=>setSize(v=>Math.max(15,v-2)))}<Text style={[d.type.supporting,{color:c.muted}]}>Reading size</Text>{link('A+',()=>setSize(v=>Math.min(31,v+2)))}</View>
-    <View style={{gap:17,paddingBottom:16}}>{track.text.split(/\n\s*\n/).filter(Boolean).map((paragraph,i)=><Text selectable key={track.id+':'+i} style={{fontFamily:Platform.OS==='ios'?'Georgia':undefined,color:c.text,fontSize:i===0?size+7:size,lineHeight:Math.round((i===0?size+7:size)*1.58),fontWeight:i===0?'600':'400'}}>{paragraph}</Text>)}</View>
+    <View style={{gap:19,paddingBottom:24,maxWidth:620,width:'100%',alignSelf:'center',paddingHorizontal:4}}>{track.text.split(/\n\s*\n/).filter(Boolean).map((paragraph,i)=><Text selectable key={track.id+':'+i} style={{fontFamily:Platform.OS==='ios'?'Georgia':undefined,color:c.text,fontSize:i===0?size+7:size,lineHeight:Math.round((i===0?size+7:size)*1.58),fontWeight:i===0?'600':'400',textAlign:i===0?'center':'left'}}>{paragraph}</Text>)}</View>
    </>:<>
-    <View style={{alignItems:'center',gap:12,paddingVertical:12}}><ActualBookCover cover={book.cover} width={210}/><Text style={[d.type.section,{color:c.text,textAlign:'center'}]}>{track.title}</Text></View>
-    {source?<RecordedPlayer key={listenId} source={source} storageKey={'pm.book.recording.v2.'+owner+'.'+listenId} autoPlay={autoPlay} onNext={nextAudio}/>:<View style={{padding:16,gap:12,borderRadius:20,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}><Text style={[d.type.headline,{color:c.text}]}>Recorded narration not installed for this section</Text><Text style={[d.type.supporting,{color:c.muted}]}>The complete text is ready to read. The studio recording must be generated and reviewed first.</Text>{link(deviceVoice?'Hide device voice':'Use device voice instead',()=>setDeviceVoice(v=>!v))}{deviceVoice&&<NarrationControl text={track.text} active={focused&&mode==='Listen'} label="Play original book text"/>}</View>}
+    <View style={{alignItems:'center',gap:12,paddingVertical:12}}><ActualBookCover cover={book.cover} width={Math.min(240,width*.56)}/><Text style={[d.type.section,{color:c.text,textAlign:'center'}]}>{track.title}</Text></View>
+    {source?<RecordedPlayer key={listenId} source={source} storageKey={'pm.book.recording.v2.'+owner+'.'+listenId} autoPlay={autoPlay} onNext={nextAudio}/>:<View style={{padding:16,gap:12,borderRadius:20,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}><Text style={[d.type.headline,{color:c.text}]}>Studio audiobook not yet recorded</Text><Text style={[d.type.supporting,{color:c.muted}]}>The complete text is ready to read. The studio recording must be generated and reviewed first.</Text>{link(deviceVoice?'Hide device voice':'Use device voice instead',()=>setDeviceVoice(v=>!v))}{deviceVoice&&<NarrationControl text={track.text} active={focused&&mode==='Listen'} label="Play original book text"/>}</View>}
     <Text style={[d.type.supporting,{color:c.muted,textAlign:'center'}]}>The audiobook reads the book itself. Glossary, index and endnotes remain available in Read.</Text>
    </>}
    {!contents&&<View style={{flexDirection:'row',justifyContent:'space-between',borderTopWidth:1,borderColor:c.border}}>{link('‹ Previous',()=>choose(list[index-1].id),index<=0)}{link('Next ›',()=>choose(list[index+1].id),index<0||index>=list.length-1)}</View>}
@@ -70,6 +80,9 @@ function RecordedPlayer({source,storageKey,autoPlay,onNext}:{source:number;stora
  const [ready,setReady]=useState(false),[rate,setRate]=useState(1),[error,setError]=useState('');
  const focusRef=useRef(focused);focusRef.current=focused;const playRef=useRef(autoPlay);playRef.current=autoPlay;
  const restored=useRef(false),completed=useRef(false),last=useRef(0),alive=useRef(true);
+ const [sleep,setSleep]=useState(0);const sleepTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ useEffect(()=>()=>{if(sleepTimer.current)clearTimeout(sleepTimer.current)},[]);
+ function cycleSleep(){const next=sleep===0?15:sleep===15?30:sleep===30?60:0;if(sleepTimer.current)clearTimeout(sleepTimer.current);sleepTimer.current=null;setSleep(next);if(next)sleepTimer.current=setTimeout(()=>{try{player.pause()}catch{}setSleep(0);},next*60000);}
  const time=status.currentTime||0,duration=status.duration||0;
  const latest=useRef({time,duration});latest.current={time,duration};
  const persist=()=>{const v=latest.current;if(restored.current&&v.duration>0)void AsyncStorage.setItem(storageKey,String(v.time>=v.duration-.5?0:v.time)).catch(()=>{});};
@@ -86,7 +99,7 @@ function RecordedPlayer({source,storageKey,autoPlay,onNext}:{source:number;stora
   <View style={{width:'100%',height:5,backgroundColor:c.border,borderRadius:3,overflow:'hidden'}}><View style={{width:(duration>0?Math.min(1,time/duration)*100:0)+'%',height:5,backgroundColor:c.gold}}/></View>
   <View style={{width:'100%',flexDirection:'row',justifyContent:'space-between'}}><Text style={{color:c.muted}}>{formatTime(time)}</Text><Text style={{color:c.muted}}>{formatTime(duration)}</Text></View>
   <View style={{flexDirection:'row',alignItems:'center',gap:24}}>{small('−15s',()=>seek(-15))}<Pressable accessibilityRole="button" accessibilityLabel={status.playing?'Pause book':'Play book'} disabled={!ready} onPress={toggle} style={{width:80,height:80,borderRadius:40,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:ready?1:.4}}><Svg width={36} height={36} viewBox="0 0 24 24"><Path d={status.playing?'M8 4H11V20H8Z M14 4H17V20H14Z':'M8 4L20 12L8 20Z'} fill={c.inverse}/></Svg></Pressable>{small('+15s',()=>seek(15))}</View>
-  {small(rate+'×',()=>{const next=rate===1?1.25:rate===1.25?1.5:1;try{player.playbackRate=next;setRate(next)}catch{setError('Unable to change speed.')}})}
+  <View style={{flexDirection:'row',justifyContent:'center',gap:22}}>{small(rate+'×',()=>{const next=rate===1?1.25:rate===1.25?1.5:1;try{player.playbackRate=next;setRate(next)}catch{setError('Unable to change speed.')}})}{small(sleep?'Sleep '+sleep+'m':'Sleep timer',cycleSleep)}</View>
   <Text style={[d.type.supporting,{color:c.muted}]}>Recorded audiobook · AI narration when synthesized</Text>{!!(error||status.error)&&<Text style={{color:c.muted}}>{error||'Unable to load this recording.'}</Text>}
  </View>;
 }

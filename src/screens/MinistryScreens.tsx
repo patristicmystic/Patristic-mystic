@@ -328,9 +328,9 @@ function AccountProfile({session,onDeleted}:{session:{access_token:string;user:{
    if(result?.deleted!==true)throw new Error('Deletion not confirmed.');
    try{
     const id=session.user.id;
-    const exact=['pm.personal.journal.v2.','pm.ai.consent.v1.','pm.ai.openai.consent.v1.','pm.scripture.bookmarks.v2.','pm.reading.progress.v2.','pm.daily.practice.v2.','pm.sacred.visited.v2.','pm.fathers.favorites.v2.'].map(prefix=>prefix+id);
+    const exact=['pm.personal.journal.v2.','pm.ai.consent.v1.','pm.ai.openai.consent.v1.','pm.scripture.bookmarks.v2.','pm.scripture.annotations.v2.','pm.reading.progress.v2.','pm.daily.practice.v2.','pm.sacred.visited.v2.','pm.fathers.favorites.v2.'].map(prefix=>prefix+id);
     const keys=await AsyncStorage.getAllKeys();
-    const bookKeys=['pm.audiobook.v1.'+id,'pm.audiobook.v1.'+id+'.position','pm.audiobook.v1.'+id+'.cover','pm.book.study.v1.'+id,'pm.book.reader.v2.'+id,'pm.book.audio.v2.'+id];
+    const bookKeys=['pm.audiobook.v1.'+id,'pm.audiobook.v1.'+id+'.position','pm.audiobook.v1.'+id+'.cover','pm.book.study.v1.'+id,'pm.book.reader.v2.'+id,'pm.book.audio.v2.'+id,'pm.book.marks.v1.'+id];
     const owned=keys.filter(key=>exact.includes(key)||bookKeys.includes(key)||key.startsWith('pm.book.recording.v2.'+id+'.')||key.startsWith('pm.tvt.draft.v2.'+id+'.'));
     if(owned.length)await AsyncStorage.multiRemove(owned);
    }

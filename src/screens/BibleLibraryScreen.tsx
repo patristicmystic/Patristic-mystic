@@ -11,7 +11,7 @@ import React,{useState} from 'react';
 import {useIsFocused} from '@react-navigation/native';
 import {api,useAuth} from '../auth/Auth';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
-import {useWindowDimensions,Linking,Alert} from 'react-native';
+import {useWindowDimensions,Linking,Alert,Share} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {useAppearance} from '../theme/Appearance';
 import {Page,S} from './MinistryScreens';
@@ -37,7 +37,7 @@ export default function BibleLibraryScreen(props:any){
  const {session}=useAuth();
  return <BibleReader key={session?.user.id||'guest'} {...props}/>;
 }
-function BibleReader({route}:any){
+function BibleReader({route,navigation}:any){
  const {session}=useAuth();
  const owner=session?.user.id||'guest';
  const bookmarkKey=scoped('pm.scripture.bookmarks',owner);
@@ -70,6 +70,9 @@ function BibleReader({route}:any){
  const [busy,setBusy]=useState(false);
  const [showSaved,setShowSaved]=useState(false);
  const [notice,setNotice]=useState('');
+ const [editionsOpen,setEditionsOpen]=useState(false),[activeVerse,setActiveVerse]=useState<VerseRef|null>(null),[note,setNote]=useState(''),[annotations,setAnnotations]=useState<Record<string,{highlight?:boolean;note?:string}>>({}),[annotationReady,setAnnotationReady]=useState(false);
+ const annotationKey=scoped('pm.scripture.annotations',owner);const annotationLock=React.useRef(false);
+ React.useEffect(()=>{let active=true;AsyncStorage.getItem(annotationKey).then(raw=>{if(active){const v=raw?JSON.parse(raw):{};setAnnotations(v&&typeof v==='object'&&!Array.isArray(v)?v:{});setAnnotationReady(true)}}).catch(()=>setNotice('Unable to load notes.'));return()=>{active=false}},[annotationKey]);
 
  React.useEffect(()=>{
   AsyncStorage.getItem(bookmarkKey).then(value=>{
@@ -104,6 +107,8 @@ function BibleReader({route}:any){
 
  const refKey=(r:VerseRef)=>[r.edition,r.book,r.chapter,r.number].join(':');
 
+ async function annotate(r:VerseRef,patch:{highlight?:boolean;note?:string}){if(!annotationReady||annotationLock.current)return;annotationLock.current=true;const k=refKey(r),next={...annotations,[k]:{...annotations[k],...patch}};try{await AsyncStorage.setItem(annotationKey,JSON.stringify(next));setAnnotations(next);setNotice('Verse saved.')}catch{setNotice('Unable to save verse.')}finally{annotationLock.current=false;}}
+ function selectVerse(r:VerseRef){setActiveVerse(r);setNote(annotations[refKey(r)]?.note||'');}
  async function toggleBookmark(r:VerseRef){
   if(!ready||busy)return;
   setBusy(true);
@@ -151,6 +156,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
   setFocusReading(!!requested.verse);
   setFocusVerse(typeof requested.verse==='string'&&/^\d{1,3}$/.test(requested.verse)?requested.verse:undefined);
   setSelecting(false);
+  setActiveVerse(null);
   setAuthorStudio(false);
   setResults([]);
   setSearched(false);
@@ -195,7 +201,7 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
  }
  function closePicker(){setSelecting(false);setPickerEdition(null);}
  function selectPassage(b:string,ch:string,ed:string){
-  setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(undefined);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
+  setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(undefined);setActiveVerse(null);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
  }
  const passagePicker=selecting?<BiblePassagePicker edition={pickerEdition||edition} book={book} chapter={chapter} onClose={closePicker} onSelect={selectPassage}/>:null;
 
@@ -217,17 +223,23 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
    <Text style={S.muted}>NASB® © The Lockman Foundation. See the publisher's notice at Bible Gateway.</Text>
   </View>
   {!!notice&&<Text style={S.muted}>{notice}</Text>}
-  <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}><Pressable disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined)}}><Text style={S.body}>‹ Previous</Text></Pressable><Pressable disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>{setChapter(chapters[index+1]);setFocusVerse(undefined)}}><Text style={S.body}>Next ›</Text></Pressable></View>
+  <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}><Pressable disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>‹ Previous</Text></Pressable><Pressable disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>{setChapter(chapters[index+1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>Next ›</Text></Pressable></View>
   {passagePicker}
  </Page>;
 
  return <Page key={edition+book+chapter}>
-  {!focusReading&&<BrandSignature subtitle="Scripture library"/>}
-  <View style={{flexDirection:"row",alignItems:"center",gap:8,justifyContent:"space-between"}}>
-   <Text style={[focusReading?S.heading:S.title,{flex:1}]}>{focusReading?title(book)+" "+chapter:"The Sacred Scriptures"}</Text>
-   <Pressable accessibilityRole="button" accessibilityState={{selected:focusReading}} onPress={()=>{setFocusReading(v=>!v);setToolsOpen(false);setSelecting(false);setParallel(false);}} style={S.chip}><Text style={S.muted}>{focusReading?"Exit focus":"Focus"}</Text></Pressable>
+  <View style={{gap:12}}>
+   <Text style={S.eyebrow}>SCRIPTURE</Text>
+   <View style={{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+    <Pressable accessibilityRole="button" onPress={()=>setSelecting(v=>!v)} style={{flex:1,minHeight:48,justifyContent:'center'}}><Text style={S.title}>{title(book)} {chapter} ▾</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={()=>setEditionsOpen(v=>!v)} style={S.chip}><Text style={S.body}>{edition==='KJV Reference'?'KJV':edition} ▾</Text></Pressable>
+   </View>
+   {editionsOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{publicEditions.map(e=><Pressable key={e} accessibilityRole="button" onPress={()=>{changeEdition(e);setEditionsOpen(false)}} style={S.chip}><Text style={S.body}>{e}</Text></Pressable>)}</View>}
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[['Search',()=>{setFocusReading(false);setToolsOpen(true);setShowSaved(false)}],['Compare',()=>{setFocusReading(false);setParallel(v=>!v)}],['Saved',()=>{setFocusReading(false);setToolsOpen(true);setShowSaved(true)}],['Study',()=>{setFocusReading(false);setToolsOpen(v=>!v)}],['Aa',()=>{setFocusReading(v=>!v);setToolsOpen(false);setParallel(false)}]].map(([label,fn])=><Pressable key={String(label)} accessibilityRole="button" onPress={fn as ()=>void} style={S.chip}><Text style={S.body}>{String(label)}</Text></Pressable>)}</View>
+   {passagePicker}
   </View>
   {focusVerse&&verses.some(([n])=>String(n)===focusVerse)&&<View style={[S.card,{borderColor:c.gold,padding:16,gap:8}]}><Text style={S.eyebrow}>{title(book)} {chapter}:{focusVerse} · {edition}</Text><Text selectable style={[S.body,{fontSize:size,lineHeight:size*1.55,color:c.text}]}>{verses.find(([n])=>String(n)===focusVerse)?.[1]}</Text>{isNewTestament(book)&&edition!=='Greek NT'&&<Pressable accessibilityRole="link" onPress={()=>void readNasb(book,chapter,focusVerse)} style={S.chip}><Text style={S.body}>Read this verse in NASB ↗</Text></Pressable>}</View>}
+  {activeVerse&&<View style={[S.card,{gap:12}]}><Text style={S.heading}>{title(activeVerse.book)} {activeVerse.chapter}:{activeVerse.number}</Text><Text selectable style={S.body}>{activeVerse.text}</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}><Pressable disabled={!annotationReady} style={S.chip} onPress={()=>void annotate(activeVerse,{highlight:!annotations[refKey(activeVerse)]?.highlight})}><Text style={S.body}>{annotations[refKey(activeVerse)]?.highlight?'Remove highlight':'Highlight'}</Text></Pressable><Pressable disabled={!ready||busy} style={S.chip} onPress={()=>void toggleBookmark(activeVerse)}><Text style={S.body}>{saved.some(r=>refKey(r)===refKey(activeVerse))?'Remove bookmark':'Bookmark'}</Text></Pressable><Pressable style={S.chip} onPress={()=>void Share.share({message:activeVerse.text+' — '+title(activeVerse.book)+' '+activeVerse.chapter+':'+activeVerse.number+' ('+activeVerse.edition+')'}).catch(()=>{})}><Text style={S.body}>Share</Text></Pressable></View><TextInput multiline value={note} onChangeText={setNote} placeholder="Personal verse note" style={S.input}/><Pressable disabled={!annotationReady} style={S.chip} onPress={()=>void annotate(activeVerse,{note})}><Text style={S.body}>Save note</Text></Pressable><Pressable style={S.chip} onPress={()=>setActiveVerse(null)}><Text style={S.body}>Close verse tools</Text></Pressable></View>}
   <NarrationControl text={verses.map(([,t])=>t).join('\n')} language={edition.startsWith('Greek')?'el-GR':'en-US'} active={focused&&!authorStudio&&!selecting} label="Listen to chapter"/>
   {!focusReading&&<>
  <Pressable accessibilityRole="button" accessibilityState={{expanded:toolsOpen}} style={S.chip} onPress={()=>setToolsOpen(v=>!v)}>
@@ -254,9 +266,9 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
     <Text style={S.buttonText}>Search Scripture</Text>
    </Pressable>
    <Pressable style={S.card}
-    onPress={()=>edition==='Greek NT'?void readNasb(book,chapter):setParallel(!parallel)}>
+    onPress={()=>setParallel(!parallel)}>
     <Text style={S.body}>
-     {edition==='Greek NT'?'Read this chapter in NASB ↗':parallel?'Hide comparison':'Compare Greek and English'}
+     {parallel?'Hide comparison':'Compare installed editions'}
     </Text>
    </Pressable>
    <Pressable style={S.card}
@@ -296,22 +308,6 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
   </>}
   {notice!==''&&<Text style={S.muted}>{notice}</Text>}
 
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-   {publicEditions.map(e=>
-    <Pressable key={e} accessibilityRole="button"
-      onPress={()=>changeEdition(e)}
-      accessibilityState={{selected:edition===e}} style={[S.chip,edition===e&&{backgroundColor:c.gold,borderColor:c.gold}]}>
-     <Text style={edition===e?S.buttonText:S.body}>{e}</Text>
-    </Pressable>)}
-  </View>
-
-  <Pressable onPress={()=>setSelecting(!selecting)} accessibilityRole="button" accessibilityState={{expanded:selecting}} style={[S.card,{padding:12,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}]}>
-   <Text style={S.heading}>{title(book)} {chapter} ▾</Text>
-   <Text style={S.muted}>Choose passage</Text>
-  </Pressable>
-
-  {passagePicker}
-
   </>}
   {parallel&&!focusReading&&<Text style={S.muted}>
    Chapter comparison. Verse numbering and textual
@@ -325,15 +321,15 @@ const ed=isNewTestament(requested.book)&&requested.edition===NASB?NASB:typeof re
      const r={edition,book,chapter,number,text};
      const marked=saved.some(x=>refKey(x)===refKey(r));
      return <View key={number+i}
-      style={{flexDirection:'row',gap:10,alignItems:'flex-start',borderRadius:10,paddingVertical:3,backgroundColor:focusVerse===String(number)?c.raised:'transparent',borderLeftWidth:focusVerse===String(number)?2:0,borderLeftColor:c.gold}}>
+      style={{flexDirection:'row',gap:10,alignItems:'flex-start',borderRadius:10,paddingVertical:3,backgroundColor:annotations[refKey(r)]?.highlight||focusVerse===String(number)?c.raised:'transparent',borderLeftWidth:focusVerse===String(number)?2:0,borderLeftColor:c.gold}}>
       <GreekStudyVerse TextComponent={NativeText} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
        color:c.text,fontSize:size,lineHeight:size*1.72}}>
        <NativeText style={{color:c.gold,fontSize:13}}>{number}  </NativeText>
        {text}
       </GreekStudyVerse>
       <Pressable accessibilityRole="button"
-       accessibilityLabel={marked?'Remove bookmark':'Bookmark verse '+number}
-       disabled={!ready||busy} onPress={()=>void toggleBookmark(r)}
+       accessibilityLabel={'Verse actions for '+number}
+       onPress={()=>selectVerse(r)}
        style={{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center',padding:8,opacity:focusReading&&!marked?.45:1}}>
        <Svg width={20} height={23} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke={c.gold} strokeWidth={1.5} strokeLinejoin="round" fill={marked?c.gold:'none'}/></Svg>
       </Pressable>

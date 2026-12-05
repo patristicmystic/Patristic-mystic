@@ -183,7 +183,7 @@ export const RootNavigator = () => {
         name="Home"
         component={HomeStackNavigator}
         options={{
-          tabBarLabel: 'Home',
+          tabBarLabel: 'Today',
           tabBarIcon: ({ color, size }) => (
             <BrandMark size={size+4}/>
           ),
@@ -247,7 +247,7 @@ export const RootNavigator = () => {
         name="Liturgy"
         component={LiturgyScreen}
         options={{
-          tabBarLabel: 'Hours',
+          tabBarLabel: 'Prayer',
           tabBarIcon: ({ color, size }) => (
             <SacredIcon name="Liturgy" color={color} size={size}/>
           ),

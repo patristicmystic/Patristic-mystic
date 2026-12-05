@@ -20,3 +20,5 @@ Warm obsidian #14120F; raised #201C17; antique gold #E2C487; ivory #F4F0E8; burg
 
 ## Delivery order
 P0: eliminate runtime errors and install book input. P1: Today/nav/reader design. P2: Bible and prayer completeness. P3: high-quality audio and real 3D asset pipeline. P4: device QA. Keep branch feature/door-launch; don't merge into main or publish until approved.
+
+Second pass: separate Book landing/library, distraction-free full-section reading, persistent section bookmarks, import recovery from Files, recorded player sleep timer (current recording only), visible Bible chapter/translation/tools even in focus, local highlights and notes, verse share, improved comparison access, optional installed voice selection and speed, direct OCA prayer library links. New notes/bookmarks included in account cleanup. Premium narration and textured navigable 3D assets remain pending; no release.
