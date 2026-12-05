@@ -53,7 +53,7 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  const size=Math.max(1,Math.min(width*.90/.386,height*.90/.73,1800));
  const hinge=(420/1254-.5)*size;
  const projection=useMemo(()=>closedProjection(size),[size]);
- const portalScale=Math.max(2.8,width/(size*415/1254)*1.35,height/(size*849/1254)*1.25);
+ const portalScale=Math.min(1.12,Math.max(1.04,width/(size*415/1254)));
  const value=useRef(new Animated.Value(0)).current;
  const [motion,setMotion]=useState<boolean|null>(null);
  const completed=useRef(false);
@@ -73,27 +73,31 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  useEffect(()=>{
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
-  const anim=Animated.timing(value,{toValue:1,duration:1900,easing:Easing.linear,useNativeDriver:true,isInteraction:false});
+  const anim=Animated.timing(value,{toValue:1,duration:1250,easing:Easing.inOut(Easing.cubic),useNativeDriver:true,isInteraction:false});
   anim.start(({finished})=>{if(finished)finish()});
-  const deadline=setTimeout(finish,2800);
+  const deadline=setTimeout(finish,2100);
   const state=AppState.addEventListener('change',next=>{if(next==='background')finish()});
   return()=>{clearTimeout(deadline);state.remove();anim.stop()};
  },[ready,motion,value,finish]);
 
- // Closed from the first visible frame. Open inward about the hinge, then
- // travel through the real aperture into Home, not a separate splash image.
- const angle=value.interpolate({inputRange:[0,.08,.25,.45,.64,1],outputRange:['0deg','0deg','22deg','63deg','86deg','86deg'],extrapolate:'clamp'});
- const zoom=value.interpolate({inputRange:[0,.52,.68,.83,1],outputRange:[1,1,1.12,1.85,portalScale],extrapolate:'clamp'});
- const light=value.interpolate({inputRange:[0,.22,.58,.78],outputRange:[1,1,.68,0],extrapolate:'clamp'});
- const backdrop=value.interpolate({inputRange:[0,.48,.70,1],outputRange:[1,1,0,0],extrapolate:'clamp'});
- const opacity=value.interpolate({inputRange:[0,.84,1],outputRange:[1,1,0],extrapolate:'clamp'});
+ // One native-driven horizontal foreshortening of the original door leaf.
+ // No extreme zoom, perspective rotation, second screen, or status-bar layout jump.
+ // The cutout reveals the actual Home while the door opens.
+ const leafScale=value.interpolate({inputRange:[0,.08,.75,1],outputRange:[1,1,.045,.045],extrapolate:'clamp'});
+ const zoom=value.interpolate({inputRange:[0,.72,1],outputRange:[1,1,portalScale],extrapolate:'clamp'});
+ const light=value.interpolate({inputRange:[0,.12,.60,.84],outputRange:[1,1,.18,0],extrapolate:'clamp'});
+ const opacity=value.interpolate({inputRange:[0,.78,1],outputRange:[1,1,0],extrapolate:'clamp'});
+ const marginX=Math.max(0,(width-size)/2),marginY=Math.max(0,(height-size)/2);
  return <Animated.View accessibilityViewIsModal style={[styles.overlay,{opacity}]}>
-  <StatusBar hidden barStyle="light-content"/>
-  <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{backgroundColor:background,opacity:backdrop}]}/>
+  <StatusBar barStyle="light-content"/>
+  <View pointerEvents="none" style={{position:'absolute',left:0,top:0,bottom:0,width:marginX,backgroundColor:background}}/>
+  <View pointerEvents="none" style={{position:'absolute',right:0,top:0,bottom:0,width:marginX,backgroundColor:background}}/>
+  <View pointerEvents="none" style={{position:'absolute',left:0,right:0,top:0,height:marginY,backgroundColor:background}}/>
+  <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:marginY,backgroundColor:background}}/>
   <Animated.View pointerEvents="none" style={{position:'absolute',left:(width-size)/2,top:(height-size)/2,width:size,height:size,transform:[{scale:zoom}]}}>
    <Image source={logo} resizeMode="contain" onLoadEnd={onArtworkReady} style={{position:'absolute',width:size,height:size,opacity:0}} accessible={false}/>
    <Animated.View style={[StyleSheet.absoluteFill,{opacity:light}]}><PortalLight/></Animated.View>
-   <Animated.View style={[StyleSheet.absoluteFill,{transform:[{perspective:size*2},{translateX:hinge},{rotateY:angle},{translateX:-hinge}]}]}>
+   <Animated.View style={[StyleSheet.absoluteFill,{transform:[{translateX:hinge},{scaleX:leafScale},{translateX:-hinge}]}]}>
     <View style={[StyleSheet.absoluteFill,{transform:[{matrix:projection}]}]}><ArtworkLayer part="leaf"/></View>
    </Animated.View>
    <ArtworkLayer part="frame"/>
