@@ -1,4 +1,7 @@
 import TodayDashboard from './TodayDashboard';
+import TeachingPlayer from '../components/TeachingPlayer';
+import {featuredTeachings} from '../data/featuredTeachings';
+import Svg,{Path} from 'react-native-svg';
 import {AppearancePicker,DashboardWidgets,useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
 import React,{useEffect,useState,useRef} from 'react';
@@ -33,7 +36,7 @@ export function SanctuaryHome({navigation}:any){return <TodayDashboard navigatio
 export function Academy({route,navigation}:any){const {session}=useAuth();const [msg,setMsg]=useState('');return <Page><Text style={S.title}>Mystic Academy</Text><Text style={S.muted}>Starter study paths — editorial summaries, not direct patristic quotations.</Text>{lessons.filter(x=>!route.params?.pillar||x.title===route.params.pillar).map(x=><View key={x.title} style={S.card}><Text style={S.heading}>{x.title}</Text><Text style={S.body}>{x.description}</Text><Text style={S.muted}>{x.reading}</Text><Text style={S.body}>{x.reflection}</Text><Button label="Save study progress" onPress={async()=>{if(!session){navigation.navigate('AccountTab');return;}try{await api('/rest/v1/sanctuary_entries','POST',{kind:'progress',title:x.title,body:'Completed starter reflection'},session.access_token);setMsg('Progress saved.');}catch(e){setMsg(String(e));}}}/></View>)}<Text style={S.muted}>{msg}</Text></Page>}
 async function openLink(url:string){if(!/^https:\/\//i.test(url)){Alert.alert('Not configured','The ministry must provide the official link.');return;}try{await Linking.openURL(url);}catch{Alert.alert('Unable to open link');}}
 export function Shop(){return <Page><Text style={S.title}>Patristic Mystic Shop</Text><Text style={S.body}>Explore ministry merchandise and publications through the official storefront.</Text><Button label="Open official shop" disabled={!ministry.shop} onPress={()=>void openLink(ministry.shop)}/>{!ministry.shop&&<Text style={S.muted}>Store URL pending ministry configuration.</Text>}<Card title="A House Not Made With Hands" body="Explore the book and its themes of dwelling, priesthood and sonship." onPress={()=>void openLink(ministry.book)}/></Page>}
-type Teaching={id:string;title:string;description:string;pillar:string;youtube_url:string;featured:boolean};
+type Teaching={id:string;title:string;description:string;pillar:string;youtube_url:string;featured:boolean;minutes?:number};
 
 const ministryCollections=[
  {
@@ -77,60 +80,73 @@ function teachingVideoId(url:string){
  const match=url.match(/^https:\/\/(?:www\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([\w-]{11})(?:&|$)/)||url.match(/^https:\/\/youtu\.be\/([\w-]{11})(?:[?&#]|$)/);
  return match?.[1]||null;
 }
-function TeachingVideo({item}:{item:Teaching}){
+function TeachingVideo({item,onPlay,featured=false}:{item:Teaching;onPlay:()=>void;featured?:boolean}){
  const {colors:c}=useAppearance();
  const videoId=teachingVideoId(item.youtube_url);
- return <Pressable accessibilityRole="button" accessibilityLabel={'Watch '+item.title} onPress={()=>void openLink(item.youtube_url)} style={[S.card,{padding:0,overflow:'hidden'}]}>
-  {videoId&&<Image source={{uri:'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg'}} resizeMode="cover" style={{width:'100%',aspectRatio:16/9,backgroundColor:c.quiet}}/>}
-  <View style={{padding:d.space.base,gap:8}}>
-   <Text style={S.eyebrow}>{item.featured?'FEATURED TEACHING':item.pillar.toUpperCase()}</Text>
-   <Text style={S.heading}>{item.title}</Text>
-   {!!item.description&&<Text style={S.muted} numberOfLines={3}>{item.description}</Text>}
-   <Text style={{color:c.gold,fontWeight:'600'}}>Watch on YouTube  ›</Text>
+ return <Pressable accessibilityRole="button" accessibilityLabel={'Watch '+item.title} onPress={onPlay} style={({pressed})=>({backgroundColor:featured?c.hero:c.panel,borderRadius:featured?d.radius.hero:d.radius.panel,borderColor:featured?c.heroLine:c.border,borderWidth:1,overflow:'hidden',opacity:pressed?.8:1})}>
+  <View style={{aspectRatio:16/9,backgroundColor:c.hero,justifyContent:'center',alignItems:'center'}}>
+   {videoId&&<Image source={{uri:'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg'}} resizeMode="contain" style={{position:'absolute',width:'100%',height:'100%'}}/>}
+   <View style={{width:58,height:58,borderRadius:29,backgroundColor:'rgba(21,19,16,0.8)',borderColor:'#E5C78C',borderWidth:1,alignItems:'center',justifyContent:'center'}}>
+    <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M7 4L20 12L7 20Z" fill="#E5C78C"/></Svg>
+   </View>
+  </View>
+  <View style={{padding:featured?20:16,gap:8}}>
+   <Text style={{...d.type.eyebrow,color:featured?'#E5C78C':c.gold}}>{featured?'FEATURED TEACHING':item.pillar.toUpperCase()}{item.minutes?' · '+item.minutes+' MIN':''}</Text>
+   <Text style={{...d.type.section,color:featured?c.onHero:c.text}}>{item.title}</Text>
+   {featured&&<Text style={{...d.type.supporting,color:'#D6C4A5'}}>{item.description}</Text>}
+   <Text style={{color:featured?'#E5C78C':c.gold,fontWeight:'600'}}>Watch in Patristic Mystic  ›</Text>
   </View>
  </Pressable>;
 }
 export function Teachings({navigation}:any){
  const {colors:c}=useAppearance();
- const [items,setItems]=useState<Teaching[]>([]);
+ const {width}=useWindowDimensions();
+ const [items,setItems]=useState<Teaching[]>(featuredTeachings);
  const [filter,setFilter]=useState('All');
- const [status,setStatus]=useState('');
- const [reload,setReload]=useState(0);
+ const [search,setSearch]=useState('');
+ const [playing,setPlaying]=useState<Teaching|null>(null);
  useEffect(()=>{
-  if(!configured){setStatus('The curated video catalog is awaiting configuration.');return;}
+  if(!configured)return;
   let alive=true;
-  setStatus('Loading selected teachings…');
   api('/rest/v1/teachings?select=*&published=eq.true&order=featured.desc').then(x=>{
-   if(!Array.isArray(x))throw Error('Catalog unavailable');
-   if(alive){setItems(x);setStatus(x.length?'':'No individually curated videos have been published yet.');}
-  }).catch(()=>{if(alive)setStatus('The video catalog is unavailable. You can still visit the ministry channel.');});
+   if(!Array.isArray(x)||!alive)return;
+   const rows=new Map<string,Teaching>();
+   for(const item of [...featuredTeachings,...x]){
+    const videoId=typeof item.youtube_url==='string'?teachingVideoId(item.youtube_url):null;
+    if(videoId&&typeof item.title==='string'&&typeof item.pillar==='string')rows.set(videoId,{...rows.get(videoId),...item});
+   }
+   setItems(Array.from(rows.values()));
+  }).catch(()=>{});
   return()=>{alive=false;};
- },[reload]);
- const videos=items.filter(x=>filter==='All'||x.pillar===filter);
+ },[]);
+ const videos=items.filter(x=>(filter==='All'||x.pillar===filter)&&(!search.trim()||(x.title+' '+x.pillar+' '+x.description).toLowerCase().includes(search.trim().toLowerCase())));
+ const hero=filter==='All'&&!search.trim()?videos.find(x=>x.featured):undefined;
+ const playerId=playing?teachingVideoId(playing.youtube_url):null;
  return <Page>
-  <View style={{backgroundColor:c.hero,borderRadius:d.radius.hero,borderWidth:1,borderColor:c.heroLine,overflow:'hidden'}}>
-   <Image source={banner} resizeMode="contain" accessibilityLabel="Torn Veil Ministries original banner" style={{width:'100%',aspectRatio:3,backgroundColor:c.hero}}/>
-   <View style={{padding:d.space.lg,gap:12}}>
-    <Text style={{...d.type.eyebrow,color:'#E5C78C'}}>TORN VEIL MINISTRIES</Text>
-    <Text style={{...d.type.title,color:c.onHero}}>Teaching Vault</Text>
-    <Text style={{...d.type.body,color:'#D6C4A5'}}>Explore sonship, union with God and the ancient Christian faith.</Text>
-    <Pressable accessibilityRole="button" onPress={()=>void openLink(ministry.youtube)} style={{padding:12,minHeight:48,borderRadius:d.radius.control,backgroundColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#151310',fontWeight:'600'}}>Visit the YouTube channel  ›</Text></Pressable>
+  <View style={{gap:6}}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
+    <Image source={logo} accessibilityLabel="Original Torn Veil Ministries logo" style={{width:44,height:44,borderRadius:12}}/>
+    <Text style={S.eyebrow}>TORN VEIL MINISTRIES</Text>
    </View>
+   <Text style={{...d.type.display,color:c.text}}>Teaching Vault</Text>
+   <Text style={S.muted}>Discover, watch and study the ancient faith.</Text>
   </View>
-  <Text style={S.heading}>Browse by theme</Text>
+  {hero&&<TeachingVideo item={hero} featured onPlay={()=>setPlaying(hero)}/>}
+  <TextInput style={S.input} value={search} onChangeText={setSearch} placeholder="Find a teaching" accessibilityLabel="Search teachings" placeholderTextColor={c.muted}/>
   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>
    {['All',...ministryCollections.map(x=>x.title)].map(x=><Pressable key={x} accessibilityRole="button" accessibilityState={{selected:filter===x}} onPress={()=>setFilter(x)} style={[S.chip,filter===x&&{backgroundColor:c.gold,borderColor:c.gold}]}><Text style={filter===x?S.buttonText:S.body}>{x}</Text></Pressable>)}
   </ScrollView>
-  {videos.length>0&&<Text style={S.heading}>Selected teachings</Text>}
-  {videos.map(x=><TeachingVideo key={x.id} item={x}/>)}
-  {!!status&&<View style={{gap:8}}><Text style={S.muted}>{status}</Text>{status.includes('unavailable')&&<Button label="Refresh video catalog" onPress={()=>setReload(v=>v+1)}/>}</View>}
+  <Text style={S.heading}>{filter==='All'?'Selected teachings':filter}</Text>
+  <View style={{flexDirection:width>=760?'row':'column',flexWrap:'wrap',justifyContent:'space-between',gap:16}}>
+   {videos.filter(x=>x.id!==hero?.id).map(x=><View key={x.id} style={{width:width>=760?'48.5%':'100%'}}><TeachingVideo item={x} onPlay={()=>setPlaying(x)}/></View>)}
+  </View>
+  {!videos.length&&<Text style={S.muted}>No selected videos match this filter. Explore the study collections below or try another search.</Text>}
   <Text style={S.heading}>Study collections</Text>
   {ministryCollections.filter(x=>filter==='All'||x.title===filter).map(x=><View key={x.title} style={S.card}>
    <Text style={S.eyebrow}>{x.subtitle.toUpperCase()}</Text>
-   <Text style={S.title}>{x.title}</Text>
+   <Text style={S.heading}>{x.title}</Text>
    <Text style={S.body}>{x.description}</Text>
    <Text style={S.muted}>{x.scripture}</Text>
-   <Button label="Watch related teachings" onPress={()=>void openLink(ministry.youtube+'/search?query='+encodeURIComponent(x.query))}/>
    <Pressable accessibilityRole="button" style={S.chip} onPress={()=>navigation.navigate('Academy',{pillar:x.title})}><Text style={S.body}>Study this theme  ›</Text></Pressable>
   </View>)}
   <View style={S.card}>
@@ -138,8 +154,9 @@ export function Teachings({navigation}:any){
    <Text style={S.heading}>A House Not Made With Hands</Text>
    <Button label="Open book study companion" onPress={()=>navigation.navigate('BookCompanion')}/>
    <Pressable accessibilityRole="button" style={S.chip} onPress={()=>void openLink(ministry.book)}><Text style={S.body}>Official book page  ›</Text></Pressable>
-   <Pressable accessibilityRole="button" style={S.chip} onPress={()=>navigation.navigate('BibleLibrary')}><Text style={S.body}>Explore Sacred Scriptures  ›</Text></Pressable>
   </View>
+  <Button label="More on the official YouTube channel" onPress={()=>void openLink(ministry.youtube)}/>
+  {playing&&playerId&&<TeachingPlayer key={playerId} videoId={playerId} title={playing.title} description={playing.description||''} onClose={()=>setPlaying(null)}/>}
  </Page>;
 }
 type Entry={id:string;kind:string;title:string;body:string};
