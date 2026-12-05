@@ -8,9 +8,10 @@ import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import Svg,{Path} from 'react-native-svg';
 import { Linking, Alert, Share } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
+import {useEdgeBack} from '../components/EdgeBack';
 import React, { useState, useRef, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {View,Text,TextInput,ScrollView,Pressable,KeyboardAvoidingView,Keyboard,Modal,ActivityIndicator,Platform,Image,useWindowDimensions,PanResponder,AccessibilityInfo} from 'react-native';
+import {View,Text,TextInput,ScrollView,Pressable,KeyboardAvoidingView,Keyboard,Modal,ActivityIndicator,Platform,Image,useWindowDimensions,AccessibilityInfo} from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/Auth';
 import type { RootState, AppDispatch } from '@store/index';
@@ -207,8 +208,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const close=()=>{Keyboard.dismiss();setDetails(false);setMenuOpen(false);setShowFatherGallery(true);};
   const read=(title:string,url:string)=>{close();openStudyReading(navigation,title,url);};
   const openAccount=()=>{close();navigation.navigate('AccountTab');};
-  const closeRef=useRef(close);closeRef.current=close;
-  const swipeBack=React.useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>g.x0<32&&g.dx>16&&Math.abs(g.dy)<g.dx*.65,onPanResponderRelease:(_,g)=>{if(g.dx>70)closeRef.current()}}),[]);
+  const swipeBack=useEdgeBack(true,close);
   const sendDisabled=loading||!inputText.trim()||(mode==='live'&&(!session||!consent));
   const scrollLatest=()=>{if((messages.length||pending)&&!details&&nearBottom.current)scrollViewRef.current?.scrollToEnd({animated:false});};
   const action=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:12,opacity:pressed?.6:1})}><Text style={{color:c.gold,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
@@ -220,7 +220,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
    <Modal visible={!showFatherGallery} presentationStyle="fullScreen" animationType={reduceMotion?'none':'fade'} onRequestClose={close}>
     <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}>
      <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,backgroundColor:c.background}}>
-      <SafeAreaView {...swipeBack.panHandlers} edges={keyboardOpen?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
+      <SafeAreaView {...swipeBack} edges={keyboardOpen?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
        <View style={{flex:1,minHeight:0,width:'100%',maxWidth:850,alignSelf:'center'}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:7,borderBottomWidth:1,borderColor:c.border,overflow:'hidden'}}>
          <GlassBackdrop radius={0}/><Pressable accessibilityRole="button" accessibilityLabel="Back to Fathers" onPress={close} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M15 5L8 12L15 19" stroke={c.gold} strokeWidth={2} strokeLinecap="round" fill="none"/></Svg></Pressable>
