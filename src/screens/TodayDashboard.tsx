@@ -12,7 +12,7 @@ import {useFocusEffect} from '@react-navigation/native';
 import {useAuth} from '../auth/Auth';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
-import {dailyScripture} from '../data/dailyScripture';
+import {dailyScripture,wordOfDay} from '../data/dailyScripture';
 
 const logo=require('../../assets/images/original-door.webp');
 const serif=Platform.OS==='ios'?'Georgia':'serif';
@@ -111,6 +111,8 @@ function Dashboard({navigation}:any){
  const verse=dailyScripture(now);
  const reading=[verse.label,verse.book,verse.chapter];
  const verseRef=verse.label;
+ const word=wordOfDay(now);
+ function openDailyWord(){if(word.kind==='book'){navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId:word.trackId}});}else navigation.getParent()?.navigate('BibleTab',{studyReference:{edition:word.edition,book:word.book,chapter:word.chapter,verse:word.verse}});}
  const hour=now.getHours();
  const greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
  const prayerLabel=hour<12?'Morning prayer':hour<18?'Midday prayer':'Evening prayer';
@@ -181,7 +183,7 @@ function Dashboard({navigation}:any){
   </View>;
  }
  const actions:Item[]=[
-  {title:reading[0],detail:'Daily Scripture',icon:'book',route:'BibleTab',tab:true,params:{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}}},
+  {title:reading[0],detail:'Open Scripture',icon:'book',route:'BibleTab',tab:true,params:{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}}},
   {title:prayerLabel,detail:'The Hours',icon:'prayer',route:'Liturgy',tab:true},
   {title:'The Fathers',detail:'Ancient Christian wisdom',icon:'fathers',route:'ChatWithFathers',tab:true},
   {title:'My Journal',detail:'Reflect and remember',icon:'journal',route:'PersonalSanctuary'}
@@ -222,10 +224,10 @@ function Dashboard({navigation}:any){
     <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0}}><Svg width="100%" height="100%"><Defs><LinearGradient id="todayShade" x1="0%" y1="0%" x2="0%" y2="100%"><Stop offset="0%" stopColor="#14100C" stopOpacity={.52}/><Stop offset="42%" stopColor="#14100C" stopOpacity={.69}/><Stop offset="100%" stopColor="#14100C" stopOpacity={.98}/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#todayShade)"/></Svg></View>
     <View style={{padding:tablet?30:20,gap:16}}>
      <View style={{gap:4}}><Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>{date.toUpperCase()}</Text><Text style={[d.type.section,{color:'#FFF4DF'}]}>{greeting}</Text></View>
-     <Pressable accessibilityRole="button" accessibilityLabel={'Read Scripture of the day: '+verseRef} onPress={()=>navigation.getParent()?.navigate('BibleTab',{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}})} style={({pressed})=>({gap:16,paddingTop:16,paddingBottom:8,opacity:pressed?.78:1})}>
-      <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>SCRIPTURE OF THE DAY</Text>
-      <Text style={{fontFamily:serif,fontSize:tablet?34:26,lineHeight:tablet?46:36,color:'#FFF4DF'}}>{verse.text?'“'+verse.text+'”':verseRef}</Text>
-      <View style={{flexDirection:'row',justifyContent:'space-between',gap:12,alignItems:'center'}}><Text style={{color:'#E5C78C',fontSize:18,fontWeight:'600',flex:1}}>{verseRef}</Text><Text style={{color:'#FFF4DF',fontSize:15}}>Read ›</Text></View>
+     <Pressable accessibilityRole="button" accessibilityLabel={'Word of the Day: '+word.label} onPress={openDailyWord} style={({pressed})=>({gap:16,paddingTop:16,paddingBottom:8,opacity:pressed?.78:1})}>
+      <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>WORD OF THE DAY</Text><Text style={{color:'#D6C4A5',fontSize:13}}>{word.source}</Text>
+      <Text style={{fontFamily:serif,fontSize:tablet?34:26,lineHeight:tablet?46:36,color:'#FFF4DF'}}>{word.text?'“'+word.text+'”':word.label}</Text>
+      <View style={{flexDirection:'row',justifyContent:'space-between',gap:12,alignItems:'center'}}><Text style={{color:'#E5C78C',fontSize:18,fontWeight:'600',flex:1}}>{word.label}</Text><Text style={{color:'#FFF4DF',fontSize:15}}>Read ›</Text></View>
      </Pressable>
      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
       {([{title:'Prayers',icon:'prayer',route:'Liturgy',tab:true},{title:'Fathers',icon:'fathers',route:'ChatWithFathers',tab:true},{title:'Spaces',icon:'temple',route:'SacredSpaces'},{title:'Journal',icon:'journal',route:'PersonalSanctuary'}] as Item[]).map(item=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={({pressed})=>({flexBasis:tablet?'21%':'43%',flexGrow:1,minHeight:48,borderRadius:16,borderWidth:1,borderColor:'rgba(229,199,140,.32)',backgroundColor:'rgba(24,20,15,.64)',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,opacity:pressed?.7:1})}>{icon(item.icon,20,'#E5C78C')}<Text style={{color:'#FFF4DF',fontSize:14,fontWeight:'600'}}>{item.title}</Text></Pressable>)}
@@ -234,7 +236,7 @@ function Dashboard({navigation}:any){
    </View>
    <Pressable accessibilityRole="button" accessibilityLabel={'Listen to '+episode.title} onPress={()=>setAudio(episode)} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,padding:16,borderRadius:22,borderCurve:'continuous',backgroundColor:c.panel,borderWidth:1,borderColor:c.border,opacity:pressed?.76:1})}>
     <View style={{width:50,height:50,borderRadius:25,backgroundColor:c.gold,alignItems:'center',justifyContent:'center'}}>{icon('play',23,c.inverse)}</View>
-    <View style={{flex:1,gap:4}}><Text style={[d.type.eyebrow,{color:c.gold}]}>TODAY'S WORD</Text><Text style={[d.type.section,{color:c.text}]}>{episode.title}</Text><Text style={[d.type.supporting,{color:c.muted}]}>{episode.minutes} min · Original ministry recording</Text></View>
+    <View style={{flex:1,gap:4}}><Text style={[d.type.eyebrow,{color:c.gold}]}>FEATURED TEACHING</Text><Text style={[d.type.section,{color:c.text}]}>{episode.title}</Text><Text style={[d.type.supporting,{color:c.muted}]}>{episode.minutes} min · Original ministry recording</Text></View>
    </Pressable>
    <View style={{gap:d.space.md}}>
     {heading('Read & listen')}
