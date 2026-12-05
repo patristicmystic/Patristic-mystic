@@ -9,6 +9,7 @@ import Svg,{Path} from 'react-native-svg';
 import { Linking, Alert } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
 import React, { useState, useRef, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {View,Text,TextInput,ScrollView,Pressable,KeyboardAvoidingView,Keyboard,Modal,ActivityIndicator,Platform,Image,useWindowDimensions} from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/Auth';
@@ -118,12 +119,15 @@ export default function ChatWithFathersScreen({navigation}:any) {
   sessionRef.current=session;
   const [profile,setProfile]=useState('paul');
   const [errorText,setErrorText]=useState('');
+  const [consent,setConsent]=useState(false);
+  const [consentReady,setConsentReady]=useState(false);
   const thread = `${session?.user.id ?? "guest"}:${profile}`;
   const messages = useSelector((state: RootState) => session ? state.chat.threads[thread] ?? EMPTY : EMPTY);
   const inFlight = useRef(false);
   const mounted = useRef(true);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;}},[]);
-  useEffect(()=>{setInputText("");setErrorText("");},[session?.user.id]);
+  useEffect(()=>{setInputText("");setErrorText("");setConsent(false);setConsentReady(false);let active=true;const id=session?.user.id;if(id)AsyncStorage.getItem('pm.ai.consent.v1.'+id).then(v=>{if(active)setConsent(v==='yes')}).catch(()=>{}).finally(()=>{if(active)setConsentReady(true)});return()=>{active=false};},[session?.user.id]);
+  async function allowAI(){if(!session)return;const id=session.user.id;try{await AsyncStorage.setItem('pm.ai.consent.v1.'+id,'yes');if(sessionRef.current?.user.id===id)setConsent(true)}catch{setErrorText('Unable to save your privacy preference.')}}
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -133,7 +137,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
   }, [messages,keyboardOpen]);
 
   const handleSendMessage = async () => {
-    if (!inputText.trim() || inFlight.current || !session) return;
+    if (!inputText.trim() || inFlight.current || !session || !consent) return;
     setDetails(false);
     inFlight.current=true;
     const token=session.access_token; setErrorText('');
@@ -162,7 +166,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
         source: response.sources,
       };
 
-      if(mounted.current && sessionRef.current?.access_token===token) {
+      if(mounted.current && sessionRef.current?.user.id===session.user.id) {
         dispatch(addMessage({thread,message:userMessage}));
         dispatch(addMessage({thread,message:fatherMessage}));
         setInputText("");
@@ -185,7 +189,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const close=()=>{Keyboard.dismiss();setDetails(false);setShowFatherGallery(true);};
   const read=(title:string,url:string)=>{close();openStudyReading(navigation,title,url);};
   const openAccount=()=>{close();navigation.navigate('AccountTab');};
-  const sendDisabled=loading||!inputText.trim()||!session;
+  const sendDisabled=loading||!inputText.trim()||!session||!consent;
   const scrollLatest=()=>{if(messages.length&&!details)scrollViewRef.current?.scrollToEnd({animated:false});};
   const action=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:12,opacity:pressed?.6:1})}><Text style={{color:c.gold,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
   return <>
@@ -210,7 +214,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
          </Pressable>
         </View>
         <ScrollView ref={scrollViewRef} style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:16,paddingVertical:16,gap:14}} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'} onContentSizeChange={scrollLatest} onLayout={scrollLatest}>
-         <Text style={{...d.type.supporting,color:c.muted}}>AI-assisted interpretation of historical sources, not the actual voice of {person?.name}. Conversations are kept for this session.</Text>
+         <Text style={{...d.type.supporting,color:c.muted}}>AI-assisted interpretation of historical sources, not the actual voice of {person?.name}. References are suggested for verification. Conversations are kept for this session.</Text>
          {details&&<View style={{gap:12,padding:16,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,backgroundColor:c.panel}}>
           <Text style={{...d.type.eyebrow,color:c.gold}}>HISTORICAL BACKGROUND</Text>
           <Text style={{...d.type.section,color:c.text}}>{historicalBackground[profile]?.[0]}</Text>
@@ -239,7 +243,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
          {messages.length>0&&!loading&&action('Clear conversation',()=>Alert.alert('Clear this conversation?','This removes the current session thread.',[{text:'Cancel',style:'cancel'},{text:'Clear',style:'destructive',onPress:handleClearChat}]))}
         </ScrollView>
         {!!errorText&&<Text accessibilityLiveRegion="polite" style={{paddingHorizontal:16,paddingVertical:6,color:c.text,fontSize:13}}>{errorText}</Text>}
-        {session?<View style={{flexShrink:0,paddingHorizontal:12,paddingTop:10,paddingBottom:keyboardOpen?8:10,borderTopWidth:1,borderColor:c.border,backgroundColor:c.background}}>
+        {session&&!consent?<View style={{padding:16,gap:8,borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.headline,color:c.text}}>AI study privacy</Text><Text style={{...d.type.supporting,color:c.muted}}>Your questions and recent conversation are sent to our AI provider, Anthropic, to generate study responses. Avoid confidential journal entries and personal information. Answers and citations may be inaccurate.</Text><Pressable accessibilityRole="button" disabled={!consentReady} onPress={()=>void allowAI()} style={{minHeight:44,backgroundColor:c.gold,borderRadius:12,justifyContent:'center',alignItems:'center',opacity:consentReady?1:.5}}><Text style={{color:c.inverse,fontWeight:'600'}}>Allow AI study</Text></Pressable></View>:session?<View style={{flexShrink:0,paddingHorizontal:12,paddingTop:10,paddingBottom:keyboardOpen?8:10,borderTopWidth:1,borderColor:c.border,backgroundColor:c.background}}>
          <View style={{flexDirection:'row',alignItems:'flex-end',gap:8,padding:6,borderWidth:1,borderColor:c.border,borderRadius:22,backgroundColor:c.panel}}>
           <TextInput accessibilityLabel="Your question" value={inputText} onChangeText={setInputText} placeholder="Ask a question…" placeholderTextColor={c.muted} multiline maxLength={2000} editable={!loading} style={{flex:1,minHeight:44,maxHeight:108,paddingHorizontal:10,paddingVertical:10,fontSize:16,lineHeight:22,color:c.text,textAlignVertical:'top'}}/>
           <Pressable accessibilityRole="button" accessibilityLabel="Send question" accessibilityState={{disabled:sendDisabled}} disabled={sendDisabled} onPress={handleSendMessage} style={{width:44,height:44,borderRadius:22,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:sendDisabled?.45:1}}>
