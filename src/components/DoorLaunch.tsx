@@ -10,14 +10,14 @@ const smooth=(v:number)=>{const x=clamp(v);return x*x*(3-2*x);};
 // Animate pixels from the approved artwork itself, not a substitute drawing.
 function OpeningLeaf({progress}:{progress:number}){
  const t=smooth(progress/.78);
- const scale=1-.78*t;
+ const scale=1-.90*t;
  const leaf='M420 196 L643 268 L644 965 L420 1030 Z';
  return <Svg width="100%" height="100%" viewBox="0 0 1254 1254" style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false}>
   <Defs>
    <ClipPath id="leafPixels"><Path d={leaf}/></ClipPath>
    <LinearGradient id="inside" x1="0%" x2="100%" y1="0%" y2="100%"><Stop offset={0} stopColor="#4E2D13"/><Stop offset={0.65} stopColor="#AB6824"/><Stop offset={1} stopColor="#D49A43"/></LinearGradient>
   </Defs>
-  <Path d={leaf} fill="url(#inside)" opacity={Math.min(1,t*4)}/>
+  <Path d={leaf} fill="url(#inside)" opacity={Math.min(1,t*8)}/>
   <G transform={'translate(420 0) scale('+scale+' 1) translate(-420 0)'}>
    <G clipPath="url(#leafPixels)">
     <SvgImage href={logo} x={0} y={0} width={1254} height={1254}/>
@@ -64,14 +64,14 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
   const listener=value.addListener(({value:v})=>setProgress(v));
-  const anim=Animated.timing(value,{toValue:1,duration:2100,easing:Easing.linear,useNativeDriver:false});
+  const anim=Animated.timing(value,{toValue:1,duration:1550,easing:Easing.linear,useNativeDriver:false});
   anim.start(({finished})=>{if(finished)finish()});
-  const deadline=setTimeout(finish,2800);
+  const deadline=setTimeout(finish,2200);
   const state=AppState.addEventListener('change',next=>{if(next==='background')finish()});
   return ()=>{clearTimeout(deadline);state.remove();value.removeListener(listener);anim.stop()};
  },[ready,motion,value,finish]);
 
- const opacity=1-smooth((progress-.85)/.15);
+ const opacity=1-smooth((progress-.76)/.24);
  // One fixed full-screen composition from the very first frame; no small
  // logo, preliminary title card, or reflow during the opening.
  return <View accessibilityViewIsModal style={[styles.overlay,{opacity,overflow:'hidden'}]}>
