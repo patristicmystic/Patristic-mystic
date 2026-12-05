@@ -23,11 +23,12 @@ jobs:
           const fs=require('node:fs');
           const c=require('./app.json').expo;
           const splash=c.plugins.find(x=>Array.isArray(x)&&x[0]==='expo-splash-screen')[1];
-          for (const p of [c.icon,splash.image,splash.dark.image,'assets/images/original-door.webp']) {
+          for (const p of [c.icon,'assets/images/original-door.webp']) {
             if (!fs.existsSync(p)||fs.statSync(p).size===0) throw Error('Missing brand asset: '+p);
           }
           if(c.icon!=='./assets/images/icon.png')throw Error('Unexpected app icon');
           if(splash.backgroundColor!==splash.dark.backgroundColor)throw Error('Inconsistent splash theme');
+          if(splash.image||splash.dark.image)throw Error('Do not introduce a separate native splash logo before the animated door');
           console.log('Brand asset and native splash configuration checks passed');
           JS
       - name: Audit runtime dependencies
