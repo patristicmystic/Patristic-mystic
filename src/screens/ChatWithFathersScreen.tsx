@@ -1,7 +1,7 @@
 import {resolveFatherPortrait} from '../components/FatherPortraits';
 import {openFatherWork} from '../data/FatherReading';
 import {useState as useGalleryState} from 'react';
-import FathersGallery from '../components/FathersGallery';
+import FathersGallery,{findAuthor} from '../components/FathersGallery';
 import {BrandMark} from '../components/BrandIdentity';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
@@ -104,7 +104,6 @@ const studyLibrary: Record<string,string[]> = {
 export default function ChatWithFathersScreen({navigation}:any) {
  const [showFatherGallery,setShowFatherGallery]=useGalleryState(true);
  const {colors:c}=useAppearance();
- const {width}=useWindowDimensions();
  const [details,setDetails]=useState(false);
  const [keyboardOpen,setKeyboardOpen]=useState(false);
  useEffect(()=>{
@@ -182,11 +181,12 @@ export default function ChatWithFathersScreen({navigation}:any) {
 
   const person=profiles.find(p=>p.id===profile);
   const portrait=resolveFatherPortrait(profile,profile,portraits);
+  const author=findAuthor(person?.name||profile);
   const close=()=>{Keyboard.dismiss();setDetails(false);setShowFatherGallery(true);};
   const read=(title:string,url:string)=>{close();openStudyReading(navigation,title,url);};
   const openAccount=()=>{close();navigation.navigate('AccountTab');};
   const sendDisabled=loading||!inputText.trim()||!session;
-  const scrollLatest=()=>{if(messages.length)scrollViewRef.current?.scrollToEnd({animated:false});};
+  const scrollLatest=()=>{if(messages.length&&!details)scrollViewRef.current?.scrollToEnd({animated:false});};
   const action=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:12,opacity:pressed?.6:1})}><Text style={{color:c.gold,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
   return <>
    <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{
@@ -218,6 +218,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
           <Text style={{...d.type.body,color:c.muted}}>{person?.style}</Text>
           {portrait&&portraitSources[profile]&&<Pressable accessibilityRole="link" onPress={()=>read('',portraitSources[profile])}><Text style={{color:c.gold}}>Traditional depiction · artwork source ↗</Text></Pressable>}
           <Text style={{...d.type.eyebrow,color:c.gold}}>PRIMARY SOURCES</Text>
+          {author&&<Pressable accessibilityRole="button" onPress={()=>{close();navigation.navigate('Home',{screen:'AncientLibrary',params:{query:author,collection:'Christian',workId:null}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>Read original writings ›</Text></Pressable>}
           <Text style={{...d.type.body,color:c.text}}>{studyLibrary[profile]?.[1]}</Text>
           {(readingLinks[profile]||[]).map(([title,url])=><Pressable key={url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center',borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.supporting,color:c.gold}}>{title} ↗</Text></Pressable>)}
          </View>}
