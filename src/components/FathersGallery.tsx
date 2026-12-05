@@ -161,10 +161,11 @@ export default function FathersGallery({
 
       {image?<Image
        source={image}
-       resizeMode="cover"
+       resizeMode="contain"
        style={{
         width:'100%',
-        height:cardWidth*1.12
+        height:cardWidth*1.28,
+        backgroundColor:c.quiet
        }}/>:<View style={{
         height:cardWidth*0.85,
         backgroundColor:c.border,
