@@ -1,6 +1,8 @@
 import React from 'react';
-import {View,Text,ScrollView,Pressable,Linking,Alert} from 'react-native';
-import Header from '@components/Shared/Header';
+import {View,Text,ScrollView} from 'react-native';
+import NarrationControl from '../components/NarrationControl';
+import {hasTVT,nasbCredit} from '../data/scriptureCorpus';
+import {bundledBook,isCompleteBook} from '../data/bundledBook';
 import {useAppearance,AppearancePicker,sanctuaryDesign as d} from '../theme/Appearance';
 import Constants from 'expo-constants';
 export const SettingsScreen:React.FC<any>=({navigation})=>{
@@ -10,9 +12,11 @@ export const SettingsScreen:React.FC<any>=({navigation})=>{
 
   <ScrollView contentContainerStyle={{padding:d.space.edge,gap:16,paddingBottom:36,width:'100%',maxWidth:760,alignSelf:'center'}}>
    <AppearancePicker/>
+   <View style={panel}><Text style={{...d.type.eyebrow,color:c.gold}}>LISTENING</Text><Text style={{...d.type.section,color:c.text}}>Narration voices</Text><Text style={{...d.type.supporting,color:c.muted}}>Audition the device narrator and choose a voice and pace for each reading type. Preferences apply throughout the app.</Text>{(['book','scripture','prayer','study'] as const).map(profile=><View key={profile} style={{gap:4,paddingVertical:6,borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.headline,color:c.text}}>{profile.charAt(0).toUpperCase()+profile.slice(1)}</Text><NarrationControl text="May the peace of God fill your heart, and may his light guide your steps." label="Hear sample" voiceProfile={profile}/></View>)}</View>
+   <View style={panel}><Text style={{...d.type.section,color:c.text}}>Private preview content</Text><Text style={{...d.type.body,color:c.text}}>Book: {isCompleteBook(bundledBook)?'Complete manuscript bundled':'Not bundled · device import available'}</Text><Text style={{...d.type.body,color:c.text}}>TVT: {hasTVT?'Complete New Testament bundled':'Private translation not installed in this build'}</Text></View>
    <View style={panel}><Text style={{...d.type.section,color:c.text}}>About</Text><Text style={{...d.type.body,color:c.text}}>Patristic Mystic {Constants.expoConfig?.version||'9.0.0'}</Text><Text style={{...d.type.supporting,color:c.muted}}>A patristic evangelical ministry of Torn Veil Ministries.</Text><Text style={{...d.type.supporting,color:c.muted}}>Notifications are not available in this preview. No notification permission is needed.</Text></View>
    <View style={panel}><Text style={{...d.type.section,color:c.text}}>AI and privacy</Text><Text style={{...d.type.body,color:c.text}}>Live historical dialogue requires your consent and an activated provider. Use the conversation menu to withdraw consent. Offline reading does not send your questions to the AI provider.</Text><Text style={{...d.type.supporting,color:c.muted}}>The full public privacy policy and support contact must be finalized before distribution.</Text></View>
-   <View style={panel}><Text style={{...d.type.section,color:c.text}}>Sources and editions</Text><Text style={{...d.type.body,color:c.text}}>The Scripture library identifies installed editions. NASB reading opens the authorized online edition. Ancient writings identify their editions in the library. Full redistribution and attribution review is pending.</Text><Pressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://www.biblegateway.com/versions/New-American-Standard-Bible-NASB/').catch(()=>Alert.alert('Unable to open source'))} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>NASB edition information ↗</Text></Pressable></View>
+   <View style={panel}><Text style={{...d.type.section,color:c.text}}>Sources and editions</Text><Text style={{...d.type.body,color:c.text}}>The Scripture library identifies installed editions. TVT and the Brenton Septuagint are available offline when installed. NASB requires authorized offline content. Ancient writings identify their editions in the library.</Text><Text style={{...d.type.supporting,color:c.muted}}>TVT: Torn Veil Ministries · SBL Greek New Testament. Cross references from OpenBible.info (CC BY).</Text>{!!nasbCredit&&<Text style={{...d.type.supporting,color:c.muted}}>{nasbCredit}</Text>}</View>
   </ScrollView>
  </View>;
 };
