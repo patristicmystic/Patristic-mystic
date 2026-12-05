@@ -149,7 +149,7 @@ const spaces:Space[]=[
  ]},
 {
  title:'Orthodox Sanctuary',era:'Christian liturgical tradition',
- intro:'A generic sanctuary study using the requested St Paul icon arrangement. Not a surveyed parish reconstruction.',
+ intro:'Explore the narthex, nave, iconostasis and altar of a representative Orthodox sanctuary. The layout is illustrative, not a reconstruction of a specific church.',
  zones:[
  {x:35,y:15,w:290,h:75,label:'SANCTUARY'},
  {x:35,y:105,w:290,h:100,label:'NAVE'},
@@ -218,13 +218,13 @@ export default function SacredSpacesScreen(){
    <Text style={S.title}>{current.title}</Text>
    <Text style={S.body}>{current.intro}</Text>
 
-   <Svg width="100%" height={270} viewBox="0 0 360 260">
+   <Svg width="100%" height={300} viewBox="0 0 360 260">
     {current.zones.map((z,i)=><React.Fragment key={i}>
      <Rect x={z.x} y={z.y} width={z.w} height={z.h}
       rx={5} fill={['#28241d','#403321','#655033'][i]}
       stroke="#a78b56"/>
      <SvgText x={z.x+7} y={z.y+12}
-      fontSize={8} fill="#e5c78c">{z.label}</SvgText>
+      fontSize={10} fill="#e5c78c">{z.label}</SvgText>
     </React.Fragment>)}
 
     <Path d="M180 247 V20"
@@ -233,7 +233,7 @@ export default function SacredSpacesScreen(){
 
     {current.stops.map((point,i)=>
      <React.Fragment key={point.name}>
-      <Circle cx={point.x} cy={point.y} r={12}
+      <Circle cx={point.x} cy={point.y} r={13}
        fill={station===i?'#e5c78c':'#302820'}
        stroke="#e5c78c"
        onPress={()=>setStation(i)}/>
@@ -245,8 +245,8 @@ export default function SacredSpacesScreen(){
    </Svg>
 
    <Text style={S.muted}>
-    Educational diagram, not to scale.
-    Select a numbered station to explore.
+    Schematic floor plan · not to scale.
+    Tap a numbered station or choose its name below.
    </Text>
   </View>
 
