@@ -193,10 +193,10 @@ export default function TodayDashboard({navigation}:any){
    paddingTop:d.space.edge,paddingBottom:d.space.xxl,gap:d.space.lg}} keyboardShouldPersistTaps="handled">
 
   <View style={{flexDirection:'row',alignItems:'center',gap:d.space.md}}>
-   <BrandMark size={54}/>
+   <BrandMark size={48}/>
    <View style={{flex:1,gap:2}}>
     <Text style={[d.type.eyebrow,{color:c.gold}]}>TORN VEIL MINISTRIES</Text>
-    <Text style={[d.type.supporting,{color:c.muted}]}>Face to Face with God</Text>
+    <Text style={[d.type.section,{color:c.text,fontSize:21,lineHeight:27}]}>Patristic Mystic</Text>
    </View>
    <Pressable accessibilityRole="button" accessibilityLabel="Search library" onPress={()=>navigation.navigate('ResearchLibrary')}
     style={({pressed})=>({width:44,height:44,alignItems:'center',justifyContent:'center',opacity:pressed?.6:1})}>{icon('search')}</Pressable>
@@ -216,7 +216,8 @@ export default function TodayDashboard({navigation}:any){
   {page==='Today'?<>
    <View style={{gap:3}}>
     {label(date.toUpperCase())}
-    <Text style={[d.type.title,{color:c.text}]}>{greeting}.</Text>
+    <Text style={[d.type.display,{color:c.text,fontSize:34,lineHeight:42}]}>Face to face with God</Text>
+    <Text style={[d.type.supporting,{color:c.muted}]}>{greeting}. A place for Scripture, prayer and the ancient faith.</Text>
    </View>
    <View style={{backgroundColor:c.hero,borderRadius:d.radius.hero,overflow:'hidden',borderWidth:1,borderColor:c.heroLine}}>
     <Image source={logo} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%',opacity:.48}} accessibilityIgnoresInvertColors/>
@@ -231,15 +232,22 @@ export default function TodayDashboard({navigation}:any){
      </View>
     </View>
    </View>
+   <Pressable accessibilityRole="button" accessibilityLabel="Converse with the Fathers" onPress={()=>navigation.getParent()?.navigate('ChatWithFathers')} style={({pressed})=>({backgroundColor:c.panel,borderColor:c.border,borderWidth:1,borderRadius:d.radius.hero,padding:18,gap:14,opacity:pressed?.76:1})}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:15}}>
+     <View style={{width:76,height:90,borderRadius:17,borderWidth:1,borderColor:c.gold,backgroundColor:c.quiet,overflow:'hidden'}}><Image source={require('../../assets/images/fathers/paul.jpg')} resizeMode="contain" style={{width:'100%',height:'100%'}}/></View>
+     <View style={{flex:1,gap:5}}>{label('THE PATRISTIC STUDY ROOM')}<Text style={[d.type.section,{color:c.text}]}>Converse with the Fathers</Text><Text style={[d.type.supporting,{color:c.muted}]}>Explore the ancient faith through historically inspired AI dialogue.</Text></View>
+    </View>
+    <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',borderTopWidth:1,borderColor:c.border,paddingTop:12}}><Text style={{color:c.gold,fontWeight:'600',fontSize:15}}>Enter the study room</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></View>
+   </Pressable>
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-    {([{title:'Prayer',icon:'prayer',route:'Liturgy',tab:true},{title:'Ask',icon:'fathers',route:'ChatWithFathers',tab:true},{title:'Temple',icon:'temple',route:'SacredSpaces'},{title:'Journal',icon:'journal',route:'PersonalSanctuary'}] as Item[]).map(item=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={({pressed})=>({flexBasis:'21%',flexGrow:1,minHeight:72,borderRadius:15,backgroundColor:c.panel,borderWidth:1,borderColor:c.border,alignItems:'center',justifyContent:'center',gap:6,opacity:pressed?.7:1})}>{icon(item.icon,23)}<Text style={{color:c.text,fontSize:13,fontWeight:'600'}}>{item.title}</Text></Pressable>)}
+    {([{title:'Prayer',icon:'prayer',route:'Liturgy',tab:true},{title:'Bible',icon:'book',route:'BibleLibrary'},{title:'Temple',icon:'temple',route:'SacredSpaces'},{title:'Journal',icon:'journal',route:'PersonalSanctuary'}] as Item[]).map(item=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={({pressed})=>({flexBasis:'21%',flexGrow:1,minHeight:72,borderRadius:15,backgroundColor:c.panel,borderWidth:1,borderColor:c.border,alignItems:'center',justifyContent:'center',gap:6,opacity:pressed?.7:1})}>{icon(item.icon,23)}<Text style={{color:c.text,fontSize:13,fontWeight:'600'}}>{item.title}</Text></Pressable>)}
    </View>
    <Pressable accessibilityRole="button" accessibilityLabel={'Listen to '+episode.title} onPress={()=>setAudio(episode)} style={({pressed})=>({backgroundColor:c.hero,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.heroLine,padding:16,gap:12,opacity:pressed?.75:1})}>
     <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>TODAY'S AUDIO · TORN VEIL MINISTRIES</Text>
     <View style={{flexDirection:'row',gap:12,alignItems:'center'}}>
      <View style={{width:48,height:48,borderRadius:24,backgroundColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}>{icon('play',22,'#211913')}</View>
      <View style={{flex:1,gap:3}}><Text style={[d.type.headline,{color:c.onHero}]}>{episode.title}</Text><Text style={[d.type.supporting,{color:'#D6C4A5'}]}>{episode.minutes} min · The Early Teachings</Text></View>
-     <BrandMark size={52}/>
+     <Text style={{color:'#E5C78C',fontSize:22}}>›</Text>
     </View>
    </Pressable>
    <View style={{gap:10}}>
