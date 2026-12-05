@@ -72,6 +72,7 @@ export default function BibleLibraryScreen({route}:any){
  const [size,setSize]=useState(20);
  const [authorStudio,setAuthorStudio]=useState(false);
  const [toolsOpen,setToolsOpen]=useState(false);
+ const [focusReading,setFocusReading]=useState(false);
 
  const {width}=useWindowDimensions();
  const {colors:c}=useAppearance();
@@ -222,8 +223,12 @@ const ed=typeof requested.edition==='string'&&
   onClose={()=>setAuthorStudio(false)}/>;
 
  return <Page key={edition+book+chapter}>
-  <BrandSignature subtitle="Scripture library"/>
-  <Text style={S.title}>The Sacred Scriptures</Text>
+  {!focusReading&&<BrandSignature subtitle="Scripture library"/>}
+  <View style={{flexDirection:"row",alignItems:"center",gap:8,justifyContent:"space-between"}}>
+   <Text style={[focusReading?S.heading:S.title,{flex:1}]}>{focusReading?title(book)+" "+chapter:"The Sacred Scriptures"}</Text>
+   <Pressable accessibilityRole="button" accessibilityState={{selected:focusReading}} onPress={()=>{setFocusReading(v=>!v);setToolsOpen(false);setSelecting(false);setParallel(false);}} style={S.chip}><Text style={S.muted}>{focusReading?"Exit focus":"Focus"}</Text></Pressable>
+  </View>
+  {!focusReading&&<>
  <Pressable accessibilityRole="button" accessibilityState={{expanded:toolsOpen}} style={S.chip} onPress={()=>setToolsOpen(v=>!v)}>
   <Text style={S.body}>{toolsOpen?'Hide study tools':'Study tools · Search, Greek, bookmarks'}  {toolsOpen?'▴':'▾'}</Text>
  </Pressable>
@@ -306,14 +311,15 @@ const ed=typeof requested.edition==='string'&&
 
   {selecting&&<BiblePassagePicker edition={edition} book={book} chapter={chapter} onClose={()=>setSelecting(false)} onSelect={(nextBook:string,nextChapter:string)=>{setBook(nextBook as any);setChapter((typeof chapter==="number"?Number(nextChapter):nextChapter) as any);setSelecting(false);}} />}
 
-  {parallel&&<Text style={S.muted}>
+  </>}
+  {parallel&&!focusReading&&<Text style={S.muted}>
    Chapter comparison. Verse numbering and textual
    divisions may differ between editions.
   </Text>}
   <View style={{flexDirection:parallel&&width>=760?'row':'column',gap:16,width:'100%',maxWidth:parallel?1100:760,alignSelf:'center'}}>
-   <View style={[S.card,{flex:1,paddingHorizontal:width>=760?32:18,gap:14}]}>
+   <View style={[S.card,{flex:1,paddingHorizontal:focusReading?4:width>=760?32:18,gap:14},focusReading&&{backgroundColor:c.background,borderWidth:0,paddingVertical:6}]}>
     <Text style={S.eyebrow}>{edition}</Text>
-    <Text style={S.heading}>{title(book)} {chapter}</Text>
+    {!focusReading&&<Text style={S.heading}>{title(book)} {chapter}</Text>}
     {verses.map(([number,text],i)=>{
      const r={edition,book,chapter,number,text};
      const marked=saved.some(x=>refKey(x)===refKey(r));
@@ -327,7 +333,7 @@ const ed=typeof requested.edition==='string'&&
       <Pressable accessibilityRole="button"
        accessibilityLabel={marked?'Remove bookmark':'Bookmark verse '+number}
        disabled={!ready||busy} onPress={()=>void toggleBookmark(r)}
-       style={{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center',padding:8}}>
+       style={{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center',padding:8,opacity:focusReading&&!marked?.45:1}}>
        <Svg width={20} height={23} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke={c.gold} strokeWidth={1.5} strokeLinejoin="round" fill={marked?c.gold:'none'}/></Svg>
       </Pressable>
      </View>
