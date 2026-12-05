@@ -3,6 +3,7 @@ import {useAuth} from '../auth/Auth';
 import {Image,View as NativeView,Text as NativeText,Pressable as NativePressable,Linking,Alert,Modal,ScrollView,useWindowDimensions} from 'react-native';
 import React,{useState,useEffect,useRef} from 'react';
 import SacredSpaceModel from '../components/SacredSpaceModel';
+import SacredPanorama from '../components/SacredPanorama';
 import {BrandSignature} from '../components/BrandIdentity';
 import {View,Text,Pressable} from '@theme/Appearance';
 import Svg,{Rect,Circle,Path,Text as SvgText} from 'react-native-svg';
@@ -213,7 +214,7 @@ function SacredTour(){
  const [floorPlan,setFloorPlan]=useState(false);
  const [showModel,setShowModel]=useState(false);
  const [imageFailed,setImageFailed]=useState(false);
- const [photoOpen,setPhotoOpen]=useState(false);const {width,height}=useWindowDimensions();
+ const [photoOpen,setPhotoOpen]=useState(false),[panoramaOpen,setPanoramaOpen]=useState(false);const {width,height}=useWindowDimensions();
  const [showSpaces,setShowSpaces]=useState(false);
  const [visited,setVisited]=useState<string[]>([]);
  const [loaded,setLoaded]=useState(false);
@@ -238,6 +239,8 @@ function SacredTour(){
    {!imageFailed?<Image key={space} source={{uri:artwork[space].uri}} onError={()=>setImageFailed(true)} resizeMode="cover" style={{width:'100%',aspectRatio:space===2?1:1.12}} accessibilityLabel={artwork[space].credit}/>:<NativeView style={{padding:24,gap:8}}><NativeText style={{color:c.onHero,fontSize:22}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5'}}>Artwork unavailable. The study model and readings are available offline.</NativeText></NativeView>}
    <NativeView style={{padding:16,gap:6}}><NativeText style={{color:'#DFC18A',fontSize:12,letterSpacing:1}}>{current.era}</NativeText><NativeText style={{fontFamily:'Georgia',fontSize:25,color:c.onHero}}>{current.title}</NativeText><NativeText style={{color:'#D6C4A5',fontSize:14,lineHeight:21}}>{current.intro}</NativeText></NativeView>
   </NativeView>
+  {space===4&&<NativeView style={{backgroundColor:'#211913',borderRadius:20,padding:18,gap:10}}><NativeText style={{color:'#E5C78C',fontSize:12,letterSpacing:1.4}}>ENTER A REAL CHURCH</NativeText><NativeText style={{color:'#FFF4DF',fontSize:24,fontFamily:'Georgia'}}>Kashveti Church</NativeText><NativeText style={{color:'#D6C4A5',lineHeight:21}}>Look around a photographed Georgian Orthodox sanctuary in a 360° viewer.</NativeText><NativePressable accessibilityRole="button" onPress={()=>setPanoramaOpen(true)} style={{minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:24,backgroundColor:'#E5C78C'}}><NativeText style={{color:'#211913',fontWeight:'700'}}>Enter 360° experience ›</NativeText></NativePressable></NativeView>}
+  {panoramaOpen&&<SacredPanorama visible={panoramaOpen} onClose={()=>setPanoramaOpen(false)}/>}
   {!imageFailed&&<NativePressable accessibilityRole="button" onPress={()=>setPhotoOpen(true)} style={{minHeight:48,justifyContent:'center',alignItems:'center',backgroundColor:c.hero,borderRadius:24}}><NativeText style={{color:'#E5C78C',fontWeight:'600'}}>Explore artwork in full screen</NativeText></NativePressable>}
   <Modal visible={photoOpen} animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>setPhotoOpen(false)}><NativeView style={{flex:1,backgroundColor:'#14120F',paddingTop:56,paddingBottom:26}}><NativeView style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,gap:12}}><NativeText style={{fontSize:19,color:'#FFF4DF',flex:1}}>{current.title}</NativeText><NativePressable accessibilityRole="button" onPress={()=>setPhotoOpen(false)} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:'#E5C78C',fontWeight:'600'}}>Close</NativeText></NativePressable></NativeView><ScrollView style={{flex:1}} contentContainerStyle={{flexGrow:1,justifyContent:'center'}} minimumZoomScale={1} maximumZoomScale={4} centerContent><Image source={{uri:artwork[space].uri}} resizeMode="contain" style={{width,height:Math.max(240,height-205)}} accessibilityLabel={artwork[space].credit}/></ScrollView><NativeText style={{color:'#D6C4A5',fontSize:12,lineHeight:18,paddingHorizontal:18}}>Pinch to zoom on iOS. {artwork[space].credit}. This is a visual reference, not a navigable 3D reconstruction.</NativeText></NativeView></Modal>
   <NativePressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(artwork[space].file)).catch(()=>Alert.alert('Unable to open image source'))}><NativeText style={{fontSize:11,lineHeight:16,color:c.muted}}>{artwork[space].credit} ↗</NativeText></NativePressable>
