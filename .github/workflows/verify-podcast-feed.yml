@@ -1,0 +1,40 @@
+name: Verify original podcast feed
+on:
+  push:
+    branches: [feature/early-teachings]
+    paths: ['.github/workflows/verify-podcast-feed.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Resolve public feed metadata
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+          def get(url):
+              if urllib.parse.urlparse(url).scheme != 'https':
+                  raise ValueError('HTTPS required')
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'PatristicMystic/1.0'}),timeout=15) as r:
+                  return r.read(4000000)
+          result=None
+          for country in ['us','ca']:
+              try:
+                  response=json.loads(get('https://itunes.apple.com/lookup?id=1504163825&entity=podcast&country='+country))
+                  result=next((x for x in response.get('results',[]) if x.get('collectionId')==1504163825 and x.get('feedUrl')),None)
+                  if result: break
+              except Exception as exc:
+                  print(type(exc).__name__)
+          if not result: raise RuntimeError('Public feed not found')
+          print('FEED',result['feedUrl'])
+          root=ET.fromstring(get(result['feedUrl']))
+          channel=root.find('channel')
+          if 'newness of life ministries' not in (channel.findtext('title') or '').lower():
+              raise RuntimeError('Unexpected show title')
+          for item in channel.findall('item'):
+              enclosure=item.find('enclosure')
+              if enclosure is not None:
+                  print('EPISODE',json.dumps({'title':item.findtext('title'),'date':item.findtext('pubDate'),'audio':enclosure.get('url'),'mime':enclosure.get('type')}))
+          PY
