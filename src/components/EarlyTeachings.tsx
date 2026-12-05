@@ -29,6 +29,8 @@ export function AudioPlayer({episode,onClose}:{episode:EarlyTeaching;onClose:()=
  const [saved,setSaved]=useState<SavedPosition|null>(null);
  const [restored,setRestored]=useState(false);
  const restoreStarted=useRef(false);
+ const mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  const lastSaved=useRef(0);
  const latest=useRef({position:0,duration:0,active:false});
  const writeQueue=useRef<Promise<void>>(Promise.resolve());
@@ -46,13 +48,11 @@ export function AudioPlayer({episode,onClose}:{episode:EarlyTeaching;onClose:()=
  useEffect(()=>{
   if(!storageReady||!status.isLoaded||duration<=0||restoreStarted.current)return;
   restoreStarted.current=true;
-  let active=true;
   const resume=saved&&saved.position>2&&saved.position<duration-2?saved.position:0;
-  (resume?player.seekTo(resume):Promise.resolve()).catch(()=>{if(active)setError('Unable to restore your previous listening position.')}).finally(()=>{if(active)setRestored(true)});
-  return()=>{active=false};
+  (resume?player.seekTo(resume):Promise.resolve()).catch(()=>{if(mounted.current)setError('Unable to restore your previous listening position.')}).finally(()=>{if(mounted.current){lastSaved.current=Date.now();setRestored(true)}});
  },[storageReady,status.isLoaded,duration,player,saved]);
  useEffect(()=>{
-  if(!restored||(!status.isLoaded||!restored))return;
+  if(!restored||!status.isLoaded)return;
   const now=Date.now();
   if(now-lastSaved.current>=5000){lastSaved.current=now;void persist()}
  },[position,restored,status.isLoaded]);
@@ -60,9 +60,10 @@ export function AudioPlayer({episode,onClose}:{episode:EarlyTeaching;onClose:()=
   const sub=AppState.addEventListener('change',state=>{if(state!=='active')void persist()});
   return()=>{sub.remove();void persist()};
  },[episode.id]);
- const close=()=>{try{player.pause()}catch{}void persist();onClose()};
+ const closing=useRef(false);
+ const close=()=>{if(closing.current)return;closing.current=true;try{player.pause()}catch{}void persist().finally(onClose)};
 
- const seek=(offset:number)=>void player.seekTo(Math.max(0,Math.min(duration,position+offset))).catch(()=>setError('Unable to seek.'));
+ const seek=(offset:number)=>{if(!restored||!status.isLoaded)return;void player.seekTo(Math.max(0,Math.min(duration,position+offset))).catch(()=>setError('Unable to seek.'));};
  function toggle(){try{if(status.playing)player.pause();else{if(duration>0&&position>=duration-0.5)void player.seekTo(0).then(()=>player.play()).catch(()=>setError('Unable to restart.'));else player.play();}}catch{setError('Unable to play this recording.');}}
  const action=(label:string,fn:()=>void,disabled=false)=><Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={fn} style={{minHeight:48,padding:14,borderRadius:14,borderWidth:1,borderColor:c.border,alignItems:'center',justifyContent:'center',opacity:disabled?.45:1}}><Text style={{color:c.gold,fontWeight:'600'}}>{label}</Text></Pressable>;
  return <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={close}>
@@ -77,7 +78,7 @@ export function AudioPlayer({episode,onClose}:{episode:EarlyTeaching;onClose:()=
     <Text style={{...d.type.title,color:c.text,textAlign:'center'}}>{episode.title}</Text>
     <Text style={{...d.type.supporting,color:c.muted}}>Originally published {episode.date}</Text>
     <View style={{width:'100%',gap:8}}>
-     <Pressable accessibilityRole="adjustable" accessibilityLabel="Playback progress" accessibilityValue={{min:0,max:100,now:Math.round(progress*100)}} accessibilityActions={[{name:'increment'},{name:'decrement'}]} onAccessibilityAction={e=>seek(e.nativeEvent.actionName==='increment'?15:-15)} onPress={e=>{const x=e.nativeEvent.locationX; if(duration&&barWidth.current>0)void player.seekTo(Math.min(duration,Math.max(0,x/barWidth.current*duration))).catch(()=>setError('Unable to seek.'));}} onLayout={e=>{barWidth.current=e.nativeEvent.layout.width}} style={{height:32,justifyContent:'center'}}>
+     <Pressable accessibilityRole="adjustable" accessibilityLabel="Playback progress" accessibilityValue={{min:0,max:100,now:Math.round(progress*100)}} accessibilityActions={[{name:'increment'},{name:'decrement'}]} onAccessibilityAction={e=>seek(e.nativeEvent.actionName==='increment'?15:-15)} onPress={e=>{const x=e.nativeEvent.locationX; if(restored&&duration&&barWidth.current>0)void player.seekTo(Math.min(duration,Math.max(0,x/barWidth.current*duration))).catch(()=>setError('Unable to seek.'));}} onLayout={e=>{barWidth.current=e.nativeEvent.layout.width}} style={{height:32,justifyContent:'center'}}>
       <View pointerEvents="none" style={{height:5,backgroundColor:c.border,borderRadius:3,overflow:'hidden'}}><View style={{width:(progress*100)+'%',height:5,backgroundColor:c.gold}}/></View>
      </Pressable>
      <View style={{flexDirection:'row',justifyContent:'space-between'}}><Text style={{color:c.muted}}>{time(position)}</Text><Text style={{color:c.muted}}>{duration?time(duration):'~'+episode.minutes+':00'}</Text></View>
