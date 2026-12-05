@@ -191,7 +191,7 @@ function Dashboard({navigation}:any){
 
  return <Animated.ScrollView ref={scrollRef} style={{flex:1,backgroundColor:c.background}} onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:true})} scrollEventThrottle={16}
   contentContainerStyle={{width:'100%',maxWidth:960,alignSelf:'center',paddingHorizontal:tablet?d.space.xl:d.space.edge,
-   paddingTop:Math.max(insets.top,12)+8,paddingBottom:32,gap:tablet?26:20}} keyboardShouldPersistTaps="handled">
+   paddingTop:12,paddingBottom:32,gap:tablet?26:20}} keyboardShouldPersistTaps="handled">
 
   <View style={{flexDirection:'row',alignItems:'center',gap:d.space.md}}>
    <Pressable accessibilityRole="button" accessibilityLabel="Open my account" onPress={()=>navigation.getParent()?.navigate('AccountTab')} style={{minWidth:44,minHeight:44,justifyContent:'center'}}><BrandMark size={44}/></Pressable>
