@@ -88,8 +88,111 @@ export function Teachings({navigation}:any){const [items,setItems]=useState<Teac
 </View>
 {items.filter(x=>filter==='All'||x.pillar===filter).map(x=><Card key={x.id} title={x.title} body={x.pillar+' · '+x.description} onPress={()=>void openLink(x.youtube_url)}/>)}<Text style={S.muted}>{status}</Text><Button label="Visit Torn Veil Ministries on YouTube" disabled={!ministry.youtube} onPress={()=>void openLink(ministry.youtube)}/></Page>}
 type Entry={id:string;kind:string;title:string;body:string};
-export function Account(){const {session,signIn,signOut}=useAuth();const dispatch=useDispatch();const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [entries,setEntries]=useState<Entry[]>([]);const [kind,setKind]=useState('study');const [title,setTitle]=useState('');const [body,setBody]=useState('');
+
+function PasswordRecovery({initialEmail,onClose,onDone}:{
+ initialEmail:string;
+ onClose:()=>void;
+ onDone:()=>void;
+}){
+ const [email,setEmail]=useState(initialEmail);
+ const [code,setCode]=useState('');
+ const [password,setPassword]=useState('');
+ const [confirm,setConfirm]=useState('');
+ const [sent,setSent]=useState(false);
+ const [token,setToken]=useState<string|null>(null);
+ const [busy,setBusy]=useState(false);
+ const [msg,setMsg]=useState('');
+
+ async function request(){
+  if(!email.trim()||!email.includes('@')){
+   setMsg('Enter a valid email address.');
+   return;
+  }
+  setBusy(true);
+  try{
+   await api('/auth/v1/recover','POST',{email:email.trim()});
+   setSent(true);
+   setMsg('If an account exists, check your email for a recovery code.');
+  }catch{
+   setMsg('Unable to request a code. Please try again later.');
+  }finally{setBusy(false);}
+ }
+
+ async function reset(){
+  if(password.length<8||password!==confirm){
+   setMsg('Passwords must match and contain at least 8 characters.');
+   return;
+  }
+  if(!token&&!/^\d{6,10}$/.test(code.trim())){
+   setMsg('Enter the verification code from your email.');
+   return;
+  }
+  setBusy(true);
+  let recoveryToken=token;
+  try{
+   if(!recoveryToken){
+    const result=await api('/auth/v1/verify','POST',{
+     email:email.trim(),
+     token:code.trim(),
+     type:'recovery'
+    });
+    if(!result?.access_token)throw new Error('Invalid recovery session.');
+    recoveryToken=result.access_token as string;
+    setToken(recoveryToken);
+   }
+   await api('/auth/v1/user','PUT',{password},recoveryToken);
+   await api('/auth/v1/logout?scope=local','POST',undefined,recoveryToken).catch(()=>{});
+   setToken(null);
+   setPassword('');
+   setConfirm('');
+   onDone();
+  }catch{
+   setMsg('Unable to reset your password. Check the code or password, or start again.');
+  }finally{setBusy(false);}
+ }
+
+ function cancel(){
+  if(token)void api('/auth/v1/logout?scope=local','POST',undefined,token).catch(()=>{});
+  onClose();
+ }
+
+ return <View style={S.card}>
+  <Text style={S.eyebrow}>ACCOUNT SECURITY</Text>
+  <Text style={S.heading}>Recover your password</Text>
+  <Text style={S.body}>Restore access to your personal sanctuary.</Text>
+  <TextInput style={S.input} placeholder="Email address"
+   placeholderTextColor={p.muted} autoCapitalize="none"
+   keyboardType="email-address" value={email}
+   editable={!busy&&!sent} onChangeText={setEmail}/>
+  {!sent?<Button label="Send recovery code"
+   disabled={busy||!configured} onPress={()=>void request()}/>:<>
+   {!token&&<TextInput style={S.input}
+    placeholder="Email verification code"
+    placeholderTextColor={p.muted}
+    keyboardType="number-pad" maxLength={10}
+    editable={!busy} value={code} onChangeText={setCode}/>}
+   <TextInput style={S.input} placeholder="New password"
+    placeholderTextColor={p.muted} secureTextEntry
+    editable={!busy} value={password} onChangeText={setPassword}/>
+   <TextInput style={S.input} placeholder="Confirm new password"
+    placeholderTextColor={p.muted} secureTextEntry
+    editable={!busy} value={confirm} onChangeText={setConfirm}/>
+   <Button label="Reset password" disabled={busy}
+    onPress={()=>void reset()}/>
+   {!token&&<Button label="Resend code" disabled={busy}
+    onPress={()=>void request()}/>}
+  </>}
+  <Text style={S.muted}>{msg}</Text>
+  <Button label="Back to sign in" disabled={busy} onPress={cancel}/>
+ </View>;
+}
+
+export function Account(){const {session,signIn,signOut}=useAuth();const dispatch=useDispatch();const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);const [entries,setEntries]=useState<Entry[]>([]);const [recovering,setRecovering]=useState(false);const [kind,setKind]=useState('study');const [title,setTitle]=useState('');const [body,setBody]=useState('');
  useEffect(()=>{let alive=true;setEntries([]);setTitle('');setBody('');if(session)api('/rest/v1/sanctuary_entries?select=*&order=created_at.desc','GET',undefined,session.access_token).then(x=>{if(alive)setEntries(x);}).catch(e=>{if(alive)setMsg(String(e));});return()=>{alive=false;};},[session]);
  async function login(register:boolean){if(!email.trim()||password.length<8){setMsg('Enter an email and a password of at least 8 characters.');return;}setBusy(true);try{setMsg(await signIn(email.trim(),password,register));setPassword('');dispatch(clearChat());}catch(e){setMsg(String(e));}finally{setBusy(false);}}
  async function save(){if(!session||!title.trim())return;setBusy(true);try{const x=await api('/rest/v1/sanctuary_entries','POST',{kind,title:title.trim(),body},session.access_token);setEntries(old=>[x[0],...old]);setTitle('');setBody('');setMsg('Saved.');}catch(e){setMsg(String(e));}finally{setBusy(false);}}
- return <Page><AppearancePicker/><Text style={S.title}>My Sanctuary</Text>{!session?<><Text style={S.body}>Create your personal account for private study notes, prayer and encounter journals, bookmarks and progress.</Text><TextInput style={S.input} placeholder="Email" placeholderTextColor={p.muted} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail}/><TextInput style={S.input} placeholder="Password" placeholderTextColor={p.muted} secureTextEntry value={password} onChangeText={setPassword}/><Button label="Sign in" disabled={busy||!configured} onPress={()=>void login(false)}/><Button label="Create account" disabled={busy||!configured} onPress={()=>void login(true)}/>{!configured&&<Text style={S.muted}>Account service has not been configured.</Text>}</>:<><Text style={S.body}>{session.user.email}</Text><Text style={S.muted}>Entries are stored in your account with database access controls. Not end-to-end encrypted; avoid highly sensitive information.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['study','prayer','encounter','bookmark'].map(x=><Pressable key={x} onPress={()=>setKind(x)} style={[S.card,kind===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View><TextInput style={S.input} placeholder="Title" placeholderTextColor={p.muted} value={title} onChangeText={setTitle} maxLength={200}/><TextInput style={[S.input,{minHeight:110}]} placeholder="Private reflection" placeholderTextColor={p.muted} value={body} onChangeText={setBody} multiline maxLength={20000}/><Button label="Save entry" disabled={busy||!title.trim()} onPress={()=>void save()}/>{entries.map(e=><View key={e.id} style={S.card}><Text style={S.eyebrow}>{e.kind}</Text><Text style={S.heading}>{e.title}</Text><Text style={S.body}>{e.body}</Text><Button label="Delete entry" disabled={busy} onPress={async()=>{setBusy(true);try{await api('/rest/v1/sanctuary_entries?id=eq.'+e.id,'DELETE',undefined,session.access_token);setEntries(old=>old.filter(x=>x.id!==e.id));}catch(err){setMsg(String(err));}finally{setBusy(false);}}}/></View>)}<Button label="Sign out" disabled={busy} onPress={()=>{dispatch(clearChat());setEntries([]);setMsg('');signOut();}}/></>}<Text style={S.muted}>{msg}</Text></Page>}
+ return <Page><AppearancePicker/><Text style={S.title}>My Sanctuary</Text>{!session&&recovering?
+ <PasswordRecovery initialEmail={email}
+ onClose={()=>setRecovering(false)}
+ onDone={()=>{setRecovering(false);setPassword('');setMsg('Password updated. Sign in with your new password.');}}/>
+ :!session?<><Text style={S.body}>Create your personal account for private study notes, prayer and encounter journals, bookmarks and progress.</Text><TextInput style={S.input} placeholder="Email" placeholderTextColor={p.muted} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail}/><TextInput style={S.input} placeholder="Password" placeholderTextColor={p.muted} secureTextEntry value={password} onChangeText={setPassword}/><Button label="Sign in" disabled={busy||!configured} onPress={()=>void login(false)}/><Button label="Forgot password?" disabled={busy||!configured} onPress={()=>{setMsg("");setPassword("");setRecovering(true);}}/><Button label="Create account" disabled={busy||!configured} onPress={()=>void login(true)}/>{!configured&&<Text style={S.muted}>Account service has not been configured.</Text>}</>:<><Text style={S.body}>{session.user.email}</Text><Text style={S.muted}>Entries are stored in your account with database access controls. Not end-to-end encrypted; avoid highly sensitive information.</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{['study','prayer','encounter','bookmark'].map(x=><Pressable key={x} onPress={()=>setKind(x)} style={[S.card,kind===x&&{borderColor:p.gold}]}><Text style={S.muted}>{x}</Text></Pressable>)}</View><TextInput style={S.input} placeholder="Title" placeholderTextColor={p.muted} value={title} onChangeText={setTitle} maxLength={200}/><TextInput style={[S.input,{minHeight:110}]} placeholder="Private reflection" placeholderTextColor={p.muted} value={body} onChangeText={setBody} multiline maxLength={20000}/><Button label="Save entry" disabled={busy||!title.trim()} onPress={()=>void save()}/>{entries.map(e=><View key={e.id} style={S.card}><Text style={S.eyebrow}>{e.kind}</Text><Text style={S.heading}>{e.title}</Text><Text style={S.body}>{e.body}</Text><Button label="Delete entry" disabled={busy} onPress={async()=>{setBusy(true);try{await api('/rest/v1/sanctuary_entries?id=eq.'+e.id,'DELETE',undefined,session.access_token);setEntries(old=>old.filter(x=>x.id!==e.id));}catch(err){setMsg(String(err));}finally{setBusy(false);}}}/></View>)}<Button label="Sign out" disabled={busy} onPress={()=>{dispatch(clearChat());setEntries([]);setMsg('');signOut();}}/></>}<Text style={S.muted}>{msg}</Text></Page>}
