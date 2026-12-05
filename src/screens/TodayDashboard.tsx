@@ -11,6 +11,7 @@ import {useFocusEffect} from '@react-navigation/native';
 import {useAuth} from '../auth/Auth';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
+import {dailyScripture} from '../data/dailyScripture';
 
 const logo=require('../../assets/images/original-door.webp');
 const serif=Platform.OS==='ios'?'Georgia':'serif';
@@ -99,8 +100,9 @@ function Dashboard({navigation}:any){
  const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
  const daily=wisdom[day%wisdom.length];
  const date=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
- const readings=[['John 17','JHN','17'],['Romans 8','ROM','8'],['Galatians 4','GAL','4'],['2 Corinthians 3','2CO','3']];
- const reading=readings[day%readings.length];
+ const verse=dailyScripture(now);
+ const reading=[verse.label,verse.book,verse.chapter];
+ const verseRef=verse.label;
  const hour=now.getHours();
  const greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
  const prayerLabel=hour<12?'Morning prayer':hour<18?'Midday prayer':'Evening prayer';
@@ -124,13 +126,6 @@ function Dashboard({navigation}:any){
   catch{Alert.alert('Daily practice','Unable to save your progress.');}
   finally{practiceLock.current=false;}
  }
- const verseChoices=[
-  {name:'John',book:'JHN',chapter:'8',verse:'12',text:'I am the Light of the world; the one who follows Me will not walk in the darkness, but will have the Light of life.',excerpt:true},
-  {name:'Romans',book:'ROM',chapter:'8',verse:'14',text:'For all who are being led by the Spirit of God, these are sons and daughters of God.',excerpt:false},
-  {name:'Galatians',book:'GAL',chapter:'4',verse:'6',text:'Because you are sons, God has sent the Spirit of His Son into our hearts, crying out, “Abba! Father!”',excerpt:false}
- ];
- const verse=verseChoices[day%verseChoices.length];
- const verseRef=verse.name+' '+verse.chapter+':'+verse.verse;
  const episode=earlyTeachings[day%earlyTeachings.length];
 
 
@@ -178,12 +173,12 @@ function Dashboard({navigation}:any){
   </View>;
  }
  const actions:Item[]=[
-  {title:reading[0],detail:'Daily Scripture',icon:'book',route:'BibleLibrary',params:{studyReference:{book:reading[1],chapter:reading[2]}}},
+  {title:reading[0],detail:'Daily Scripture',icon:'book',route:'BibleLibrary',params:{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}}},
   {title:prayerLabel,detail:'The Hours',icon:'prayer',route:'Liturgy',tab:true},
   {title:'The Fathers',detail:'Ancient Christian wisdom',icon:'fathers',route:'ChatWithFathers',tab:true},
   {title:'My Journal',detail:'Reflect and remember',icon:'journal',route:'PersonalSanctuary'}
  ];
- const readingParams=last?{edition:last.edition,book:last.book.toUpperCase(),chapter:last.chapter}:{book:reading[1],chapter:reading[2]};
+ const readingParams=last?{edition:last.edition,book:last.book.toUpperCase(),chapter:last.chapter}:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse};
 
  return <ScrollView style={{flex:1,backgroundColor:c.background}}
   contentContainerStyle={{width:'100%',maxWidth:1100,alignSelf:'center',paddingHorizontal:tablet?d.space.xl:d.space.edge,
@@ -215,15 +210,14 @@ function Dashboard({navigation}:any){
     <Text style={[d.type.display,{color:c.text,fontSize:32,lineHeight:40}]}>Face to face with God</Text>
     <Text style={[d.type.supporting,{color:c.muted}]}>{greeting}. A place for Scripture, prayer and the ancient faith.</Text>
    </View>
-   <Pressable accessibilityRole="button" accessibilityLabel={'Read Scripture of the day: '+verseRef} onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{edition:'NASB 2020 (online)',book:verse.book,chapter:verse.chapter,verse:verse.verse}})} style={({pressed})=>({backgroundColor:c.hero,borderRadius:d.radius.hero,overflow:'hidden',borderWidth:1,borderColor:c.heroLine,opacity:pressed?.85:1})}>
+   <Pressable accessibilityRole="button" accessibilityLabel={'Read Scripture of the day: '+verseRef} onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}})} style={({pressed})=>({backgroundColor:c.hero,borderRadius:d.radius.hero,overflow:'hidden',borderWidth:1,borderColor:c.heroLine,opacity:pressed?.85:1})}>
     <Image source={logo} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%',opacity:.20}} accessibilityIgnoresInvertColors/>
     <View style={{padding:20,gap:12}}>
      <Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>SCRIPTURE OF THE DAY</Text>
-     <Text style={{fontFamily:serif,fontSize:23,lineHeight:34,color:'#FFF4DF'}}>“{verse.text}”</Text>
-     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text style={{color:'#E5C78C',fontWeight:'600',flex:1}}>{verseRef}{verse.excerpt?' · excerpt':''}</Text><Text style={{color:'#E5C78C',fontSize:14}}>Read ›</Text></View>
+     <Text style={{fontFamily:serif,fontSize:23,lineHeight:34,color:'#FFF4DF'}}>{verse.text?'“'+verse.text+'”':verseRef}</Text>
+     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text style={{color:'#E5C78C',fontWeight:'600',flex:1}}>{verseRef}</Text><Text style={{color:'#E5C78C',fontSize:14}}>Read ›</Text></View>
     </View>
    </Pressable>
-   <Pressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://www.lockman.org/permission-to-quote-copyright-trademark-information/').catch(()=>{})}><Text style={{color:c.muted,fontSize:10,lineHeight:15}}>Scripture quotations taken from the (NASB®) New American Standard Bible®, Copyright © 1960, 1971, 1977, 1995, 2020 by The Lockman Foundation. Used by permission. All rights reserved. www.Lockman.org</Text></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel="Converse with the Fathers" onPress={()=>navigation.getParent()?.navigate('ChatWithFathers')} style={({pressed})=>({backgroundColor:c.panel,borderColor:c.border,borderWidth:1,borderRadius:d.radius.hero,padding:18,gap:14,opacity:pressed?.76:1})}>
     <View style={{flexDirection:'row',alignItems:'center',gap:15}}>
      <View style={{width:82,height:100,borderRadius:12,borderWidth:1.5,borderColor:c.gold,backgroundColor:c.quiet,overflow:'hidden'}}><Image source={require('../../assets/images/fathers/paul.jpg')} resizeMode="contain" style={{width:'100%',height:'100%'}}/></View>
@@ -266,7 +260,7 @@ function Dashboard({navigation}:any){
     <View style={{width:52,height:52,borderRadius:16,backgroundColor:c.quiet,alignItems:'center',justifyContent:'center'}}>{icon('bookmark',28)}</View>
     <View style={{flex:1,gap:4}}>{label('CONTINUE READING')}
      <Text style={[d.type.section,{color:c.text}]}>{last?.label||reading[0]}</Text>
-     <Text style={[d.type.supporting,{color:c.muted}]}>{last?.edition||'Begin your Scripture study'}</Text>
+     <Text style={[d.type.supporting,{color:c.muted}]}>{last?'Resume your Scripture study':'Begin your Scripture study'}</Text>
     </View>
     <Text style={{color:c.gold,fontSize:24}}>›</Text>
    </Pressable>

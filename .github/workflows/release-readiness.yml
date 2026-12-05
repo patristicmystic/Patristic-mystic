@@ -1,5 +1,7 @@
 name: Beta release readiness
 on:
+  push:
+    branches: [feature/door-launch]
   pull_request:
     branches: [main]
 permissions:
@@ -69,6 +71,13 @@ jobs:
           JS
       - name: Compile iOS JavaScript and assets
         run: npx expo export --platform ios --output-dir /tmp/pm-ios-export
+      - name: Package verified source snapshot
+        run: git archive --format=zip --output=/tmp/Patristic-Mystic-Beta-Source.zip HEAD
+      - name: Upload source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: Patristic-Mystic-Beta-Source
+          path: /tmp/Patristic-Mystic-Beta-Source.zip
       - name: Audit runtime dependencies
         run: |
           npm audit --omit=dev --json > runtime-audit.json || true

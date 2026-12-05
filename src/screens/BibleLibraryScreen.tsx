@@ -1,3 +1,4 @@
+import NarrationControl from '../components/NarrationControl';
 import {bibleBookName,resolveBook,isNewTestament} from '../data/scriptureBooks';
 import {BrandSignature} from '../components/BrandIdentity';
 import BiblePassagePicker from '../components/BiblePassagePicker';
@@ -21,7 +22,7 @@ const library = corpus as unknown as Record<string,Books>;
 const NASB='NASB 2020 (online)';
 const nasbBooks:Books=Object.fromEntries(Object.entries(library['KJV Reference']).filter(([id])=>isNewTestament(id)));
 const metadata=(ed:string):Books=>ed===NASB?nasbBooks:library[ed]||{};
-const publicEditions=[NASB,...Object.keys(library).filter(e=>e!=='KJV Reference')];
+const publicEditions=[NASB,...Object.keys(library)];
 function readNasb(book:string,chapter:string,verse?:string){return Linking.openURL('https://www.biblegateway.com/passage/?search='+encodeURIComponent(title(book)+' '+chapter+(verse?':'+verse:''))+'&version=NASB').catch(()=>Alert.alert('Unable to open NASB','Check your internet connection and try again.'));}
 
 
@@ -97,7 +98,7 @@ function BibleReader({route}:any){
 
  function openVerse(r:VerseRef){
   setEdition(r.edition);setBook(r.book);setParallel(false);
-  setChapter(r.chapter);setFocusVerse(undefined);setSelecting(false);
+  setChapter(r.chapter);setFocusVerse(r.number);setSelecting(false);
   setResults([]);setSearched(false);setShowSaved(false);
  }
 
@@ -124,9 +125,9 @@ function BibleReader({route}:any){
    if(!active||requestedRef.current||!raw)return;
    const r=JSON.parse(raw);
    if(typeof r?.book!=='string'||typeof r?.chapter!=='string')return;
-   const ed=r.edition==='KJV Reference'?(isNewTestament(r.book)?NASB:'Brenton'):r.edition;
+   const ed=r.edition;
    const b=resolveBook(metadata(ed),r.book);
-   if(b&&metadata(ed)[b]?.[r.chapter]){setEdition(ed);setBook(b);setChapter(r.chapter);}
+   if(b&&metadata(ed)[b]?.[r.chapter]){setEdition(ed);setBook(b);setChapter(r.chapter);setFocusVerse(typeof r.verse==='string'?r.verse:undefined);}
   }).catch(()=>{}).finally(()=>{if(active)setRestored(true)});
   return()=>{active=false};
  },[]);
@@ -135,7 +136,7 @@ function BibleReader({route}:any){
   if(!requested)return;
 
   
-const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition==='KJV Reference'||requested.edition===NASB)?NASB:typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.call(library,requested.edition)?requested.edition:isNewTestament(requested.book)?NASB:'Brenton';
+const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition===NASB)?NASB:typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.call(library,requested.edition)?requested.edition:isNewTestament(requested.book)?NASB:'Brenton';
 
   const match=resolveBook(metadata(ed),requested.book);
 
@@ -146,7 +147,8 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
 
   setEdition(ed);
   setBook(match);
-  setChapter(requested.chapter);
+  setChapter(String(requested.chapter));
+  setFocusReading(!!requested.verse);
   setFocusVerse(typeof requested.verse==='string'&&/^\d{1,3}$/.test(requested.verse)?requested.verse:undefined);
   setSelecting(false);
   setAuthorStudio(false);
@@ -165,10 +167,10 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
    readingKey,
    JSON.stringify({
     edition,book,chapter,
-    label:title(book)+' '+chapter
+    label:title(book)+' '+chapter+(focusVerse?':'+focusVerse:''),verse:focusVerse
    })
   ).catch(()=>{});
- },[edition,book,chapter,selecting,authorStudio,restored,focused]);
+ },[edition,book,chapter,focusVerse,selecting,authorStudio,restored,focused]);
 
  const books=metadata(edition);
  const chapters=Object.keys(books[book]||{});
@@ -205,12 +207,13 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
   onClose={()=>setAuthorStudio(false)}/>;
 
  if(edition===NASB)return <Page key={edition+book+chapter}>
-  <BrandSignature subtitle="New Testament"/>
+  <BrandSignature subtitle="Scripture library"/>
   <Text style={S.title}>{title(book)} {chapter}</Text>
   <View style={S.card}><Text style={S.eyebrow}>NASB 2020 · ONLINE EDITION</Text><Text style={S.heading}>New American Standard Bible</Text><Text style={S.body}>Read this chapter through Bible Gateway. The full NASB text is not stored in the app; integrated reading is pending licensing.</Text>
    <Pressable accessibilityRole="link" style={S.button} onPress={()=>void readNasb(book,chapter,focusVerse)}><Text style={S.buttonText}>Read {title(book)} {chapter}{focusVerse?':'+focusVerse:''} in NASB ↗</Text></Pressable>
    <Pressable accessibilityRole="button" style={S.chip} onPress={()=>setSelecting(true)}><Text style={S.body}>Choose another passage ›</Text></Pressable>
    <Pressable accessibilityRole="button" style={S.chip} onPress={()=>{const b=resolveBook(library['Greek NT'],book);if(b&&library['Greek NT'][b][chapter]){setBook(b);setEdition('Greek NT');setParallel(false)}else setNotice('Greek chapter unavailable.')}}><Text style={S.body}>Read original Greek offline ›</Text></Pressable>
+   <Pressable accessibilityRole="button" style={S.chip} onPress={()=>{const b=resolveBook(library['KJV Reference'],book);if(b&&library['KJV Reference'][b][chapter]){setBook(b);setEdition('KJV Reference');setFocusReading(true);setParallel(false)}}}><Text style={S.body}>Read English reference text offline ›</Text></Pressable>
    <Text style={S.muted}>NASB® © The Lockman Foundation. See the publisher's notice at Bible Gateway.</Text>
   </View>
   {!!notice&&<Text style={S.muted}>{notice}</Text>}
@@ -224,6 +227,8 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
    <Text style={[focusReading?S.heading:S.title,{flex:1}]}>{focusReading?title(book)+" "+chapter:"The Sacred Scriptures"}</Text>
    <Pressable accessibilityRole="button" accessibilityState={{selected:focusReading}} onPress={()=>{setFocusReading(v=>!v);setToolsOpen(false);setSelecting(false);setParallel(false);}} style={S.chip}><Text style={S.muted}>{focusReading?"Exit focus":"Focus"}</Text></Pressable>
   </View>
+  {focusVerse&&verses.some(([n])=>String(n)===focusVerse)&&<View style={[S.card,{borderColor:c.gold,padding:16,gap:8}]}><Text style={S.eyebrow}>{title(book)} {chapter}:{focusVerse} · {edition}</Text><Text selectable style={[S.body,{fontSize:size,lineHeight:size*1.55,color:c.text}]}>{verses.find(([n])=>String(n)===focusVerse)?.[1]}</Text>{isNewTestament(book)&&edition!=='Greek NT'&&<Pressable accessibilityRole="link" onPress={()=>void readNasb(book,chapter,focusVerse)} style={S.chip}><Text style={S.body}>Read this verse in NASB ↗</Text></Pressable>}</View>}
+  <NarrationControl text={verses.map(([,t])=>t).join('\n')} language={edition.startsWith('Greek')?'el-GR':'en-US'} active={focused&&!authorStudio&&!selecting} label="Listen to chapter"/>
   {!focusReading&&<>
  <Pressable accessibilityRole="button" accessibilityState={{expanded:toolsOpen}} style={S.chip} onPress={()=>setToolsOpen(v=>!v)}>
   <Text style={S.body}>{toolsOpen?'Hide study tools':'Study tools · Search, Greek, bookmarks'}  {toolsOpen?'▴':'▾'}</Text>
@@ -320,7 +325,7 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
      const r={edition,book,chapter,number,text};
      const marked=saved.some(x=>refKey(x)===refKey(r));
      return <View key={number+i}
-      style={{flexDirection:'row',gap:10,alignItems:'flex-start'}}>
+      style={{flexDirection:'row',gap:10,alignItems:'flex-start',borderRadius:10,paddingVertical:3,backgroundColor:focusVerse===String(number)?c.raised:'transparent',borderLeftWidth:focusVerse===String(number)?2:0,borderLeftColor:c.gold}}>
       <GreekStudyVerse TextComponent={NativeText} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
        color:c.text,fontSize:size,lineHeight:size*1.72}}>
        <NativeText style={{color:c.gold,fontSize:13}}>{number}  </NativeText>
@@ -352,12 +357,12 @@ const ed=isNewTestament(requested.book)&&(!requested.edition||requested.edition=
 
   <View style={{flexDirection:'row',justifyContent:'space-between'}}>
    <Pressable disabled={index<=0} style={[S.card,{opacity:index<=0?.4:1}]}
-    onPress={()=>setChapter(chapters[index-1])}>
+    onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined)}}>
     <Text style={S.body}>‹ Previous</Text>
    </Pressable>
    <Pressable disabled={index>=chapters.length-1}
     style={[S.card,{opacity:index>=chapters.length-1?.4:1}]}
-    onPress={()=>setChapter(chapters[index+1])}>
+    onPress={()=>{setChapter(chapters[index+1]);setFocusVerse(undefined)}}>
     <Text style={S.body}>Next ›</Text>
    </Pressable>
   </View>

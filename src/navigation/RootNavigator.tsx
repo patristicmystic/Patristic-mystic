@@ -16,6 +16,7 @@ import StudyPathScreen from '../screens/StudyPathScreen';
 import React from 'react';
 import {BrandMark} from '../components/BrandIdentity';
 import {useWindowDimensions} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import Svg, { Path } from 'react-native-svg';
 
@@ -138,6 +139,7 @@ const LexiconStackNavigator = () => {
 export const RootNavigator = () => {
   const {colors:palette}=useAppearance();
   const {width}=useWindowDimensions();
+  const insets=useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={{
@@ -147,8 +149,8 @@ export const RootNavigator = () => {
         tabBarHideOnKeyboard: true,
         tabBarBackground:()=> <NavigationGlassBackdrop/>,
         tabBarStyle: {
-          marginHorizontal: width>=760?32:12,
-          marginBottom: 6,
+          marginHorizontal: width>=760?Math.max(24,(width-720)/2):8,
+          marginBottom: 2,
           borderRadius: 26,
           borderCurve:'continuous',
           borderWidth: 1,
@@ -161,12 +163,12 @@ export const RootNavigator = () => {
           elevation: 0,
           backgroundColor: 'transparent',
           paddingTop: 5,
-          paddingBottom: 6,
-          minHeight: 64,
+          paddingBottom: Math.max(insets.bottom,5),
+          height: 54+insets.bottom,
         },
         tabBarItemStyle:{minWidth:0},
         tabBarLabelStyle: {
-          fontSize: width>=760?12:10,
+          fontSize: width>=760?11:10,
           fontWeight:'600',
           marginBottom: 4,
         },

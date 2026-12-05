@@ -2,6 +2,8 @@ import React,{useState,useEffect} from 'react';
 import {View,Text,ScrollView,Pressable,useWindowDimensions,Linking,Alert} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import Header from '@components/Shared/Header';
+import NarrationControl from '../components/NarrationControl';
+import {useIsFocused} from '@react-navigation/native';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import corpus from '../data/scriptureLibrary.json';
 
@@ -9,11 +11,11 @@ import corpus from '../data/scriptureLibrary.json';
 const heavenlyKing='O heavenly King, the Comforter, Spirit of Truth, who art in all places and fillest all things; Treasury of good things and Giver of life: Come and take up thine abode in us, and cleanse us from every stain; and save our souls, O Good One.';
 const vespersHymn='O gladsome radiance of the holy glory of the Father immortal, heavenly, holy, blessed, Jesus Christ!\n\nIn that we now are come unto the setting of the sun, and behold the light of even, we hymn thee, Father, Son, and Holy Spirit, God.\n\nFor meet is it that at all times thou shouldest be magnified by voices propitious, O Son of God, who bestowest life. For which cause all the world doth glorify thee.';
 const hours=[
- {name:'First Hour',time:'6 AM',psalm:'5',focus:'At the beginning of the day.',prayer:heavenlyKing},
- {name:'Third Hour',time:'9 AM',psalm:'50',focus:'Prayer in the Holy Spirit.',prayer:heavenlyKing},
- {name:'Sixth Hour',time:'Noon',psalm:'90',focus:'Prayer at midday.',prayer:heavenlyKing},
- {name:'Ninth Hour',time:'3 PM',psalm:'83',focus:'Remember the Cross.',prayer:heavenlyKing},
- {name:'Vespers',time:'Evening',psalm:'140',focus:'Give thanks at the setting of the sun.',prayer:vespersHymn}
+ {name:'First Hour',time:'6 AM',psalms:['5','89','100'],focus:'At the beginning of the day.',prayer:heavenlyKing},
+ {name:'Third Hour',time:'9 AM',psalms:['16','24','50'],focus:'Prayer in the Holy Spirit.',prayer:heavenlyKing},
+ {name:'Sixth Hour',time:'Noon',psalms:['53','54','90'],focus:'Prayer at midday.',prayer:heavenlyKing},
+ {name:'Ninth Hour',time:'3 PM',psalms:['83','84','85'],focus:'Remember the Cross.',prayer:heavenlyKing},
+ {name:'Vespers',time:'Evening',psalms:['140'],focus:'Give thanks at the setting of the sun.',prayer:vespersHymn}
 ];
 function currentIndex(){const h=new Date().getHours();return h>=6&&h<9?0:h>=9&&h<12?1:h>=12&&h<15?2:h>=15&&h<18?3:4;}
 const brenton=(corpus as unknown as Record<string,Record<string,Record<string,string[][]>>>).Brenton;
@@ -27,7 +29,8 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
  const [seconds,setSeconds]=useState(60);
  const [size,setSize]=useState(22);
  const current=hours[selected];
- const verses=psalmBook?brenton[psalmBook]?.[current.psalm]||[]:[];
+ const focused=useIsFocused();
+ const psalms=current.psalms.map(psalm=>({psalm,verses:psalmBook?brenton[psalmBook]?.[psalm]||[]:[]}));
  useEffect(()=>{
   if(!quiet||seconds===0)return;
   const timer=setTimeout(()=>setSeconds(v=>Math.max(0,v-1)),1000);
@@ -59,10 +62,18 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
    <View style={{height:1,backgroundColor:c.border}}/>
    <View style={{gap:d.space.md}}>
     <Text style={[d.type.eyebrow,{color:c.gold}]}>02 · SCRIPTURE</Text>
-    <Text style={[d.type.title,{color:c.text}]}>Psalm {current.psalm}</Text>
+    <Text style={[d.type.title,{color:c.text}]}>{current.psalms.length>1?'Psalms':'Psalm'} {current.psalms.join(', ')}</Text>
     <Text style={[d.type.supporting,{color:c.muted}]}>Brenton · Septuagint collection</Text>
     <View style={{flexDirection:'row',gap:8}}>{button('A−',()=>setSize(v=>Math.max(16,v-2)))}{button('A+',()=>setSize(v=>Math.min(32,v+2)))}</View>
-    {verses.length?verses.map(([number,text],i)=><Text key={number+i} selectable style={[d.type.section,{fontSize:size,lineHeight:size*1.65,color:c.text}]}><Text style={{fontSize:12,color:c.gold}}>{number}  </Text>{text}</Text>):<Text style={[d.type.body,{color:c.muted}]}>This Psalm is not available in the installed edition.</Text>}
+    <NarrationControl text={current.prayer+'\n'+psalms.map(p=>p.verses.map(([,t])=>t).join('\n')).join('\n')} active={focused} label="Listen to selected prayers and Psalms"/>
+    {psalms.map(p=><View key={p.psalm} style={{gap:10}}><Text style={[d.type.headline,{color:c.gold}]}>Psalm {p.psalm}</Text>{p.verses.length?p.verses.map(([number,text],i)=><Text key={number+i} selectable style={[d.type.section,{fontSize:size,lineHeight:size*1.65,color:c.text}]}><Text style={{fontSize:12,color:c.gold}}>{number}  </Text>{text}</Text>):<Text style={[d.type.body,{color:c.muted}]}>This Psalm is not available in the installed edition.</Text>}</View>)}
+   </View>
+   <View style={{height:1,backgroundColor:c.border}}/>
+   <View style={{gap:8}}><Text style={[d.type.eyebrow,{color:c.gold}]}>TRADITIONAL PRAYER RULE</Text>
+    <Text selectable style={[d.type.body,{color:c.text}]}>Lord Jesus Christ, Son of God, have mercy on me, a sinner.</Text>
+    <Text selectable style={[d.type.body,{color:c.text}]}>Holy God, Holy Mighty, Holy Immortal, have mercy on us.</Text>
+    {[['Morning prayers','morning-prayers'],['O Heavenly King and Trisagion prayers','trisagion'],['Prayer of the Hours','prayer-of-the-hours'],['Evening prayers','evening-prayers']].map(([label,slug])=><Pressable key={slug} accessibilityRole="link" onPress={()=>void Linking.openURL('https://www.oca.org/orthodoxy/prayers/'+slug).catch(()=>Alert.alert('Unable to open prayer source'))} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold}}>{label} · Orthodox Church in America ↗</Text></Pressable>)}
+    <Text style={[d.type.supporting,{color:c.muted}]}>The complete office includes additional prescribed prayers, hymns and seasonal variations. Follow the published rule rather than treating these selected texts as the full service.</Text>
    </View>
    <View style={{height:1,backgroundColor:c.border}}/>
    <View style={{gap:d.space.md}}>

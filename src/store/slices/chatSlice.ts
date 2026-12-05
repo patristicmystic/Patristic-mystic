@@ -2,6 +2,7 @@
 // Holds the Chat with the Fathers conversation for the current session.
 
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import type {StudyLink} from '../../services/local-study';
 
 export interface ChatMessage {
   id: string;
@@ -9,6 +10,7 @@ export interface ChatMessage {
   content: string;
   timestamp: string; // ISO string so the value stays serializable
   source?: string;
+  links?: StudyLink[];
 }
 
 interface ChatState {

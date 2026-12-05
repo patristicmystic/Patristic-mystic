@@ -1,8 +1,9 @@
 import {resolveBook,findBook,isNewTestament,bibleBookName} from '../data/scriptureBooks';
 // Device-only source lookup. This is retrieval, NOT a generative model.
 type Work={id:string;author:string;title:string;edition:string;collection?:string;pages:string[]};
-export type StudyEvidence={label:string;excerpt:string};
-type Result={text:string;sources?:string};
+export type StudyLink={kind:'scripture';book:string;chapter:string;verse:string;edition:string;label:string}|{kind:'work';workId:string;page:number;label:string};
+export type StudyEvidence={label:string;excerpt:string;link?:StudyLink};
+type Result={text:string;sources?:string;links?:StudyLink[]};
 type Topic={pattern:RegExp;label:string;refs:[string,string,string,string][]};
 const topics:Topic[]=[
  {pattern:/adam|recapitulat|incarnat|become human|creation|restore|logos|paradise|receive the word/i,label:'Creation and restoration in Christ',refs:[['Genesis','GEN','1','26'],['John','JHN','1','14'],['Romans','ROM','5','18'],['1 Corinthians','1CO','15','45'],['Colossians','COL','1','16']]},
@@ -20,7 +21,10 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
  const corpus=require('../data/scriptureLibrary.json') as Record<string,Record<string,Record<string,string[][]>>>;
  const bible=corpus['Greek NT']||{};
  const old=corpus['Brenton']||{};
- const topic=topics.find(t=>t.pattern.test(q))||(/^(why|how|explain|tell me more|what about|can you)/i.test(q)?topics.find(t=>previous.some(p=>t.pattern.test(p))):undefined);
+ const english=corpus['KJV Reference']||{};
+ const directTopics=topics.filter(t=>t.pattern.test(q));
+ const matches=directTopics.length?directTopics:/^(why|how|explain|tell me more|what about|can you)/i.test(q)?topics.filter(t=>previous.slice(-2).some(p=>t.pattern.test(p))):[];
+ const topic=matches[0];
  const evidence:StudyEvidence[]=[];
  const ownEvidence:StudyEvidence[]=[];
  function addVerse(code:string,ch:string,v:string){
@@ -28,7 +32,9 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const book=resolveBook(edition,code);const verse=book?edition[book]?.[ch]?.find(row=>String(row[0])===v)?.[1]:undefined;
   if(!verse)return;
   const label=bibleBookName(code)+' '+ch+':'+v+(nt?' (Greek NT · original text)':' (Brenton LXX)');
-  if(!evidence.some(x=>x.label===label))evidence.push({label,excerpt:verse});
+  const englishBook=nt?resolveBook(english,code):undefined;
+  const englishText=englishBook?english[englishBook]?.[ch]?.find(row=>String(row[0])===v)?.[1]:undefined;
+  if(!evidence.some(x=>x.label===label))evidence.push({label,excerpt:englishText?'KJV reference: '+englishText+'\nGreek: '+verse:verse,link:{kind:'scripture',book:code,chapter:ch,verse:v,edition:nt&&englishText?'KJV Reference':nt?'Greek NT':'Brenton',label:bibleBookName(code)+' '+ch+':'+v}});
  }
  // Explicit references take priority over topical matches; resolve book names against installed metadata.
  const references=q.matchAll(/\b((?:[123]\s*)?[A-Za-z]+(?:\s+[A-Za-z]+){0,2})\s+(\d{1,3}):(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?/g);
@@ -39,34 +45,36 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const first=Number(match[3]),last=Math.min(first+4,Number(match[4]||first));
   for(let n=first;n<=last;n++)addVerse(code,match[2],String(n));
  }
- if(topic)for(const [,code,ch,v] of topic.refs)addVerse(code,ch,v);
+ for(const match of matches)for(const [,code,ch,v] of match.refs)addVerse(code,ch,v);
  const words=Array.from(new Set((q+' '+previous.slice(-2).join(' ')).toLowerCase().match(/[a-z]{4,}/g)||[])).filter(w=>!['what','does','about','that','this','have','with','from','would','could','should','which','tell','explain','teach','think','writings','question'].includes(w)).slice(0,6);
  if(words.length){
   const aliases:Record<string,string>={irenaeus:'Irenaeus',athanasius:'Athanasius',ignatius:'Ignatius of Antioch',basil:'Basil the Great'};
   const selected=aliases[profile]||author;
   const themeWords=topic?.label.toLowerCase().match(/[a-z]{4,}/g)||[];
-  const terms=Array.from(new Set([...words,...themeWords].filter(w=>!['christ','life','with','from'].includes(w))));
+  const terms=Array.from(new Set([...words,...themeWords,...(matches.some(t=>t.label.includes('participation'))?['partaker','deification','divine nature','likeness','participation']:[]),...(matches.some(t=>t.label.includes('Adoption'))?['adoption','inheritance','sons of god','children of god']:[])].filter(w=>!['christ','life','with','from','what','mean'].includes(w))));
   const jewishContext=/temple|priest|sanctuary|creation|eden|second temple|tabernacle/i.test(q);
-  const works=(require('../data/ancient-library.json') as Work[]).filter(w=>w.author===selected&&!['irenaeus-1','irenaeus-2'].includes(w.id));
+  const works=(require('../data/ancient-library.json') as Work[]).filter(w=>(w.collection||'Christian')==='Christian'&&!['irenaeus-1','irenaeus-2'].includes(w.id));
   const best:{score:number;work:Work;page:number;excerpt:string}[]=[];
   for(const work of works)for(let page=0;page<work.pages.length;page++){
    const raw=work.pages[page];const lower=raw.toLowerCase();
-   const hits=terms.map(w=>lower.indexOf(w)).filter(i=>i>=0);
+   const hits=terms.map(w=>({term:w,at:lower.indexOf(w)})).filter(h=>h.at>=0);
    if(!hits.length)continue;
-   const at=Math.min(...hits);
-   const score=hits.length+(work.author===selected?2:0);
+   const own=work.author===selected;
+   const at=hits.sort((a,b)=>b.term.length-a.term.length)[0].at;
+   const score=hits.reduce((n,h)=>n+(h.term.includes(' ')?4:1),0)+(own?5:0);
    if(score<2&&words.length>1)continue;
    best.push({score,work,page,excerpt:raw.slice(Math.max(0,at-110),Math.min(raw.length,at+410)).trim()});
-   best.sort((a,b)=>b.score-a.score);if(best.length>3)best.pop();
+   best.sort((a,b)=>b.score-a.score);if(best.length>12)best.pop();
   }
-  for(const hit of best){const cite=hit.work.author+', '+hit.work.title+', app reading page '+(hit.page+1);ownEvidence.push({label:cite+' · '+hit.work.edition+(hit.work.author==='Irenaeus'?' · polemical context: may report opponents’ views':''),excerpt:hit.excerpt});}
+  const unique=best.filter((x,i,a)=>a.findIndex(y=>y.work.id===x.work.id)===i).slice(0,3);
+  for(const hit of unique){const cite=hit.work.author+', '+hit.work.title+', app reading page '+(hit.page+1);const own=hit.work.author===selected;ownEvidence.push({label:cite+' · '+hit.work.edition+(own?' · selected teacher':' · related Christian author')+(hit.work.author==='Irenaeus'?' · polemical context: may report opponents’ views':''),excerpt:hit.excerpt,link:{kind:'work',workId:hit.work.id,page:hit.page,label:cite}});}
  }
  return [...evidence.slice(0,5),...ownEvidence].slice(0,8);
 }
 export function localStudy(question:string,profile:string,author:string|undefined,previous:string[]):Result{
  const evidence=collectStudyEvidence(question,profile,author,previous);
- const own=evidence.some(x=>x.label.includes('app reading page'));
+ const own=evidence.some(x=>x.label.includes(' · selected teacher'));
  const prefix='Source-based study · no AI or invented quotations. '+(own?'':'No matching primary writing from this selected teacher was retrieved. Scripture below is study material, not the teacher’s own words. See Primary Sources for further reading. ');
  if(!evidence.length)return {text:prefix+'No sufficiently relevant passage was found in the installed sources. Open Primary Sources or ask a different question.'};
- return {text:prefix+'Read these passages in context.\n\n'+evidence.map(x=>x.label+'\n'+x.excerpt).join('\n\n'),sources:evidence.map(x=>x.label).join('; ')};
+ return {text:prefix+'Read these passages in context. Text matches are not necessarily direct commentaries on the verse.\n\n'+evidence.map(x=>x.label+'\n'+x.excerpt).join('\n\n'),sources:evidence.map(x=>x.label).join('; '),links:evidence.flatMap(x=>x.link?[x.link]:[])};
 }

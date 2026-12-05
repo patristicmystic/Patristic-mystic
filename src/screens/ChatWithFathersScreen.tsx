@@ -17,6 +17,7 @@ import type { RootState, AppDispatch } from '@store/index';
 import { addMessage, clearThread, ChatMessage } from '@store/slices/chatSlice';
 import {findBook,isNewTestament} from '../data/scriptureBooks';
 import {localStudy} from '../services/local-study';
+import NarrationControl from '../components/NarrationControl';
 import { sendMessageToFathers } from '@services/patristic-ai-service';
 
 type Message = ChatMessage;
@@ -175,6 +176,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
         content: response.text,
         timestamp: new Date().toISOString(),
         source: response.sources,
+        links: 'links' in response ? response.links as Message['links'] : undefined,
       };
 
       if(mounted.current && sessionRef.current?.user.id===owner) {
@@ -220,7 +222,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
          {portrait?<Image source={portrait} resizeMode="contain" style={{width:44,height:44,borderRadius:22,backgroundColor:c.quiet,borderWidth:2,borderColor:c.gold}}/>:<BrandMark size={40}/>}
          <View style={{flex:1,minWidth:0,gap:2}}>
           <Text numberOfLines={2} style={{fontSize:16,lineHeight:21,fontWeight:'600',color:c.text}}>{person?.name}</Text>
-          <Text numberOfLines={1} style={{fontSize:11,color:c.muted}}>Historical dialogue · AI</Text>
+          <Text numberOfLines={1} style={{fontSize:11,color:c.muted}}>{mode==='library'?'Source-based study':'Historical dialogue · AI'}</Text>
          </View>
          <Pressable accessibilityRole="button" accessibilityLabel="Show or hide primary sources" accessibilityState={{expanded:details}} onPress={()=>{Keyboard.dismiss();setDetails(v=>!v)}} style={{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}>
           <Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M12 5V21 M12 5C8 2 5 3 2 4V19C6 18 9 18 12 21C15 18 18 18 22 19V4C19 3 16 2 12 5Z" stroke={c.gold} fill="none" strokeWidth={1.5} strokeLinejoin="round"/></Svg>
@@ -260,9 +262,11 @@ export default function ChatWithFathersScreen({navigation}:any) {
            <Text selectable style={{fontSize:readingSize,lineHeight:readingSize*1.56,color:c.text,fontFamily:msg.role==='father'&&Platform.OS==='ios'?'Georgia':undefined}}>{msg.content}</Text>
            {msg.role==='father'&&mode==='library'&&<View style={{gap:4,marginTop:12,borderTopWidth:1,borderColor:c.border,paddingTop:10}}>
             <Text style={{...d.type.eyebrow,color:c.gold}}>OPEN THE SOURCES</Text>
-            {(msg.source||'').split('; ').map((label,index)=>{const m=label.match(/^(.+?) (\d+):(\d+) \((?:Greek NT|Brenton LXX)/);if(!m)return null;const code=findBook(m[1]);if(!code)return null;const ref=m[1]+' '+m[2]+':'+m[3];return <Pressable key={index} accessibilityRole="link" onPress={()=>{close();navigation.navigate('Home',{screen:'BibleLibrary',params:{studyReference:{book:code,chapter:m[2],verse:m[3],edition:isNewTestament(code)?'NASB 2020 (online)':'Brenton'}}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{ref} ›</Text></Pressable>})}
-            {(readingLinks[profile]||[]).filter(([,url])=>!url.includes('biblegateway.com')).map(([title,url])=><Pressable key={url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{title} ↗</Text></Pressable>)}
+            {!!msg.links?.length&&msg.links.map((link,index)=><Pressable key={'source-'+index} accessibilityRole="link" onPress={()=>{close();if(link.kind==='scripture')navigation.navigate('Home',{screen:'BibleLibrary',params:{studyReference:{book:link.book,chapter:link.chapter,verse:link.verse,edition:link.edition}}});else navigation.navigate('Home',{screen:'AncientLibrary',params:{workId:link.workId,readingPage:link.page,query:'',collection:'Christian'}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{link.label} ›</Text></Pressable>)}
+            {!msg.links?.length&&(msg.source||'').split('; ').map((label,index)=>{const m=label.match(/^(.+?) (\d+):(\d+) \((?:Greek NT|Brenton LXX)/);if(!m)return null;const code=findBook(m[1]);if(!code)return null;const ref=m[1]+' '+m[2]+':'+m[3];return <Pressable key={index} accessibilityRole="link" onPress={()=>{close();navigation.navigate('Home',{screen:'BibleLibrary',params:{studyReference:{book:code,chapter:m[2],verse:m[3],edition:isNewTestament(code)?'Greek NT':'Brenton'}}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{ref} ›</Text></Pressable>})}
+            {!msg.links?.some(link=>link.kind==='work')&&(readingLinks[profile]||[]).filter(([,url])=>!url.includes('biblegateway.com')).map(([title,url])=><Pressable key={url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{title} ↗</Text></Pressable>)}
            </View>}
+           {msg.role==='father'&&<NarrationControl text={msg.content} active={!showFatherGallery&&!loading} label="Listen to study"/>}
            {!!msg.source&&<Text selectable style={{...d.type.supporting,color:c.muted,marginTop:10}}>Sources: {msg.source}</Text>}{msg.role==='father'&&mode==='live'&&<Pressable accessibilityRole="button" onPress={()=>reportAnswer(msg.content)} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><Text style={{color:c.muted,fontSize:12}}>Report answer</Text></Pressable>}
           </View>
          </View>)}

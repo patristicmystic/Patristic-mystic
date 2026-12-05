@@ -62,9 +62,9 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  useEffect(()=>{
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
-  const anim=Animated.timing(value,{toValue:1,duration:950,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false});
+  const anim=Animated.timing(value,{toValue:1,duration:780,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false});
   anim.start(({finished})=>{if(finished)finish()});
-  const deadline=setTimeout(finish,1550);
+  const deadline=setTimeout(finish,1250);
   const state=AppState.addEventListener('change',next=>{if(next==='background')finish()});
   return()=>{clearTimeout(deadline);state.remove();anim.stop()};
  },[ready,motion,value,finish]);

@@ -21,7 +21,9 @@ test('offline topical retrieval explicitly distinguishes other Scripture from mi
  const answer=localStudy('How does Christ restore Adam?','irenaeus','Irenaeus',[]);
  assert.ok(answer.text.includes('Source-based study'));
  assert.ok(answer.sources&&answer.sources.includes('Greek NT'));
+ assert.ok(answer.links?.some(x=>x.kind==='scripture'&&x.verse&&x.edition==='KJV Reference'));
  const missing=localStudy('How do I grow in mercy?','isaac','Isaac of Nineveh',[]);
  assert.ok(missing.text.includes('No matching primary writing'));
+ assert.ok(missing.links?.some(x=>x.kind==='scripture'));
  assert.ok(missing.sources&&missing.sources.includes('Greek NT'));
 });

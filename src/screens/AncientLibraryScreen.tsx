@@ -1,4 +1,5 @@
 import {BrandSignature} from '../components/BrandIdentity';
+import NarrationControl from '../components/NarrationControl';
 import {Alert as SourceAlert} from 'react-native';
 import {useWindowDimensions} from 'react-native';
 
@@ -229,6 +230,7 @@ export default function AncientLibraryScreen(
     ))}
    </View>
 
+   <NarrationControl text={selected.pages[page]} label="Listen to this reading"/>
    <Text selectable style={{
     color:c.text,fontSize:font,
     lineHeight:font*1.65,fontFamily:serif

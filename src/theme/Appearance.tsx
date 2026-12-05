@@ -411,7 +411,7 @@ export function NavigationGlassBackdrop(){
    isLiquidGlassAvailable() &&
    isGlassEffectAPIAvailable()
    ? <GlassView
-       glassEffectStyle="clear"
+       glassEffectStyle="regular"
        colorScheme={dark?'dark':'light'}
        style={style}/>
    : <RN.View style={[
