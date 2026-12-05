@@ -18,6 +18,7 @@ export default function App(){
  const [intro,setIntro]=useState(true);
  const [nativeReady,setNativeReady]=useState(false);
  const [hydrated,setHydrated]=useState(false);
+ const [authReady,setAuthReady]=useState(false);
  const [artReady,setArtReady]=useState(false);
  const [layoutReady,setLayoutReady]=useState(false);
  const laidOut=useRef(false);
@@ -38,6 +39,7 @@ export default function App(){
   void SplashScreen.hideAsync().catch(()=>{}).finally(()=>setNativeReady(true));
  },[layoutReady,artReady]);
  const onHydrated=useCallback(()=>setHydrated(true),[]);
+ const accountReady=useCallback(()=>setAuthReady(true),[]);
  const dismiss=useCallback(()=>setIntro(false),[]);
  return <View style={styles.root} onLayout={onLayout}>
   <View style={{flex:1}} accessibilityElementsHidden={intro} importantForAccessibility={intro?'no-hide-descendants':'auto'}>
@@ -46,7 +48,7 @@ export default function App(){
      <SafeAreaProvider>
       <AppearanceProvider>
        <NavigationAppearance>
-        <AuthProvider>
+        <AuthProvider onReady={accountReady}>
          <SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:'transparent'}}>
           <RootNavigator/>
          </SafeAreaView>
@@ -57,7 +59,7 @@ export default function App(){
     </PersistGate>
    </ReduxProvider>
   </View>
-  {intro&&<DoorLaunch ready={nativeReady&&hydrated} onDone={dismiss} onArtworkReady={artworkReady}/>}
+  {intro&&<DoorLaunch ready={nativeReady&&hydrated&&authReady} onDone={dismiss} onArtworkReady={artworkReady}/>}
  </View>;
 }
 const styles=StyleSheet.create({root:{flex:1,backgroundColor:'#211913'}});
