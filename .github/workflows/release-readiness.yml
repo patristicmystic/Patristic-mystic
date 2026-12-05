@@ -26,10 +26,21 @@ jobs:
           for (const p of [c.icon,'assets/images/original-door.webp']) {
             if (!fs.existsSync(p)||fs.statSync(p).size===0) throw Error('Missing brand asset: '+p);
           }
+          const crypto=require('node:crypto');
+          const locked={
+            'assets/images/original-door.webp':'fb4116be648cc39deb1971ceff0a433c92132692',
+            'assets/images/icon.png':'1a2905474fe788f374c8edb5aa5f06620db6f1a2'
+          };
+          for(const [path,expected] of Object.entries(locked)){
+            const bytes=fs.readFileSync(path);
+            const hash=crypto.createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
+            if(hash!==expected)throw Error('Locked ministry artwork changed: '+path+' — explicit brand approval required');
+          }
           if(c.icon!=='./assets/images/icon.png')throw Error('Unexpected app icon');
           if(splash.backgroundColor!==splash.dark.backgroundColor)throw Error('Inconsistent splash theme');
           if(splash.image||splash.dark.image)throw Error('Do not introduce a separate native splash logo before the animated door');
-          console.log('Brand asset and native splash configuration checks passed');
+          if(c.web.favicon!==c.icon||c.android.adaptiveIcon.foregroundImage!==c.icon)throw Error('App icons must share the approved asset');
+          console.log('Locked ministry artwork and native splash configuration checks passed');
           JS
       - name: Audit runtime dependencies
         run: |
