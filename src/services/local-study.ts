@@ -54,20 +54,21 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const terms=Array.from(new Set([...words,...themeWords,...(matches.some(t=>t.label.includes('participation'))?['partaker','deification','divine nature','likeness','participation']:[]),...(matches.some(t=>t.label.includes('Adoption'))?['adoption','inheritance','sons of god','children of god']:[])].filter(w=>!['christ','life','with','from','what','mean'].includes(w))));
   const jewishContext=/temple|priest|sanctuary|eden|tabernacle|josephus|philo|second temple/i.test(q);
   const works=(require('../data/ancient-library.json') as Work[]).filter(w=>((w.collection||'Christian')==='Christian'||(jewishContext&&w.collection==='Jewish'))&&!['irenaeus-1','irenaeus-2'].includes(w.id));
-  const best:{score:number;work:Work;page:number;excerpt:string}[]=[];
+  type Hit={score:number;work:Work;page:number;excerpt:string};
+  const bestByWork=new Map<string,Hit>();
+  const patterns=terms.map(term=>({term,pattern:new RegExp('\\b'+term+'[a-z]*\\b','i')}));
   for(const work of works)for(let page=0;page<work.pages.length;page++){
    const raw=work.pages[page];const lower=raw.toLowerCase();
-   const hits=terms.map(w=>{const match=new RegExp('\\b'+w+'[a-z]*\\b','i').exec(lower);return {term:w,at:match?.index??-1};}).filter(h=>h.at>=0);
+   const hits=patterns.map(({term,pattern})=>({term,at:lower.search(pattern)})).filter(h=>h.at>=0);
    if(!hits.length)continue;
    const own=work.author===selected;
    const at=hits.sort((a,b)=>b.term.length-a.term.length)[0].at;
    const relevance=hits.reduce((n,h)=>n+(h.term.includes(' ')?4:1),0);
    if(relevance<2&&words.length>1)continue;
    const score=relevance+(own?3:0);
-   best.push({score,work,page,excerpt:(at>110?'…':'')+raw.slice(Math.max(0,at-110),Math.min(raw.length,at+410)).trim()+(at+410<raw.length?'…':'')});
-   best.sort((a,b)=>b.score-a.score);if(best.length>12)best.pop();
+   if(score>(bestByWork.get(work.id)?.score??-1))bestByWork.set(work.id,{score,work,page,excerpt:(at>110?'…':'')+raw.slice(Math.max(0,at-110),Math.min(raw.length,at+410)).trim()+(at+410<raw.length?'…':'')});
   }
-  const distinct=best.filter((x,i,a)=>a.findIndex(y=>y.work.id===x.work.id)===i);
+  const distinct=Array.from(bestByWork.values()).sort((a,b)=>b.score-a.score);
   const unique=distinct.slice(0,3);
   if(jewishContext&&!unique.some(x=>x.work.collection==='Jewish')){const context=distinct.find(x=>x.work.collection==='Jewish');if(context){if(unique.length===3)unique[2]=context;else unique.push(context);}}
   for(const hit of unique){const cite=hit.work.author+', '+hit.work.title+', app reading page '+(hit.page+1);const own=hit.work.author===selected;ownEvidence.push({label:cite+' · '+hit.work.edition+(own?' · selected teacher':hit.work.collection==='Jewish'?' · Jewish historical context, not Christian commentary':' · related Christian author')+(hit.work.author==='Irenaeus'?' · polemical context: may report opponents’ views':''),excerpt:hit.excerpt,link:{kind:'work',workId:hit.work.id,page:hit.page,label:cite}});}
