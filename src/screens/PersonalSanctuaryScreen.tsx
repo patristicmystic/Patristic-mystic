@@ -23,7 +23,7 @@ type Entry={
  updated:string;
 };
 
-export default function PersonalSanctuaryScreen(){
+export default function PersonalSanctuaryScreen({navigation}:any){
  const [entries,setEntries]=useState<Entry[]>([]);
  const [category,setCategory]=useState(categories[0]);
  const [title,setTitle]=useState('');
@@ -110,7 +110,8 @@ export default function PersonalSanctuaryScreen(){
    A personal space for prayer, reflection,
    Scripture and spiritual formation.
   </Text>
-  <Text style={S.muted}>Device journal · Reflections on this screen are stored locally, separately from your account-synced journal.</Text>
+  <Text style={S.muted}>Device journal · Reflections on this screen are stored locally, separately from your account-synced journal. Your existing reflections stay here.</Text>
+  <Pressable accessibilityRole="button" style={S.chip} onPress={()=>navigation.getParent()?.navigate('AccountTab')}><Text style={S.body}>Open account-synced journal ›</Text></Pressable>
 
   <View style={S.card}>
    <Text style={S.heading}>Your Journal</Text>
