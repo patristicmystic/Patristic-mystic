@@ -1,5 +1,6 @@
 
 import React,{useState,useCallback} from 'react';
+import {BrandMark} from '../components/BrandIdentity';
 import {View,Text,Image,Pressable,ScrollView,Platform,useWindowDimensions} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
@@ -149,12 +150,12 @@ export default function TodayDashboard({navigation}:any){
 
  return <ScrollView style={{flex:1,backgroundColor:c.background}}
   contentContainerStyle={{width:'100%',maxWidth:1100,alignSelf:'center',paddingHorizontal:tablet?d.space.xl:d.space.edge,
-   paddingTop:Math.max(insets.top,d.space.edge),paddingBottom:d.space.xxl,gap:d.space.lg}} keyboardShouldPersistTaps="handled">
+   paddingTop:d.space.edge,paddingBottom:d.space.xxl,gap:d.space.lg}} keyboardShouldPersistTaps="handled">
 
   <View style={{flexDirection:'row',alignItems:'center',gap:d.space.md}}>
-   <Image source={logo} accessibilityLabel="Torn Veil Ministries original logo" style={{width:48,height:48,borderRadius:13}}/>
+   <BrandMark size={54}/>
    <View style={{flex:1,gap:2}}>
-    <Text style={[d.type.eyebrow,{color:c.gold}]}>PATRISTIC MYSTIC</Text>
+    <Text style={[d.type.eyebrow,{color:c.gold}]}>TORN VEIL MINISTRIES</Text>
     <Text style={[d.type.supporting,{color:c.muted}]}>Face to Face with God</Text>
    </View>
    <Pressable accessibilityRole="button" accessibilityLabel="Search library" onPress={()=>navigation.navigate('ResearchLibrary')}
