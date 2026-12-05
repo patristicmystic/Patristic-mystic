@@ -1,4 +1,5 @@
 import { accessToken } from '../auth/Auth';
+import {collectStudyEvidence} from './local-study';
 /**
  * Patristic AI Service
  * Sends Chat with the Fathers messages to our server function, which holds the
@@ -26,7 +27,8 @@ export async function sendMessageToFathers(
   userMessage: string,
   conversationHistory: Message[],
   profile: string = "paul",
-  token?: string
+  token?: string,
+  author?: string
 ): Promise<ChatResponse> {
   if (!FATHERS_API_URL) {
     throw new Error('The account service is not configured. Please contact the ministry.');
@@ -40,6 +42,8 @@ export async function sendMessageToFathers(
     { role: 'user', content: userMessage },
   ];
 
+  // Retrieve installed primary-source passages to inform a fresh answer, not replace it.
+  const evidence=collectStudyEvidence(userMessage,profile,author,conversationHistory.filter(m=>m.role==='user').slice(-3).map(m=>m.content));
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(), 60000);
   try {
@@ -47,7 +51,7 @@ export async function sendMessageToFathers(
     signal: controller.signal,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey:publicKey, Authorization: `Bearer ${token || accessToken() || ''}` },
-    body: JSON.stringify({ messages, profile, consent_version:'openai-study-v1' }),
+    body: JSON.stringify({ messages, profile, evidence, consent_version:'openai-study-v1' }),
   });
 
   const data = await response.json().catch(()=>null);
@@ -59,7 +63,7 @@ export async function sendMessageToFathers(
   if(typeof data?.text !== "string" || !data.text.trim()) throw new Error("No answer was returned. Please retry.");
   return {
     text: data.text,
-    // Citations in generated text remain unverified.
+    sources:evidence.length?'Consulted app passages: '+evidence.map(x=>x.label).join('; '):undefined,
   };
   } catch(error) {
     if(controller.signal.aborted) throw new Error("The request timed out. Your question is still available to retry.");
