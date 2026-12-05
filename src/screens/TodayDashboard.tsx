@@ -7,7 +7,6 @@ import {useFocusEffect} from '@react-navigation/native';
 import {useAppearance,GlassBackdrop} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
 import {scriptureOfDay} from '../data/patristicResearch';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 const logo=require('../../assets/images/original-door.webp');
 const serif=Platform.OS==='ios'?'Georgia':'serif';
@@ -72,7 +71,7 @@ export default function TodayDashboard({navigation}:any){
 
  const [page,setPage]=useState('Today');
  const [category,setCategory]=useState('Library');
- const insets=useSafeAreaInsets();
+
  const [width,setWidth]=useState(0);
  const [last,setLast]=useState<any>(null);
 
@@ -151,7 +150,7 @@ export default function TodayDashboard({navigation}:any){
   style={{flex:1,backgroundColor:c.background}}
   contentContainerStyle={{
    width:'100%',maxWidth:1100,
-   alignSelf:'center',paddingHorizontal:18,paddingTop:Math.max(insets.top,12)+8,
+   alignSelf:'center',paddingHorizontal:18,paddingTop:16,
    paddingBottom:24,gap:18
   }}
   keyboardShouldPersistTaps="handled">

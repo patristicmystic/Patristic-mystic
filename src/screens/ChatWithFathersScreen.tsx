@@ -1,6 +1,5 @@
 import {resolveFatherPortrait} from '../components/FatherPortraits';
 import {openFatherWork} from '../data/FatherReading';
-import {useState as useGalleryState} from 'react';
 import FathersGallery,{FathersProfileFrame} from '../components/FathersGallery';
 import { Linking, Alert } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
@@ -98,14 +97,14 @@ const studyLibrary: Record<string,string[]> = {
 };
 
 
-export default function ChatWithFathersScreen({navigation}:any) {
- const [showFatherGallery,setShowFatherGallery]=useGalleryState(true);
+export default function ChatWithFathersScreen({navigation,route}:any) {
+ const showFatherGallery=route?.name!=='FatherProfile';
 
   const dispatch = useDispatch<AppDispatch>();
   const {session}=useAuth();
   const sessionRef=useRef(session);
   sessionRef.current=session;
-  const [profile,setProfile]=useState('paul');
+  const [profile]=useState(String(route?.params?.profile||'paul'));
   const [errorText,setErrorText]=useState('');
   const thread = `${session?.user.id ?? "guest"}:${profile}`;
   const storedMessages = useSelector((state: RootState) => session ? state.chat.threads[thread] ?? EMPTY : EMPTY);
@@ -180,7 +179,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
     setLatest(null);
   };
 
-  return showFatherGallery ? <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{setProfile(id as any);setShowFatherGallery(false);}} /> : <FathersProfileFrame profiles={profiles} profile={profile} onBack={()=>setShowFatherGallery(true)}>{((
+  return showFatherGallery ? <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>navigation.navigate('FatherProfile',{profile:id})} /> : <FathersProfileFrame profiles={profiles} profile={profile} onBack={()=>navigation.goBack()}>{((
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
       style={styles.container}

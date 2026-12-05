@@ -1,6 +1,5 @@
 import React from 'react';
 import {View,Text,Pressable,ScrollView,Linking,Alert,Platform} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useAppearance} from '../theme/Appearance';
 const sources=[
  {title:'Morning Prayers',detail:'Traditional morning prayer rule',url:'https://www.oca.org/orthodoxy/prayers/morning-prayers'},
@@ -10,12 +9,12 @@ const sources=[
  {title:'Daily service texts and readings',detail:'Full liturgical resources and appointed readings',url:'https://www.oca.org/daily-service-texts-readings'}
 ];
 function LiturgyScreen(){
- const {colors:c}=useAppearance();const insets=useSafeAreaInsets();
+ const {colors:c}=useAppearance();
  const hour=new Date().getHours();
  const current=hour<6?'Night prayer':hour<9?'First Hour':hour<12?'Third Hour':hour<15?'Sixth Hour':hour<18?'Ninth Hour':'Evening prayer';
  const serif=Platform.OS==='ios'?'Georgia':'serif';
  const open=(url:string)=>void Linking.openURL(url).catch(()=>Alert.alert('Unable to open prayer source'));
- return <ScrollView style={{flex:1,backgroundColor:c.background}} contentContainerStyle={{paddingHorizontal:20,paddingTop:insets.top+18,paddingBottom:28,gap:18,width:'100%',maxWidth:760,alignSelf:'center'}}>
+ return <ScrollView style={{flex:1,backgroundColor:c.background}} contentContainerStyle={{paddingHorizontal:20,paddingTop:18,paddingBottom:28,gap:18,width:'100%',maxWidth:760,alignSelf:'center'}}>
   <Text style={{color:c.gold,fontSize:12,letterSpacing:1.5}}>THE HOURS</Text>
   <Text style={{color:c.text,fontSize:34,fontFamily:serif}}>Prayer</Text>
   <Text style={{color:c.muted,lineHeight:22}}>{current} · Daily prayer rhythm</Text>

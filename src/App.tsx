@@ -31,8 +31,7 @@ export default function App() {
   useEffect(() => {
     const prepare = async () => {
       try {
-        // Simulate initial data loading
-        await new Promise(resolve => setTimeout(resolve, 500));
+        // PersistGate and the native splash handle real initialization.
       } catch (e) {
         console.warn(e);
       } finally {

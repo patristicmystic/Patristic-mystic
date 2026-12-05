@@ -13,6 +13,7 @@ function normalize(value:string){
 export async function openFatherWork(
  navigation:any,title:string,url:string
 ){
+ const openLibrary=(params:any)=>navigation.navigate('Home',{screen:'AncientLibrary',params});
  const t=normalize(title);
  const u=String(url);
 
@@ -43,7 +44,7 @@ export async function openFatherWork(
  );
 
  if(exact){
-  navigation.navigate('AncientLibrary',{
+  openLibrary({
    workId:exact.id,
    readingPage:0,
    query:'',
@@ -58,7 +59,7 @@ export async function openFatherWork(
  );
 
  if(matches.length){
-  navigation.navigate('AncientLibrary',{
+  openLibrary({
    workId:null,
    query:title,
    collection:'Christian'
@@ -73,8 +74,7 @@ export async function openFatherWork(
    {text:'OK',style:'cancel'},
    {
     text:'Browse installed writings',
-    onPress:()=>navigation.navigate(
-     'AncientLibrary',{
+    onPress:()=>openLibrary({
       workId:null,
       query:'',
       collection:'Christian'

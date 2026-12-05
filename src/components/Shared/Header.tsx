@@ -2,7 +2,6 @@
 
 import React from 'react';
 import {View,Text,TouchableOpacity,useAppearance} from '@theme/Appearance';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {StyleSheet} from 'react-native';
 
 
@@ -24,10 +23,10 @@ export const Header: React.FC<HeaderProps> = ({
   showBack = false,
 }) => {
   const {colors:c}=useAppearance();
-  const insets=useSafeAreaInsets();
+ 
 
   return (
-    <View style={[styles.container, { backgroundColor: c.background, paddingTop:Math.max(12,insets.top), borderBottomWidth:1,borderBottomColor:c.border }]}>
+    <View style={[styles.container, { backgroundColor: c.background, paddingTop:12, borderBottomWidth:1,borderBottomColor:c.border }]}>
       <View style={styles.content}>
         <View style={styles.textContainer}>
           {showBack && onBack && (

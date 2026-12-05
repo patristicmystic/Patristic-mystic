@@ -4,7 +4,7 @@ type Hit=Reference&{edition:string;text:string};
 type Work={id:string;author:string;title:string;edition:string;source:string;collection?:string;pages:string[]};
 const bible=require('./scriptureLibrary.json') as Record<string,Record<string,Record<string,[string,string][]>>>;
 const works=require('./ancient-library.json') as Work[];
-const books:Record<string,string[]>={JHN:['John','JOH','JHN'],ROM:['Romans','ROM'],GAL:['Galatians','GAL'],'2CO':['2 Corinthians','2CO','2COR'],'1CO':['1 Corinthians','1CO','1COR'],'2PE':['2 Peter','2PE','2PET'],'1PE':['1 Peter','1PE','1PET'],'1JN':['1 John','1JN','1JO'],EPH:['Ephesians','EPH'],HEB:['Hebrews','HEB'],LUK:['Luke','LUK'],MAT:['Matthew','MAT','MATT'],PHP:['Philippians','PHP'],COL:['Colossians','COL'],ACT:['Acts','ACT'],PSA:['Psalms','PSA','PS'],EXO:['Exodus','EXO','EXOD'],GEN:['Genesis','GEN'],ISA:['Isaiah','ISA'],JAS:['James','JAS'],'1TH':['1 Thessalonians','1TH'],'2TI':['2 Timothy','2TI']};
+const books:Record<string,string[]>={MRK:['Mark','MRK','MAR','MARK'],REV:['Revelation','REV'],DEU:['Deuteronomy','DEU','DEUT'],NUM:['Numbers','NUM'],LEV:['Leviticus','LEV'],JOS:['Joshua','JOS','JOSH'],JDG:['Judges','JDG'],RUT:['Ruth','RUT'],'1SA':['1 Samuel','1SA'],'2SA':['2 Samuel','2SA'],'1KI':['1 Kings','1KI'],'2KI':['2 Kings','2KI'],'1CH':['1 Chronicles','1CH'],'2CH':['2 Chronicles','2CH'],EZR:['Ezra','EZR'],NEH:['Nehemiah','NEH'],EST:['Esther','EST'],JOB:['Job','JOB'],PRO:['Proverbs','PRO','PROV'],ECC:['Ecclesiastes','ECC'],SNG:['Song of Songs','SNG'],JER:['Jeremiah','JER'],LAM:['Lamentations','LAM'],EZK:['Ezekiel','EZK'],DAN:['Daniel','DAN'],HOS:['Hosea','HOS'],JOL:['Joel','JOL'],AMO:['Amos','AMO'],OBA:['Obadiah','OBA'],JON:['Jonah','JON'],MIC:['Micah','MIC'],NAM:['Nahum','NAM'],HAB:['Habakkuk','HAB'],ZEP:['Zephaniah','ZEP'],HAG:['Haggai','HAG'],ZEC:['Zechariah','ZEC'],MAL:['Malachi','MAL'],'2TH':['2 Thessalonians','2TH'],'1TI':['1 Timothy','1TI'],TIT:['Titus','TIT'],PHM:['Philemon','PHM'],'2JN':['2 John','2JN','2JO'],'3JN':['3 John','3JN','3JO'],JUD:['Jude','JUD'],TOB:['Tobit','TOB'],JDT:['Judith','JDT'],WIS:['Wisdom','WIS'],SIR:['Sirach','SIR'],BAR:['Baruch','BAR'],JHN:['John','JOH','JHN'],ROM:['Romans','ROM'],GAL:['Galatians','GAL'],'2CO':['2 Corinthians','2CO','2COR'],'1CO':['1 Corinthians','1CO','1COR'],'2PE':['2 Peter','2PE','2PET'],'1PE':['1 Peter','1PE','1PET'],'1JN':['1 John','1JN','1JO'],EPH:['Ephesians','EPH'],HEB:['Hebrews','HEB'],LUK:['Luke','LUK'],MAT:['Matthew','MAT','MATT'],PHP:['Philippians','PHP'],COL:['Colossians','COL'],ACT:['Acts','ACT'],PSA:['Psalms','PSA','PS'],EXO:['Exodus','EXO','EXOD'],GEN:['Genesis','GEN'],ISA:['Isaiah','ISA'],JAS:['James','JAS'],'1TH':['1 Thessalonians','1TH'],'2TI':['2 Timothy','2TI']};
 const norm=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 function ref(book:string,chapter:string,verse:string):Reference{return {book,chapter,verse,label:(books[book]?.[0]||book)+' '+chapter+':'+verse};}
 export function getVerse(r:Reference):Hit|undefined{
@@ -12,7 +12,8 @@ export function getVerse(r:Reference):Hit|undefined{
  for(const edition of ['KJV Reference','Brenton']){
   const collection=bible[edition];if(!collection)continue;
   const key=Object.keys(collection).find(k=>aliases.includes(norm(k)));
-  const rows=key&&collection[key][r.chapter];
+  if(!key)continue;
+  const rows=collection[key][r.chapter];
   if(!rows)continue;
   const row=rows.find(v=>String(v[0])===r.verse);
   if(row)return {...r,book:key.toUpperCase(),edition,text:row[1]};
@@ -43,7 +44,7 @@ export function researchQuestion(question:string,profile:string){
  const refs:Reference[]=[];
  for(const [code,aliases] of Object.entries(books)){
   const name=aliases[0].replace(/ /g,'\\s+');
-  const re=new RegExp('\\b'+name+'\\s+(\\d+):(\\d+)(?:\\s*[-–]\\s*(\\d+))?','gi');
+  const re=new RegExp('(?<![0-9]\\s)\\b'+name+'\\s+(\\d+):(\\d+)(?:\\s*[-–]\\s*(\\d+))?','gi');
   for(const m of question.matchAll(re)){
    const end=Math.min(Number(m[3]||m[2]),Number(m[2])+8);
    for(let n=Number(m[2]);n<=end;n++)refs.push(ref(code,m[1],String(n)));

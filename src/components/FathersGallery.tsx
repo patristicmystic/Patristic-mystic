@@ -89,7 +89,7 @@ export default function FathersGallery({
   ?'Georgia':'serif';
 
  return <SafeAreaView
-  edges={['top']}
+  edges={[]}
   style={{
    flex:1,backgroundColor:c.background
   }}>
@@ -232,7 +232,7 @@ export function FathersProfileFrame({
  );
 
  return <SafeAreaView
-  edges={['top']}
+  edges={[]}
   style={{
    flex:1,backgroundColor:c.background
   }}>
@@ -260,10 +260,8 @@ export function FathersProfileFrame({
    {author&&<Pressable
     accessibilityRole="button"
     onPress={()=>navigation.navigate(
-     'AncientLibrary',{
-      query:author,
-      collection:'Christian',
-      workId:null
+     'Home',{
+      screen:'AncientLibrary',params:{query:author,collection:'Christian',workId:null}
      }
     )}
     style={{

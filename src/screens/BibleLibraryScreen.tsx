@@ -20,7 +20,7 @@ jos:'Joshua',josh:'Joshua',jdt:'Judith',
 psa:'Psalms',ps:'Psalms',pro:'Proverbs',prov:'Proverbs',
 wis:'Wisdom',sir:'Sirach',tob:'Tobit',isa:'Isaiah',
 mat:'Matthew',matt:'Matthew',mar:'Mark',mark:'Mark',
-luk:'Luke',luke:'Luke',joh:'John',john:'John',
+luk:'Luke',luke:'Luke',joh:'John',jhn:'John',john:'John',
 act:'Acts',acts:'Acts',rom:'Romans',gal:'Galatians',
 eph:'Ephesians',heb:'Hebrews',rev:'Revelation'
 };
@@ -148,7 +148,7 @@ const ed=typeof requested.edition==='string'&&
    '2PE':['2PE','2PET']
   };
 
-  const codes=aliases[requested.book]||[requested.book];
+  const codes=[requested.book,...(aliases[requested.book]||[])];
 
   const match=Object.keys(library[ed]).find(
    k=>codes.includes(k.toUpperCase())
@@ -307,7 +307,7 @@ const ed=typeof requested.edition==='string'&&
    <View style={[S.card,{flex:1}]}>
     <Text style={S.eyebrow}>{edition}</Text>
     <Text style={S.title}>{title(book)} {chapter}</Text>
-    {highlight?.book===book&&highlight.chapter===chapter&&<Text style={S.muted}>Selected verse: {highlight.verse} (highlighted below)</Text>}
+    {highlight?.book===book&&highlight.chapter===chapter&&<View style={{padding:14,borderRadius:14,backgroundColor:'rgba(197,163,106,0.18)',gap:6}}><Text style={S.eyebrow}>SELECTED VERSE · {title(book)} {chapter}:{highlight.verse}</Text><Text selectable style={S.body}>{verses.find(([number])=>String(number)===highlight.verse)?.[1]||'Verse not available in this edition.'}</Text></View>}
     {verses.map(([number,text],i)=>{
      const r={edition,book,chapter,number,text};
      const marked=saved.some(x=>refKey(x)===refKey(r));

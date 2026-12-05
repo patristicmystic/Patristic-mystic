@@ -126,6 +126,14 @@ const LexiconStackNavigator = () => {
   );
 };
 
+// The profile is a real native-stack screen so iOS edge-back works.
+const FathersStackNavigator = () => (
+ <Stack.Navigator screenOptions={{headerShown:false,gestureEnabled:true,animation:'default'}}>
+  <Stack.Screen name="FathersGallery" component={ChatWithFathersScreen}/>
+  <Stack.Screen name="FatherProfile" component={ChatWithFathersScreen}/>
+ </Stack.Navigator>
+);
+
 // Root Navigator - Bottom Tab Navigation
 export const RootNavigator = () => {
   const {colors:palette}=useAppearance();
@@ -238,7 +246,7 @@ export const RootNavigator = () => {
       {/* Chat with the Fathers Tab */}
       <Tab.Screen
         name="ChatWithFathers"
-        component={ChatWithFathersScreen}
+        component={FathersStackNavigator}
         options={{
           tabBarLabel: 'Fathers',
           tabBarIcon: ({ color, size }) => (
