@@ -3,10 +3,13 @@ import NarrationControl from '../components/NarrationControl';
 import {Alert as SourceAlert} from 'react-native';
 import {useWindowDimensions} from 'react-native';
 
-import React,{useState,useMemo,useEffect} from 'react';
+import React,{useState,useMemo,useEffect,useRef} from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {useAuth} from '../auth/Auth';
+import {useIsFocused} from '@react-navigation/native';
 import {
  View,Text,TextInput,Pressable,
- ScrollView,Platform,Linking
+ ScrollView,Platform,Linking,BackHandler,Share
 } from 'react-native';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 
@@ -32,6 +35,12 @@ export default function AncientLibraryScreen(
  {route}:any
 ){
  const {colors:c}=useAppearance();
+ const {session}=useAuth();
+ const owner=session?.user.id||'guest';
+ return <AncientLibrary key={owner} owner={owner} route={route}/>;
+}
+function AncientLibrary({owner,route}:{owner:string;route:any}){
+ const {colors:c}=useAppearance();const focused=useIsFocused();
  const {width,fontScale}=useWindowDimensions();
 
  const usableWidth=Math.min(width,1050)-40;
@@ -57,6 +66,20 @@ export default function AncientLibraryScreen(
  const [page,setPage]=useState(0);
  const [font,setFont]=useState(19);
  const [limit,setLimit]=useState(25);
+ const [positions,setPositions]=useState<Record<string,number>>({});
+ const [saved,setSaved]=useState<{id:string;page:number}[]>([]);
+ const [loaded,setLoaded]=useState(false);
+ const [notice,setNotice]=useState('');
+ const saveLock=useRef(false);
+ const [savedOnly,setSavedOnly]=useState(false);
+ const key='pm.ancient.reading.v1.'+owner;
+ const positionsRef=useRef<Record<string,number>>({});
+ useEffect(()=>{let active=true;AsyncStorage.getItem(key).then(raw=>{if(!active)return;const state=raw?JSON.parse(raw):{};const valid:Record<string,number>={};for(const w of library){const p=state.positions?.[w.id];if(Number.isInteger(p)&&p>=0&&p<w.pages.length)valid[w.id]=p;}positionsRef.current=valid;setPositions(valid);setSaved(Array.isArray(state.saved)?state.saved.filter((x:any)=>x&&library.some(w=>w.id===x.id&&Number.isInteger(x.page)&&x.page>=0&&x.page<w.pages.length)):[]);const n=state.font;if(Number.isFinite(n)&&n>=15&&n<=30)setFont(n);setLoaded(true);}).catch(()=>{if(active)setNotice('Unable to restore reading history. Saved information is protected.');});return()=>{active=false}},[key]);
+ function persist(pos:Record<string,number>,marks:{id:string;page:number}[],size:number){if(!loaded)return;void AsyncStorage.setItem(key,JSON.stringify({positions:pos,saved:marks,font:size})).catch(()=>setNotice('Unable to save reading preferences.'));}
+ useEffect(()=>{if(!loaded||!selected||!focused)return;const next={...positionsRef.current,[selected.id]:page};positionsRef.current=next;setPositions(next);persist(next,saved,font)},[selected,page,loaded,focused]);
+ useEffect(()=>{if(!focused||!selected)return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{setSelected(null);return true});return()=>sub.remove()},[focused,selected]);
+ function changeFont(delta:number){const n=Math.max(15,Math.min(30,font+delta));setFont(n);persist(positionsRef.current,saved,n);}
+ async function toggleSaved(){if(!selected||!loaded||saveLock.current)return;saveLock.current=true;const next=saved.some(x=>x.id===selected.id&&x.page===page)?saved.filter(x=>x.id!==selected.id||x.page!==page):[...saved,{id:selected.id,page}];try{await AsyncStorage.setItem(key,JSON.stringify({positions:positionsRef.current,saved:next,font}));setSaved(next);setNotice('')}catch{setNotice('Unable to save this page.')}finally{saveLock.current=false}}
 
  useEffect(()=>{
   if(route?.params?.query!==undefined){
@@ -138,7 +161,7 @@ export default function AncientLibraryScreen(
 
    work.pages.forEach((text,i)=>{
     const at=text.toLowerCase().indexOf(q);
-    if(at>=0){
+    if(at>=0&&!(titleMatch&&i===0)){
      found.push({
       work,page:i,
       excerpt:text.slice(
@@ -176,9 +199,9 @@ export default function AncientLibraryScreen(
   </Pressable>;
  }
 
- function open(work:Work,index=0){
+ function open(work:Work,index?:number){
   setSelected(work);
-  setPage(index);
+  setPage(index??positions[work.id]??0);setNotice('');
  }
 
  if(selected){
@@ -188,7 +211,7 @@ export default function AncientLibraryScreen(
     flex:1,backgroundColor:c.background
    }}
    contentContainerStyle={{
-    padding:22,paddingBottom:130,gap:18,
+    padding:24,paddingBottom:40,gap:20,
     width:'100%',maxWidth:790,
     alignSelf:'center'
    }}>
@@ -218,19 +241,18 @@ export default function AncientLibraryScreen(
     alignItems:'center',
     justifyContent:'space-between'
    }}>
-    {button('A −',()=>setFont(
-     Math.max(15,font-1)
-    ))}
+    {button('A −',()=>changeFont(-1))}
     <Text style={{color:c.muted}}>
      Reading page {page+1} of
      {' '+selected.pages.length}
     </Text>
-    {button('A +',()=>setFont(
-     Math.min(30,font+1)
-    ))}
+    {button('A +',()=>changeFont(1))}
    </View>
 
-   <NarrationControl text={selected.pages[page]} label="Listen to this reading"/>
+   <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:selected.pages.length,now:page+1}} style={{height:3,borderRadius:2,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:3,backgroundColor:c.gold,width:((page+1)/selected.pages.length*100)+'%'}}/></View>
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{button(saved.some(x=>x.id===selected.id&&x.page===page)?'Remove bookmark':'Bookmark page',()=>void toggleSaved())}{button('Share citation',()=>void Share.share({message:selected.author+', '+selected.title+' · '+selected.edition+' · app reading page '+(page+1)+'\n'+selected.source}).catch(()=>{}))}</View>
+   {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
+   <NarrationControl text={selected.pages[page]} label="Listen to this reading" voiceProfile="study" active={focused}/>
    <Text selectable style={{
     color:c.text,fontSize:font,
     lineHeight:font*1.65,fontFamily:serif
@@ -282,6 +304,9 @@ export default function AncientLibraryScreen(
    Authentic historical texts, available offline.
   </Text>
 
+  {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
+  <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{button(savedOnly?'Browse all works':'Saved pages · '+saved.length,()=>{setSavedOnly(v=>!v);setInput('');setQuery('')})}</View>
+  {savedOnly?<View style={{gap:10}}>{saved.length?saved.map(m=>{const w=library.find(x=>x.id===m.id);return w?<Pressable key={m.id+':'+m.page} accessibilityRole="button" onPress={()=>open(w,m.page)} style={surface}><Text style={{...d.type.section,color:c.text}}>{w.title}</Text><Text style={{color:c.muted}}>{w.author} · page {m.page+1}</Text></Pressable>:null}):<Text style={{color:c.muted}}>Bookmark a reading page to find it here.</Text>}</View>:<>
   <View style={surface}>
    <TextInput
     value={input}
@@ -396,12 +421,13 @@ export default function AncientLibraryScreen(
       lineHeight:29,fontFamily:serif
      }}>{work.title}</Text>
      <Text style={{color:c.muted,fontSize:12}}>
-      Read original work ›
+      {positions[work.id]!==undefined?'Continue · page '+(positions[work.id]+1):'Read original work ›'}
      </Text>
     </Pressable>
    )}
   </View>}
 
+  </>}
   <View style={surface}>
    <Text style={{color:c.gold}}>
     COLLECTION SOURCES
