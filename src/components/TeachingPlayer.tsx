@@ -1,5 +1,6 @@
 import React from 'react';
-import {View,Text,Pressable,useWindowDimensions,Linking,Modal,ScrollView,PanResponder,ActivityIndicator} from 'react-native';
+import {useEdgeBack} from './EdgeBack';
+import {View,Text,Pressable,useWindowDimensions,Linking,Modal,ScrollView,ActivityIndicator} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {WebView} from 'react-native-webview';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
@@ -11,15 +12,14 @@ export default function TeachingPlayer({videoId,title,description,onClose}:Teach
  const [failed,setFailed]=React.useState(false);
  const [loading,setLoading]=React.useState(true);
  const [attempt,setAttempt]=React.useState(0);
- const closeRef=React.useRef(onClose);closeRef.current=onClose;
- const swipe=React.useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>g.x0<28&&g.dx>18&&Math.abs(g.dy)<g.dx*.65,onPanResponderRelease:(_,g)=>{if(g.dx>72)closeRef.current()}}),[]);
+ const swipe=useEdgeBack(true,onClose);
  const valid=/^[A-Za-z0-9_-]{11}$/.test(videoId);
  const playerWidth=Math.max(1,Math.min(width-24,960,height>width?960:height*1.4));
  const playerHeight=Math.round(playerWidth*9/16);
  const url='https://www.youtube.com/embed/'+videoId+'?playsinline=1&rel=0&controls=1&fs=1&autoplay=0';
  const external=()=>void Linking.openURL('https://www.youtube.com/watch?v='+videoId).catch(()=>setFailed(true));
  return <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-  <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}><SafeAreaView {...swipe.panHandlers} style={{flex:1,backgroundColor:c.background}} edges={['top','bottom','left','right']}>
+  <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}><SafeAreaView {...swipe} style={{flex:1,backgroundColor:c.background}} edges={['top','bottom','left','right']}>
    <View style={{paddingHorizontal:16,paddingVertical:12,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Close teaching player" onPress={onClose} style={{minHeight:44,justifyContent:'center',paddingHorizontal:12}}><Text style={{color:c.gold,fontWeight:'600'}}>‹ Back</Text></Pressable>
     <Text style={{...d.type.eyebrow,color:c.muted,flex:1,textAlign:'right'}}>NOW WATCHING</Text>
