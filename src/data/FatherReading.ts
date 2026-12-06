@@ -1,8 +1,9 @@
 
 import {Alert,Linking} from 'react-native';
 
-const works:any[]=
- [...require('./ancient-library.json'), ...require('./ancient-selections.json')];
+import catalog from './libraryCatalog.json';
+// Bibliographic navigation requires only catalog metadata, not every full text.
+const works=catalog;
 
 function normalize(value:string){
  return String(value).toLowerCase()
@@ -20,7 +21,15 @@ export async function openFatherWork(
  const t=normalize(title);
  const u=String(url);
 
- let id='';
+ const exactTitles:Record<string,string>={
+  'letter to the ephesians':'ignatius-eph',
+  'epistle to the ephesians':'ignatius-eph',
+  'letter to the romans':'ignatius-rom',
+  'epistle to the romans':'ignatius-rom',
+  'letter to the smyrnaeans':'ignatius-smy',
+  'epistle to the smyrnaeans':'ignatius-smy'
+ };
+ let id=Object.prototype.hasOwnProperty.call(exactTitles,t)?exactTitles[t]:'';
 
  if(/\/2802\.htm/i.test(u)||
     t==='on the incarnation'||
@@ -62,6 +71,8 @@ export async function openFatherWork(
  );
 
  if(matches.length){
+  // Preserve excerpt labels: a selected passage is not the entire work.
+  if(matches.length===1&&matches[0].selection){Alert.alert('Selected passage available','The installed library includes a selected passage, not the complete work.',[{text:'Cancel',style:'cancel'},{text:'Open selection',onPress:()=>openLibrary({workId:matches[0].id,readingPage:0,query:'',collection:'Christian'})},...(/^https:\/\//i.test(u)?[{text:'Open full source online',onPress:()=>{void Linking.openURL(u).catch(()=>Alert.alert('Unable to open source'));}}]:[])]);return;}
   openLibrary({
    workId:null,
    query:title,
