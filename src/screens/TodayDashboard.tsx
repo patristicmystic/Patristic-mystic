@@ -4,8 +4,9 @@ import ActualBookCover,{useImportedBookCover} from '../components/ActualBookCove
 import {BrandMark} from '../components/BrandIdentity';
 import {AudioPlayer} from '../components/EarlyTeachings';
 import {earlyTeachings,type EarlyTeaching} from '../data/earlyTeachings';
-import {View,Text,Image,Pressable,ScrollView,Animated,AccessibilityInfo,AppState,Platform,useWindowDimensions,Share,Alert,Linking,PanResponder} from 'react-native';
+import {View,Text,Image,Pressable,ScrollView,Animated,AccessibilityInfo,AppState,Platform,useWindowDimensions,Share,Alert,Linking} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {GestureDetector,usePanGesture} from 'react-native-gesture-handler';
 import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useFocusEffect,useIsFocused} from '@react-navigation/native';
@@ -108,8 +109,7 @@ function Dashboard({navigation}:any){
  const [drawerOpen,setDrawerOpen]=useState(false);
  const focused=useIsFocused();
  const dashboardBack=useEdgeBack(()=>focused&&page!=='Today',()=>switchPage('Today'));
- const edgeState=useRef({focused,page,drawerOpen,left:insets.left});edgeState.current={focused,page,drawerOpen,left:insets.left};
- const [drawerEdge]=useState(()=>PanResponder.create({onMoveShouldSetPanResponderCapture:(_,g)=>edgeState.current.focused&&edgeState.current.page==='Today'&&!edgeState.current.drawerOpen&&canStartEdgeBack(g,edgeState.current.left),onPanResponderTerminationRequest:()=>true,onPanResponderRelease:(_,g)=>{if(shouldFinishEdgeBack(g))setDrawerOpen(true);}}));
+
  const scrollRef=useRef<React.ComponentRef<typeof Animated.ScrollView>>(null);
  function switchPage(next:string){setPage(next);scrollRef.current?.scrollTo({y:0,animated:false});}
  const [reduceMotion,setReduceMotion]=useState(true);
@@ -144,6 +144,25 @@ function Dashboard({navigation}:any){
  async function checkIn(){if(!checkinReady||checkinLock.current||streak.checkedToday)return;checkinLock.current=true;setCheckinBusy(true);try{const today=new Date(),raw=await AsyncStorage.getItem(streakKey(owner)),next=[...new Set([...validCheckins(raw,today),localDayKey(today)])].sort();await AsyncStorage.setItem(streakKey(owner),JSON.stringify(next));setCheckins(next);setNow(today);}catch{Alert.alert('Daily check-in','Unable to save your check-in.');}finally{checkinLock.current=false;setCheckinBusy(false);}}
 
  const [wordOpen,setWordOpen]=useState(false);const [dailyPrompt,setDailyPrompt]=useState<ReturnType<typeof patristicMysticWord>|null>(null);
+ // Keep menu opening exclusive to Today's left edge. Native recognition
+ // avoids fighting the vertical ScrollView or its horizontal carousels.
+ const drawerEnabled=focused&&page==='Today'&&!drawerOpen&&!wordOpen&&!audio;
+ const drawerState=useRef({enabled:drawerEnabled,left:insets.left});
+ drawerState.current={enabled:drawerEnabled,left:insets.left};
+ const drawerGesture=useRef({startX:0,multiTouch:false});
+ const drawerEdge=usePanGesture({
+  enabled:drawerEnabled,runOnJS:true,hitSlop:{left:0,width:40},activeOffsetX:14,failOffsetX:-12,failOffsetY:[-12,12],minPointers:1,maxPointers:1,cancelsTouchesInView:true,
+  onBegin:e=>{drawerGesture.current={startX:e.absoluteX,multiTouch:e.numberOfPointers>1};},
+  onTouchesDown:e=>{if(e.allTouches.length>1)drawerGesture.current.multiTouch=true;},
+  onUpdate:e=>{if(e.numberOfPointers>1)drawerGesture.current.multiTouch=true;},
+  onDeactivate:e=>{
+   const a=drawerState.current,g=drawerGesture.current;
+   if(e.canceled||g.multiTouch||!a.enabled)return;
+   const movement={x0:g.startX,dx:e.translationX,dy:e.translationY,vx:e.velocityX/1000,numberActiveTouches:1};
+   if(canStartEdgeBack(movement,a.left+8)&&shouldFinishEdgeBack(movement))setDrawerOpen(true);
+  }
+ });
+
  const dateKey=localDayKey(now);const tip=React.useMemo(()=>patristicMysticWord(now),[dateKey]);
  const activeWord=dailyPrompt||tip;
  const verifiedTipTrack=React.useMemo(()=>wordOpen?findDailyWordTrack(activeBook,activeWord):undefined,[wordOpen,activeBook,activeWord]);
@@ -240,14 +259,14 @@ function Dashboard({navigation}:any){
  function openBook(mode:'Read'|'Listen'|'Study',play=false){navigation.getParent()?.navigate('BookTab',{bookRequest:{mode,play,id:Date.now()}});}
  const readingParams=last?{edition:last.edition,book:last.book.toUpperCase(),chapter:last.chapter,verse:last.verse}:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse};
 
- return <Animated.ScrollView {...(page==='Today'?drawerEdge.panHandlers:dashboardBack)} ref={scrollRef} style={{flex:1,backgroundColor:c.background}} directionalLockEnabled
+ return <GestureDetector gesture={drawerEdge}><View collapsable={false} style={{flex:1}}><Animated.ScrollView {...(page==='Today'?{}:dashboardBack)} ref={scrollRef} style={{flex:1,backgroundColor:c.background}} directionalLockEnabled
   contentContainerStyle={{width:'100%',maxWidth:960,alignSelf:'center',paddingHorizontal:tablet?d.space.xl:d.space.edge,
    paddingTop:12,paddingBottom:Math.max(48,insets.bottom+32),gap:tablet?22:14}} keyboardShouldPersistTaps="handled">
 
   {page!=='Today'&&<Pressable accessibilityRole="button" onPress={()=>switchPage('Today')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>‹ Back to Today</Text></Pressable>}
   {page==='Today'?<>
      <View style={{flexDirection:'row',alignItems:'center',gap:9,flexWrap:'wrap'}}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Open sanctuary menu" onPress={()=>setDrawerOpen(true)} style={{minWidth:44,minHeight:44,justifyContent:'center'}}><BrandMark size={44}/></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Open sanctuary menu" accessibilityHint="You can also swipe right from the left edge of Today." onPress={()=>setDrawerOpen(true)} style={{minWidth:44,minHeight:44,justifyContent:'center'}}><BrandMark size={44}/></Pressable>
       <View style={{flex:1,minWidth:90}}><Text style={{fontFamily:serif,color:c.text,fontSize:27}}>{greeting}</Text><Text style={{fontSize:11,color:c.muted}}>{date}</Text></View>
       {([{label:'Search',icon:'search',action:()=>navigation.navigate('ResearchLibrary')}]).map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={item.action} style={{width:44,height:44,borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,alignItems:'center',justifyContent:'center'}}>{icon(item.icon,21,c.gold)}</Pressable>)}
      </View>
@@ -368,7 +387,7 @@ function Dashboard({navigation}:any){
    {collectionRows(collections[category])}
   </>}
  {audio&&<AudioPlayer key={audio.id} episode={audio} onClose={()=>setAudio(null)}/>}
- <SanctuaryDrawer visible={focused&&drawerOpen} streak={streak.count} ready={checkinReady} reduced={reduceMotion} onClose={()=>setDrawerOpen(false)} onNavigate={item=>{setDrawerOpen(false);if(item.tab)navigation.getParent()?.navigate(item.route,item.params);else navigation.navigate(item.route,item.params);}}/>
+ <SanctuaryDrawer visible={focused&&drawerOpen} streak={streak.count} ready={checkinReady} reduced={reduceMotion} onClose={()=>setDrawerOpen(false)} onNavigate={item=>{setDrawerOpen(false);if(!focused)return;if(item.tab)navigation.getParent()?.navigate(item.route,item.params);else navigation.navigate(item.route,item.params);}}/>
  <PatristicWordModal visible={focused&&wordOpen&&!drawerOpen} word={dailyPrompt||tip} bookVerified={!!verifiedTipTrack} onClose={()=>setWordOpen(false)} onSource={readTipFather} onBook={readTipBook}/>
- </Animated.ScrollView>;
+ </Animated.ScrollView></View></GestureDetector>;
 }
