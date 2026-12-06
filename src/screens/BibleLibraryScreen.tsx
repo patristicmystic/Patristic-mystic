@@ -21,9 +21,9 @@ import {useWindowDimensions,Linking,Alert,Share,Modal,ScrollView,KeyboardAvoidin
 import Svg,{Path} from 'react-native-svg';
 import {useAppearance} from '../theme/Appearance';
 import {Page,S} from './MinistryScreens';
-import {scriptureCorpus as library,preferredNT,hasTVT,TVT,tvtDetail,nasbCredit} from '../data/scriptureCorpus';
+import {scriptureCorpus as library,preferredNT,hasTVT,TVT,tvtDetail,nasbCredit,usesImportedTVT} from '../data/scriptureCorpus';
 const metadata=(ed:string)=>library[ed]||{};
-const publicEditions=Object.keys(library);
+
 const scoped=(name:string,owner:string)=>name+'.v2.'+owner;
 type VerseRef={edition:string;book:string;chapter:string;number:string;text:string};
 const normalize=(t:string)=>t.normalize('NFD')
@@ -36,6 +36,7 @@ export default function BibleLibraryScreen(props:any){
  return <BibleReader key={session?.user.id||'guest'} {...props}/>;
 }
 function BibleReader({route,navigation}:any){
+ const publicEditions=Object.keys(library);
  const {session}=useAuth();
  const owner=session?.user.id||'guest';
  const bookmarkKey=scoped('pm.scripture.bookmarks',owner);
@@ -139,7 +140,7 @@ function BibleReader({route,navigation}:any){
    if(!active||requestedRef.current||!raw)return;
    const r=JSON.parse(raw);
    if(typeof r?.book!=='string'||typeof r?.chapter!=='string')return;
-   const ed=r.edition==='NASB 2020 (online)'?preferredNT:library[r.edition]?r.edition:isNewTestament(r.book)?preferredNT:'Brenton';
+   const ed=(r.edition==='NASB 2020 (online)'||(usesImportedTVT&&r.edition==='KJV Reference'))?preferredNT:library[r.edition]?r.edition:isNewTestament(r.book)?preferredNT:'Brenton';
    const b=resolveBook(metadata(ed),r.book);
    if(b&&metadata(ed)[b]?.[r.chapter]){setEdition(ed);setBook(b);setChapter(r.chapter);setFocusVerse(typeof r.verse==='string'?r.verse:undefined);}
   }).catch(()=>{}).finally(()=>{if(active)setRestored(true)});
@@ -190,7 +191,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  const books=metadata(edition);
  const chapters=Object.keys(books[book]||{});
  const verses=books[book]?.[chapter]||[];
- const recording=edition===TVT?tvtAudio[canonicalBook(book)+'-'+chapter]:undefined;
+ const recording=edition===TVT&&!usesImportedTVT?tvtAudio[canonicalBook(book)+'-'+chapter]:undefined;
  const index=chapters.indexOf(chapter);
  const defaultOther=edition==='Brenton'?'Greek LXX':
   edition==='Greek LXX'?'Brenton':
