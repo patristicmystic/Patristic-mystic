@@ -1,6 +1,17 @@
 -- DRAFT ONLY: isolated staging review, not an applied migration.
 -- No production use until moderation, rate limiting, deletion and RLS tests pass.
+-- The server must explicitly enroll test members. The client flag is not an authorization boundary.
+-- Rate limits and moderator operating procedures remain release blockers.
 begin;
+create table public.pm_fellowship_members (
+ user_id uuid primary key references auth.users(id) on delete cascade,
+ enabled boolean not null default false
+);
+alter table public.pm_fellowship_members enable row level security;
+revoke all on public.pm_fellowship_members from public,anon,authenticated;
+grant select on public.pm_fellowship_members to authenticated;
+grant all on public.pm_fellowship_members to service_role;
+create policy fellowship_member_self on public.pm_fellowship_members for select to authenticated using(user_id=(select auth.uid()));
 create table public.pm_fellowship_posts (
  id uuid primary key default gen_random_uuid(),
  author_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -49,4 +60,10 @@ create policy report_visible_post on public.pm_fellowship_reports for insert to 
 );
 create index pm_fellowship_feed on public.pm_fellowship_posts(status,created_at desc);
 create index pm_fellowship_author on public.pm_fellowship_posts(author_id,created_at desc);
+-- Restrictive membership policy intersects with all action-specific policies.
+create policy pm_fellowship_posts_members_only on public.pm_fellowship_posts as restrictive for all to authenticated using (exists(select 1 from public.pm_fellowship_members m where m.user_id=(select auth.uid()) and m.enabled)) with check (exists(select 1 from public.pm_fellowship_members m where m.user_id=(select auth.uid()) and m.enabled));
+-- Restrictive membership policy intersects with all action-specific policies.
+create policy pm_fellowship_blocks_members_only on public.pm_fellowship_blocks as restrictive for all to authenticated using (exists(select 1 from public.pm_fellowship_members m where m.user_id=(select auth.uid()) and m.enabled)) with check (exists(select 1 from public.pm_fellowship_members m where m.user_id=(select auth.uid()) and m.enabled));
+-- Restrictive membership policy intersects with all action-specific policies.
+create policy pm_fellowship_reports_members_only on public.pm_fellowship_reports as restrictive for all to authenticated using (exists(select 1 from public.pm_fellowship_members m where m.user_id=(select auth.uid()) and m.enabled)) with check (exists(select 1 from public.pm_fellowship_members m where m.user_id=(select auth.uid()) and m.enabled));
 commit;
