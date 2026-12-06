@@ -17,3 +17,11 @@ export function patristicMysticWord(date=new Date()){
  const day=Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);
  return dailyWords[((day%dailyWords.length)+dailyWords.length)%dailyWords.length];
 }
+
+// Locate the actual excerpt in the installed edition, not a separate quote list.
+export function findDailyWordTrack(book:import('./audiobook').Audiobook|null,word:DailyWord){
+ const normalize=(s:string)=>s.replace(/\s+/g,' ').trim();
+ const quote=normalize(word.bookQuote);
+ if(!book||!quote)return undefined;
+ return book.tracks.find(t=>normalize(t.text).includes(quote))?.id;
+}
