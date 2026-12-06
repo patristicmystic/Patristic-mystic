@@ -76,7 +76,7 @@ export function NavigationAppearance({children}:{
  const base=dark?DarkTheme:DefaultTheme;
 
  const theme=useMemo(()=>({...base,colors:{...base.colors,primary:c.gold,background:c.background,card:c.panel,text:c.text,border:c.border}}),[base,c]);
- return <NavigationContainer theme={theme}>
+ return <NavigationContainer theme={theme} navigationInChildEnabled>
   <RN.StatusBar barStyle={dark?'light-content':'dark-content'}/>
   {children}
  </NavigationContainer>;
