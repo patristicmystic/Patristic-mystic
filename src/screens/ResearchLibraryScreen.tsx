@@ -1,3 +1,6 @@
+import {findBookSections} from '../data/bookSearch';
+import {bundledBook,privateDeviceBook,isCompleteBook} from '../data/bundledBook';
+import {featuredTeachings} from '../data/featuredTeachings';
 import {searchScripture,bibleBookName} from '../data/scriptureSearch';
 
 import React,{useState,useMemo,useEffect,useLayoutEffect} from 'react';
@@ -372,7 +375,7 @@ export default function ResearchLibraryScreen(
  const results=
   category==='Greek'?greekResults:
   category==='Hebrew'?hebrewResults:
-  (category==='Theology'||category==='Christian'||category==='Jewish'||category==='Scripture'||category==='Biblical')?[]:
+  (category==='Book'||category==='Teachings'||category==='Theology'||category==='Christian'||category==='Jewish'||category==='Scripture'||category==='Biblical')?[]:
   Array.from({
    length:Math.max(
     greekResults.length,hebrewResults.length
@@ -456,8 +459,12 @@ export default function ResearchLibraryScreen(
   );
  },[q]);
 
+ const installedBook=privateDeviceBook||bundledBook;
+ const bookHits=useMemo(()=>isCompleteBook(installedBook)&&installedBook?findBookSections(installedBook.tracks,query):[],[installedBook,query]);
+ const teachingHits=useMemo(()=>q?featuredTeachings.filter(t=>norm(t.title+' '+t.description+' '+t.pillar).includes(q)):[],[q]);
  const counts:Record<string,number>={
-  All:biblicalMatches.length+allResults.length+allArticles.length+ancientMatches.length+scriptureMatches.count,
+  All:biblicalMatches.length+allResults.length+allArticles.length+ancientMatches.length+scriptureMatches.count+bookHits.length+teachingHits.length,
+  Book:bookHits.length,Teachings:teachingHits.length,
   Scripture:scriptureMatches.count,
   Biblical:biblicalMatches.length,
   Christian:christianMatches.length,
@@ -517,7 +524,7 @@ export default function ResearchLibraryScreen(
   }}>Research Library</Text>
 
   <Text style={{color:c.muted,lineHeight:22}}>
-   Biblical languages, theology and ancient Christian wisdom.
+   Scripture, biblical languages, ancient writings, the book and ministry teachings.
   </Text>
 
   <View style={surface}>
@@ -525,7 +532,7 @@ export default function ResearchLibraryScreen(
     value={input}
     onChangeText={setInput}
     onSubmitEditing={search}
-    placeholder="Search a word or definition"
+    placeholder="Search Scripture, books or teachings"
     placeholderTextColor={c.muted}
     returnKeyType="search"
     style={{
@@ -539,7 +546,7 @@ export default function ResearchLibraryScreen(
   <View style={{
    flexDirection:'row',flexWrap:'wrap',gap:8
   }}>
-   {['All','Scripture','Greek','Hebrew','Theology','Biblical','Christian','Jewish'].map(x=>
+   {['All','Scripture','Greek','Hebrew','Theology','Biblical','Christian','Jewish','Book','Teachings'].map(x=>
     <Pressable key={x}
      accessibilityRole="button"
      accessibilityState={{selected:x===category}}
@@ -583,6 +590,8 @@ export default function ResearchLibraryScreen(
   </>}
 
   
+  {q&&(category==='All'||category==='Book')&&<View style={surface}><Text style={{color:c.gold,fontSize:12}}>A HOUSE NOT MADE WITH HANDS</Text>{!isCompleteBook(installedBook)?<Text style={{color:c.muted}}>Install the complete private book to search its text.</Text>:!bookHits.length?<Text style={{color:c.muted}}>No matching book sections.</Text>:bookHits.slice(0,category==='All'?3:limit).map(hit=><Pressable key={hit.id} accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId:hit.id}})} style={{gap:6,paddingVertical:10}}><Text style={{color:c.gold,fontWeight:'600'}}>{hit.title} ›</Text><Text style={{color:c.text,lineHeight:23}}>{hit.excerpt}</Text></Pressable>)}{category==='Book'&&bookHits.length>limit&&button('More book results',()=>setLimit(v=>v+20))}</View>}
+  {q&&(category==='All'||category==='Teachings')&&<View style={surface}><Text style={{color:c.gold,fontSize:12}}>TORN VEIL MINISTRIES · SELECTED TEACHINGS</Text>{!teachingHits.length?<Text style={{color:c.muted}}>No matching built-in teachings.</Text>:teachingHits.map(t=><Pressable key={t.id} accessibilityRole="button" onPress={()=>navigation.navigate('Teachings',{search:t.title})} style={{gap:6,paddingVertical:10}}><Text style={{color:c.gold,fontWeight:'600'}}>{t.title} ›</Text><Text style={{color:c.muted,lineHeight:22}}>{t.description}</Text></Pressable>)}</View>}
   {button('Browse Ancient Library',()=>
    navigation.navigate('AncientLibrary',{query:''})
   )}

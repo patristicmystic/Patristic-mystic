@@ -1,4 +1,6 @@
 import BibleSvg,{Path as BiblePath} from 'react-native-svg';
+import SecretPlaceScreen from '../screens/SecretPlaceScreen';
+import ApostolicTimelineScreen from '../screens/ApostolicTimelineScreen';
 import AncientLibraryScreen from '../screens/AncientLibraryScreen';
 import ResearchLibraryScreen from '../screens/ResearchLibraryScreen';
 import {NavigationGlassBackdrop} from '../theme/Appearance';
@@ -83,6 +85,8 @@ const HomeStackNavigator = () => {
     >
       <Stack.Screen name="HomeTab" component={SanctuaryHome} options={{title:"Home"}} />
       <Stack.Screen name="BibleLibrary" component={BibleLibraryScreen} options={{headerShown:true,title:"Scripture Library"}} />
+      <Stack.Screen name="SecretPlace" component={SecretPlaceScreen} options={{headerShown:true,title:'The Secret Place'}} />
+      <Stack.Screen name="ApostolicTimeline" component={ApostolicTimelineScreen} options={{headerShown:true,title:'Apostolic Timeline'}} />
       <Stack.Screen name="SacredSpaces" component={SacredSpacesScreen} options={{headerShown:true,title:"Sacred Spaces"}} />
       <Stack.Screen name="PersonalSanctuary" component={PersonalSanctuaryScreen} options={{headerShown:true,title:"My Sanctuary"}} />
       <Stack.Screen name="ResearchLibrary" component={ResearchLibraryScreen} options={{headerShown:true,title:"Research Library",headerTransparent:false,headerBackTitle:"Home"}} />

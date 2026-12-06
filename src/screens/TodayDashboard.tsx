@@ -55,7 +55,8 @@ const collections:Record<string,Item[]>={
  {title:'Scripture',detail:'Greek and English',icon:'book',route:'BibleTab',tab:true},
  {title:'The Fathers',detail:'Ancient witnesses',icon:'fathers',route:'ChatWithFathers',tab:true},
  {title:'Greek Studies',detail:'Language of Scripture',icon:'book',route:'Lexicon',tab:true},
- {title:'Sacred Spaces',detail:'Eden and the Temple',icon:'temple',route:'SacredSpaces'},
+ {title:'The Living Temple',detail:'Eden and the Temple',icon:'temple',route:'SacredSpaces'},
+ {title:'Apostolic Timeline',detail:'The historical witnesses',icon:'fathers',route:'ApostolicTimeline'},
  {title:'Research',detail:'Study resources',icon:'search',route:'ResearchLibrary'},
 {title:'Ancient Library',detail:'Study resources',icon:'search',route:'AncientLibrary'},
  {title:'Saved Research',detail:'Your collection',icon:'bookmark',route:'Bookmarks'}
@@ -67,6 +68,7 @@ const collections:Record<string,Item[]>={
  {title:'Living Spirit',detail:'Prayer and discernment',icon:'prayer',route:'Academy',params:{pillar:'Living Spirit'}},
  {title:'Mystic Academy',detail:'Guided study',icon:'book',route:'Academy',params:{pillar:null}},
  {title:'The Journey',detail:'Spiritual formation',icon:'compass',route:'Journey'},
+ {title:'The Secret Place',detail:'Stillness and prayer',icon:'prayer',route:'SecretPlace'},
  {title:'My Journal',detail:'Personal reflections',icon:'journal',route:'PersonalSanctuary'},
  {title:'The Hours',detail:'Daily prayer',icon:'prayer',route:'Liturgy',tab:true},
  {title:'Calendar',detail:'Daily calendar',icon:'book',route:'Calendar',tab:true},
@@ -266,9 +268,7 @@ function Dashboard({navigation}:any){
      {!!verse.text&&<Text style={{fontFamily:serif,color:c.text,fontSize:19,lineHeight:28}}>{verse.text}</Text>}<Text style={{color:c.gold,fontWeight:'600'}}>Open Scripture  ›</Text>
     </Pressable>
    </View>
-   <View style={{gap:10}}>{heading('Your sanctuary')}
-    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{([{title:'Prayers',icon:'prayer',route:'Liturgy',tab:true},{title:'Fathers',icon:'fathers',route:'ChatWithFathers',tab:true},{title:'Sacred Spaces',icon:'temple',route:'SacredSpaces'},{title:'Journal',icon:'journal',route:'PersonalSanctuary'}] as Item[]).map(item=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={({pressed})=>({flexBasis:tablet?'21%':'43%',flexGrow:1,minHeight:50,borderRadius:24,borderWidth:1,borderColor:c.border,overflow:'hidden',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,opacity:pressed?.7:1})}><GlassBackdrop radius={24}/>{icon(item.icon,20,c.gold)}<Text style={{color:c.text,fontSize:14,fontWeight:'600'}}>{item.title}</Text></Pressable>)}</View>
-   </View>
+   <View style={{gap:12}}>{heading('Your sanctuary')}<Text style={{...d.type.supporting,color:c.muted}}>Study, prayer and formation — connected in one place.</Text><View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:10}}>{([{title:'Apostolic Study Bible',detail:last?.label||'Read and study Scripture',icon:'book',route:'BibleTab',tab:true,params:{studyReference:readingParams},wash:c.lapisWash,ink:c.lapis},{title:'The Secret Place',detail:'Stillness and communion',icon:'prayer',route:'SecretPlace',wash:c.emeraldWash,ink:c.emerald},{title:'School of Sonship',detail:'Eight stages of formation',icon:'person',route:'Journey',wash:c.amberWash,ink:c.gold},{title:'The Living Temple',detail:'Explore sacred spaces',icon:'temple',route:'SacredSpaces',wash:c.emeraldWash,ink:c.emerald},{title:'Apostolic Timeline',detail:'The ancient witnesses',icon:'fathers',route:'ApostolicTimeline',wash:c.porphyryWash,ink:c.porphyry},{title:'Encounter Journal',detail:'Reflect and remember',icon:'journal',route:'PersonalSanctuary',wash:c.crimsonWash,ink:c.crimson}] as (Item&{wash:string;ink:string})[]).map(item=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={({pressed})=>({width:tablet?'32%':'48%',minHeight:132,padding:16,gap:9,borderRadius:24,borderCurve:'continuous',borderWidth:1,borderColor:c.border,backgroundColor:item.wash,opacity:pressed?.72:1})}><View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>{icon(item.icon,27,item.ink)}<Text style={{color:item.ink,fontSize:20}}>›</Text></View><Text style={{...d.type.headline,color:c.text}}>{item.title}</Text><Text style={{...d.type.supporting,color:c.muted}}>{item.detail}</Text></Pressable>)}</View></View>
    <Pressable accessibilityRole="button" accessibilityLabel={'Listen to '+episode.title} onPress={()=>setAudio(episode)} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,padding:16,borderRadius:26,borderCurve:'continuous',overflow:'hidden',borderWidth:1,borderColor:c.border,opacity:pressed?.76:1})}>
     <GlassBackdrop radius={26}/><View style={{width:50,height:50,borderRadius:25,backgroundColor:c.crimsonWash,alignItems:'center',justifyContent:'center'}}>{icon('play',23,c.crimson)}</View>
     <View style={{flex:1,gap:4}}><Text style={[d.type.eyebrow,{color:c.crimson}]}>FEATURED TEACHING</Text><Text style={[d.type.section,{color:c.text}]}>{episode.title}</Text><Text style={[d.type.supporting,{color:c.muted}]}>{episode.minutes} min · Original ministry recording</Text></View>

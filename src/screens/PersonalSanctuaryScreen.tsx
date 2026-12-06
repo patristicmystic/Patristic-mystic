@@ -16,7 +16,10 @@ const categories=[
  'Spiritual Encounter',
  'Scripture Study',
  'Theological Reflection',
- 'Thanksgiving'
+ 'Thanksgiving',
+ 'Dream or spiritual impression',
+ 'Answered prayer',
+ 'Testimony'
 ];
 
 type Entry={
@@ -71,7 +74,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
    if(!Array.isArray(found))throw Error('Invalid lookup');
    if(found.length){Alert.alert('Already copied','An account copy exists. Edit that copy in your account journal.');return;}
    if(activeOwner.current!==owner)return;
-   const kind=e.category==='Prayer'||e.category==='Thanksgiving'?'prayer':e.category==='Spiritual Encounter'?'encounter':'study';
+   const kind=e.category==='Prayer'||e.category==='Thanksgiving'?'prayer':['Spiritual Encounter','Dream or spiritual impression','Testimony'].includes(e.category)?'encounter':e.category==='Answered prayer'?'prayer':'study';
    const rows=await api('/rest/v1/sanctuary_entries','POST',{kind,title:e.title,body:e.body,device_source_id:e.id,created_at:e.created},token);
    if(!Array.isArray(rows)||!rows[0])throw Error('Copy not confirmed');
    Alert.alert('Copied to account','The original device reflection is retained. Open your account journal to view the cloud copy.');
@@ -176,6 +179,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
      </Pressable>)}
    </View>
 
+   {['Spiritual Encounter','Dream or spiritual impression','Testimony'].includes(category)&&<View style={{gap:8,padding:12,borderRadius:16,backgroundColor:c.porphyryWash}}><Text style={S.eyebrow}>DISCERNMENT · EDITORIAL PROMPTS</Text><Text style={S.body}>Record what you experienced separately from your interpretation. Test impressions in light of Scripture, Christ’s character and wise counsel. Do not treat an impression as automatically authoritative.</Text><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{book:'1JN',chapter:'4',verse:'1'}})} style={S.chip}><Text style={S.body}>Read 1 John 4:1 ›</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{book:'1TH',chapter:'5',verse:'21'}})} style={S.chip}><Text style={S.body}>Read 1 Thessalonians 5:21 ›</Text></Pressable></View>}
    <TextInput style={S.input}
     editable={!busy} value={title}
     onChangeText={setTitle}

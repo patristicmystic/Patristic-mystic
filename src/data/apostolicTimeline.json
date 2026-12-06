@@ -1,0 +1,99 @@
+[
+  {
+    "id": "jesus",
+    "period": "First century · Gospel witness",
+    "title": "Jesus Christ",
+    "theme": "The Son reveals the Father",
+    "summary": "The Gospels present Jesus as the incarnate Son. John connects abiding, love and eternal life with communion through him.",
+    "source": "John 1:14; John 15:1–11; John 17:20–26",
+    "bible": [
+      "JHN",
+      "15",
+      "4"
+    ],
+    "certainty": "Canonical testimony"
+  },
+  {
+    "id": "paul",
+    "period": "Mid-first century",
+    "title": "Paul the Apostle",
+    "theme": "Adoption and life in the Spirit",
+    "summary": "Paul's letters place adoption, bodily redemption and inheritance within the work of Christ and the Spirit.",
+    "source": "Romans 8:14–23; Galatians 4:4–7",
+    "bible": [
+      "ROM",
+      "8",
+      "14"
+    ],
+    "certainty": "Canonical testimony"
+  },
+  {
+    "id": "john",
+    "period": "First-century apostolic witness",
+    "title": "Johannine writings",
+    "theme": "Abiding and divine life",
+    "summary": "The Gospel and letters associated with John emphasize love, abiding in Christ and fellowship. Questions of authorship and dating remain scholarly debates.",
+    "source": "John 17:20–26; 1 John 1:1–4",
+    "bible": [
+      "JHN",
+      "17",
+      "23"
+    ],
+    "certainty": "Canonical testimony; authorship discussed"
+  },
+  {
+    "id": "ignatius",
+    "period": "Early second century (approximate)",
+    "title": "Ignatius of Antioch",
+    "theme": "Unity and life in Christ",
+    "summary": "The seven-letter middle recension preserves the commonly accepted collection of Ignatius's letters. His letter to the Ephesians connects Christian unity and the Eucharist. Direct discipleship under John is not established by these letters.",
+    "source": "Letter to the Ephesians 20; Eusebius, Church History III.36",
+    "workId": "ignatius-eph",
+    "page": 4,
+    "certainty": "Primary letters; later historical testimony"
+  },
+  {
+    "id": "polycarp",
+    "period": "Second century",
+    "title": "Polycarp of Smyrna",
+    "theme": "Faithfulness and apostolic memory",
+    "summary": "Polycarp's letter to the Philippians refers to Ignatius. Irenaeus later remembers Polycarp's accounts of earlier witnesses; these are reported connections, not independent proof of every traditional detail.",
+    "source": "Polycarp, To the Philippians 13; Irenaeus, Against Heresies III.3.4; Eusebius, Church History V.20",
+    "workId": "irenaeus-3",
+    "page": 0,
+    "certainty": "Primary letter and later testimony"
+  },
+  {
+    "id": "irenaeus",
+    "period": "Late second century",
+    "title": "Irenaeus of Lyons",
+    "theme": "Restoration in Christ",
+    "summary": "Against Heresies interprets salvation in terms of creation, incarnation and restoration in Christ. Read the argument in context rather than treating isolated statements as a complete theology.",
+    "source": "Against Heresies IV.20.7",
+    "workId": "irenaeus-4",
+    "page": 18,
+    "certainty": "Extant primary work"
+  },
+  {
+    "id": "athanasius",
+    "period": "Fourth century",
+    "title": "Athanasius of Alexandria",
+    "theme": "Incarnation and participation",
+    "summary": "On the Incarnation grounds humanity's renewal and hope of incorruption in the divine Word becoming human.",
+    "source": "On the Incarnation 54.3",
+    "workId": "athanasius-inc",
+    "page": 16,
+    "certainty": "Extant primary work"
+  },
+  {
+    "id": "basil",
+    "period": "Fourth century",
+    "title": "Basil of Caesarea",
+    "theme": "Life in the Holy Spirit",
+    "summary": "On the Holy Spirit describes the Spirit's role in sanctification and restoration. The Christian shares God's gifts without erasing the Creator–creature distinction.",
+    "source": "On the Holy Spirit 15.36",
+    "workId": "basil-spirit",
+    "page": 11,
+    "certainty": "Extant primary work"
+  }
+]

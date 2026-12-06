@@ -153,8 +153,8 @@ function TeachingVideo({item,onPlay,featured=false}:{item:Teaching;onPlay:()=>vo
   </NativeView>
  </NativePressable>;
 }
-export function Teachings({navigation}:any){const {session}=useAuth();const owner=session?.user.id||'guest';return <TeachingVault key={owner} owner={owner} navigation={navigation}/>;}
-function TeachingVault({navigation,owner}:{navigation:any;owner:string}){
+export function Teachings({navigation,route}:any){const {session}=useAuth();const owner=session?.user.id||'guest';return <TeachingVault key={owner} owner={owner} navigation={navigation} route={route}/>;}
+function TeachingVault({navigation,owner,route}:{navigation:any;owner:string;route:any}){
  const {colors:c}=useAppearance();
  const key='pm.teachings.saved.v1.'+owner;
  const [saved,setSaved]=useState<string[]>([]),[savedReady,setSavedReady]=useState(false),[savedOnly,setSavedOnly]=useState(false),[savedNotice,setSavedNotice]=useState('');
@@ -173,6 +173,7 @@ function TeachingVault({navigation,owner}:{navigation:any;owner:string}){
  const [filter,setFilter]=useState('All');
  const [search,setSearch]=useState('');
  const [playing,setPlaying]=useState<Teaching|null>(null);
+ useEffect(()=>{if(typeof route?.params?.search==='string'){setSearch(route.params.search);setFilter('All');setSavedOnly(false);}},[route?.params?.search]);
  // Only the explicitly reviewed owner-focused catalog is shown. No automatic imports.
  const videos=items.filter(x=>(!savedOnly||saved.includes(teachingVideoId(x.youtube_url)||''))&&(filter==='All'||x.pillar===filter)&&(!search.trim()||(x.title+' '+x.pillar+' '+x.description).toLowerCase().includes(search.trim().toLowerCase())));
  const hero=!savedOnly&&filter==='All'&&!search.trim()?videos.find(x=>x.featured):undefined;
@@ -374,7 +375,7 @@ function AccountProfile({session,onDeleted}:{session:{access_token:string;user:{
    if(result?.deleted!==true)throw new Error('Deletion not confirmed.');
    try{
     const id=session.user.id;
-    const exact=['pm.personal.journal.v2.','pm.ai.consent.v1.','pm.ai.openai.consent.v1.','pm.scripture.bookmarks.v2.','pm.scripture.annotations.v2.','pm.reading.progress.v2.','pm.daily.practice.v2.','pm.daily.word.shown.v1.','pm.psalter.progress.v1.','pm.psalter.browse.plan.v1.','pm.encounter.reflection.v1.','pm.encounter.position.v1.','pm.prayer.guided.v1.','pm.ancient.reading.v1.','pm.scripture.font.v2.','pm.prayer.rule.v1.','pm.journey.progress.v2.','pm.sacred.visited.v2.','pm.fathers.favorites.v2.'].map(prefix=>prefix+id);
+    const exact=['pm.personal.journal.v2.','pm.ai.consent.v1.','pm.ai.openai.consent.v1.','pm.scripture.bookmarks.v2.','pm.scripture.annotations.v2.','pm.reading.progress.v2.','pm.daily.practice.v2.','pm.daily.word.shown.v1.','pm.psalter.progress.v1.','pm.psalter.browse.plan.v1.','pm.encounter.reflection.v1.','pm.encounter.position.v1.','pm.prayer.guided.v1.','pm.ancient.reading.v1.','pm.scripture.font.v2.','pm.teachings.saved.v1.','pm.prayer.rule.v1.','pm.journey.progress.v2.','pm.sacred.visited.v2.','pm.fathers.favorites.v2.'].map(prefix=>prefix+id);
     const keys=await AsyncStorage.getAllKeys();
     const bookKeys=['pm.audiobook.v1.'+id,'pm.audiobook.v1.'+id+'.position','pm.audiobook.v1.'+id+'.cover','pm.book.study.v1.'+id,'pm.book.reader.v2.'+id,'pm.book.audio.v2.'+id,'pm.book.size.v1.'+id,'pm.book.marks.v1.'+id,'pm.scripture.plans.v1.'+id];
     const owned=keys.filter(key=>exact.includes(key)||bookKeys.includes(key)||key.startsWith('pm.book.recording.v2.'+id+'.')||key.startsWith('pm.tvt.draft.v2.'+id+'.')||((key.startsWith('pm.tvt.audio.v1.')||key.startsWith('pm.scripture.speech.v1.'))&&key.endsWith('.v2.'+id)));
