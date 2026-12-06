@@ -22,7 +22,7 @@ import SanctuaryCarousel from '../components/SanctuaryCarousel';
 import WitnessPortrait from '../components/WitnessPortrait';
 import timeline from '../data/apostolicTimeline.json';
 import {dailyWords} from '../data/patristicMysticWord';
-import {kashvetiPanorama} from '../data/sacredPanoramas';
+import DailyBreadBackdrop from '../components/DailyBreadBackdrop';
 import {canStartEdgeBack,shouldFinishEdgeBack} from '../services/edgeBackGesture';
 import {dailyStreak,streakKey,validCheckins} from '../data/dailyStreak';
 import {findDailyWordTrack,localDayKey,patristicMysticWord} from '../data/patristicMysticWord';
@@ -106,7 +106,6 @@ function Dashboard({navigation}:any){
  const tablet=width>=760;
  const [page,setPage]=useState('Today');
  const [drawerOpen,setDrawerOpen]=useState(false);
- const [heroImageFailed,setHeroImageFailed]=useState(false);
  const focused=useIsFocused();
  const dashboardBack=useEdgeBack(()=>focused&&page!=='Today',()=>switchPage('Today'));
  const edgeState=useRef({focused,page,drawerOpen,left:insets.left});edgeState.current={focused,page,drawerOpen,left:insets.left};
@@ -250,14 +249,11 @@ function Dashboard({navigation}:any){
       <View style={{flex:1,minWidth:90}}><Text style={{fontFamily:serif,color:c.text,fontSize:27}}>{greeting}</Text><Text style={{fontSize:11,color:c.muted}}>{date}</Text></View>
       {([{label:'Search',icon:'search',action:()=>navigation.navigate('ResearchLibrary')}]).map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={item.action} style={{width:44,height:44,borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,alignItems:'center',justifyContent:'center'}}>{icon(item.icon,21,c.gold)}</Pressable>)}
      </View>
-   <View style={{backgroundColor:'#171710',borderRadius:28,borderCurve:'continuous',overflow:'hidden',borderWidth:0,minHeight:tablet?290:230}}>
-    <Image source={require('../../assets/images/original-banner.webp')} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%',opacity:.8}} accessible={false}/>
-    {!heroImageFailed&&<Image source={{uri:kashvetiPanorama.uri.replace('3840px','960px')}} onError={()=>setHeroImageFailed(true)} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}} accessible={false}/>}
-    <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,backgroundColor:'rgba(15,14,10,.26)'}}/>
-    <Svg pointerEvents="none" width="100%" height="100%" style={{position:'absolute'}}><Defs><LinearGradient id="todayShade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#16140E" stopOpacity=".48"/><Stop offset=".45" stopColor="#16140E" stopOpacity=".4"/><Stop offset="1" stopColor="#16140E" stopOpacity=".96"/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#todayShade)"/></Svg>
-    <View style={{padding:20,gap:10}}>
-     <Pressable accessibilityRole="button" accessibilityLabel={'Scripture of the day: '+verse.label} onPress={()=>open(actions[0])} style={{gap:10,paddingVertical:12}}>
-      <Text style={{...d.type.eyebrow,color:'#F4CB70'}}>SCRIPTURE OF THE DAY</Text>
+   <View style={{backgroundColor:'#171710',borderRadius:28,borderCurve:'continuous',overflow:'hidden',borderWidth:0,minHeight:tablet?270:220}}>
+    <DailyBreadBackdrop/>
+    <View style={{padding:22,gap:8}}>
+     <Pressable accessibilityRole="button" accessibilityLabel={'Daily Bread: '+verse.label} onPress={()=>open(actions[0])} style={{gap:10,paddingVertical:12}}>
+      <Text style={{...d.type.eyebrow,color:'#F4CB70'}}>DAILY BREAD</Text>
       <Text numberOfLines={fontScale>1.3?4:5} style={{fontFamily:serif,fontSize:tablet?32:24,lineHeight:tablet?44:34,color:'#FFF5DF'}}>{verse.text||verse.label}</Text>
       <Text style={{fontFamily:serif,fontSize:20,color:'#F4CB70',fontStyle:'italic'}}>{verse.label}</Text><Text style={{color:'#E8D9B9',fontSize:12}}>{verse.edition} · Read full passage ›</Text>
      </Pressable>
@@ -265,7 +261,6 @@ function Dashboard({navigation}:any){
       <Pressable accessibilityRole="button" accessibilityLabel="Open your streak and sanctuary menu" onPress={()=>setDrawerOpen(true)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:'#F4CB70',fontWeight:'700'}}>{checkinReady?streak.count+' day streak':'Streak —'} ›</Text></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Share today's Scripture" disabled={!verse.text} onPress={()=>void Share.share({message:verse.text+'\n'+verse.label+' · '+verse.edition}).catch(()=>{})} style={{minHeight:44,justifyContent:'center',paddingHorizontal:8}}><Text style={{color:'#F4CB70',fontWeight:'700'}}>Share ↗</Text></Pressable>
      </View>
-     {!heroImageFailed&&<Text style={{fontSize:10,color:'#D7CBB1'}}>Kashveti Church · {kashvetiPanorama.credit}</Text>}
     </View>
    </View>
    <DailyEncounter compact owner={owner} date={now} active={focused&&page==='Today'} onRead={v=>navigation.getParent()?.navigate('BibleTab',{studyReference:{edition:v.edition,book:v.book,chapter:v.chapter,verse:v.verse}})} onPrayer={()=>navigation.getParent()?.navigate('Liturgy')} onPsalter={()=>navigation.navigate('Psalter')} onCalendar={()=>navigation.getParent()?.navigate('Calendar')} onFather={()=>navigation.getParent()?.navigate('ChatWithFathers')} onJournal={()=>navigation.navigate('PersonalSanctuary')}/>
