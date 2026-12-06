@@ -68,3 +68,8 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Reviewed supplied 20.8-second device recording. Replaced static tab bar with a glass lens that tracks a horizontal drag and commits exactly one tab visit on release. Tap and accessibility controls retained.
 - Explicitly target tab history for root edge-back gestures; pop actual previous visits without fallback to Today. Local panels continue to close before tab back. Added targeted-action regression test. Device confirmation required.
 - Warmer cream, stronger antique gold, deeper text contrast; use higher-resolution existing Paul image for Today hero, preserve original ministry artwork, show portraits uncropped with more space. Source audit: Paul 1018×1597, John 231×500, Irenaeus 245×325. Low-resolution originals still require higher-resolution replacements; no invented detail or global image restoration claimed.
+
+### Bright early-Church color direction
+- Replaced brown-heavy shared theme with luminous ivory, cobalt/lapis, emerald, porphyry, crimson and gold. Dark appearance uses midnight lapis, not sepia. New installs default to Light; saved choices remain unchanged.
+- Today uses a blue sanctuary gradient, mosaic-inspired color band and the existing high-resolution Paul portrait displayed in a clear frame instead of stretching/darkening the artwork across the hero. Original door and other artwork unchanged.
+- Glass lens uses the destination's jewel tone; Fathers and Prayer adopt porphyry and emerald accents. Palette contrast tests added. Device appearance and glass material still need verification.
