@@ -6,8 +6,8 @@ A code change is not a device test. Check off each item only after its acceptanc
 
 | Priority | Workstream | Acceptance criteria | Status |
 |---|---|---|---|
-| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | Playback coordination and voice ranking committed; automated and device checks pending |
-| 2 | Navigation/layout | Left-edge back in readers and modals; safe areas; large text; keyboard; no clipping on small iPhone and iPad | Code refinements; device test needed |
+| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | Playback coordination and voice ranking: CI passed (47596364303); device/studio checks pending |
+| 2 | Navigation/layout | Left-edge back in readers and modals; safe areas; large text; keyboard; no clipping on small iPhone and iPad | Adaptive tab bar and Bible panel back gestures committed; cumulative CI and device checks pending |
 | 3 | Fathers | New answers start at top; relevant Scripture; distinguish selected author's writings from related authors; accurate citations; offline and optional live AI | Code refinements; device and editorial review needed |
 | 4 | Journey | Offline completion survives relaunch; sync after reconnect; account isolation | Automated tests exist; device test needed |
 | 5 | Sacred Spaces | Clear models, responsive rotation/zoom, visible landmarks, history and typology distinguished; realistic assets with attribution | In progress; current models illustrative |
@@ -29,3 +29,9 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Add slower recorded playback and more speed choices; prevent automatic advance when a sleep timer is active.
 - Prefer natural premium/enhanced voices, preserve a manual voice choice, and show recommended voices first.
 - Regression tests cover ownership handoff, language matching and voice ranking. Physical listening quality and studio-quality recordings remain unverified.
+
+## Navigation implementation pass
+- Fit the six-tab bar within available safe-area width, including narrow phones and landscape; retain system font scaling within constrained navigation labels.
+- Bible tab supports left-edge and Android hardware back to dismiss reader panels without leaving the Bible.
+- Passage heading and chapter controls can wrap on narrow screens.
+- Test gestures, larger text, landscape and iPad split view on physical devices before marking complete.
