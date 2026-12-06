@@ -47,3 +47,9 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Shared edge recognition includes safe-area width and rejects vertical scrolling, taps and multi-touch. Added automated gesture threshold tests.
 - Added local back handling for Today Explore, device journal editor, expanded research results, teaching player and the stacked Bible reader. Local journal draft remains in memory when returning to the list. Ordinary pushed routes retain native stack gestures.
 - Device retest remains necessary, particularly scrollable pages and modal viewers.
+
+### Chronological navigation follow-up
+- User reports swipe now responds, but destinations return in the wrong order.
+- React Navigation v6 tab history normally removes prior visits to a repeated tab. Custom tab router now retains nonconsecutive repeated visits and leaves standard GO_BACK handling in place. Native tab view and visuals are unchanged.
+- Fathers chat stays open in memory while following a linked Scripture or account screen; modal visibility follows focus. Journey next-stage navigation pushes rather than replaces.
+- Added history regression tests. Retest Today → Bible → Prayer → Bible → Fathers, then reverse through every tab. Also test opening Scripture from a Fathers conversation and returning to that conversation. Nested page and reader-specific history still needs device testing.
