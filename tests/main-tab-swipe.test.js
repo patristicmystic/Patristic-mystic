@@ -10,7 +10,9 @@ test('main tab swipes follow the six visible tabs in both directions without wra
 test('tab swipe rejects vertical, short, slow-start, stale, reserved-edge, canceled and multi-touch gestures',()=>{
  for(const opt of [{canceled:true},{multiTouch:true},{stale:true},{slowStart:true},{leftEdge:true}])assert.equal(neighboringTab('BibleTab',-95,0,-700,opt),null);
  for(const [dx,dy,v] of [[0,0,0],[-32,0,-900],[-44,0,-100],[-90,60,-500],[-40,0,900],[NaN,0,0]])assert.equal(neighboringTab('BibleTab',dx,dy,v),null);
- assert.equal(neighboringTab('BibleTab',-40,3,-700),'BookTab');
+ assert.equal(neighboringTab('BibleTab',-40,3,-700),null);
+ assert.equal(neighboringTab('BibleTab',-60,3,-800),'BookTab');
+ assert.equal(neighboringTab('BibleTab',-85,50,-900),null);
 });
 test('main page swipe shares bar order, respects reduced motion, navigation events, chapter priority and native scroll collections',()=>{
  const root=read('src/navigation/RootNavigator.tsx'),surface=read('src/navigation/TabSwipeSurface.tsx'),chapter=read('src/components/ChapterSwipeRow.tsx'),bar=read('src/navigation/GlassTabBar.tsx');
