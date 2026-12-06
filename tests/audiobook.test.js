@@ -10,7 +10,7 @@ test('recorded player resets completed tracks and saves successful paused seeks 
  const s=fs.readFileSync(path.resolve(__dirname,'../src/components/BookAudiobook.tsx'),'utf8').split('export function RecordedPlayer')[1];
  assert.ok(s.includes('v.duration<=0||seeking.current')&&s.includes('completed.current||t>=v.duration-.5?0')&&s.includes('restored.current=true;last.current=Date.now()'));
  const seek=s.slice(s.indexOf('async function seek('),s.indexOf('const small='));
- assert.ok(seek.includes('if(!ready||seeking.current)return')&&seek.includes('await player.seekTo(target)')&&seek.includes('latest.current={time:target,duration}')&&seek.includes('persist(target)')&&seek.includes('finally{seeking.current=false;}'));
+ assert.ok(seek.includes('if(!ready||!focused||!active||seeking.current)return')&&seek.includes('await player.seekTo(target)')&&seek.includes('latest.current={time:target,duration}')&&seek.includes('persist(target)')&&seek.includes('finally{seeking.current=false;}'));
  assert.ok(seek.indexOf('await player.seekTo(target)')<seek.indexOf('persist(target)'));
 });
 
