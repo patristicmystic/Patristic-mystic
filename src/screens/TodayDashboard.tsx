@@ -15,6 +15,12 @@ import {sectionColor} from '../theme/earlyChurchPalette';
 import PatristicWordModal from '../components/PatristicWordModal';
 import DailyEncounter from '../components/DailyEncounter';
 import SanctuaryDrawer from '../components/SanctuaryDrawer';
+import SanctuaryCarousel from '../components/SanctuaryCarousel';
+import WitnessPortrait from '../components/WitnessPortrait';
+import timeline from '../data/apostolicTimeline.json';
+import {dailyWords} from '../data/patristicMysticWord';
+import {kashvetiPanorama} from '../data/sacredPanoramas';
+import {canStartEdgeBack,shouldFinishEdgeBack} from '../services/edgeBackGesture';
 import {dailyStreak,streakKey,validCheckins} from '../data/dailyStreak';
 import {useLaunchReady} from '../components/LaunchReady';
 import {findDailyWordTrack,localDayKey,patristicMysticWord} from '../data/patristicMysticWord';
@@ -98,9 +104,11 @@ function Dashboard({navigation}:any){
  const tablet=width>=760;
  const [page,setPage]=useState('Today');
  const [drawerOpen,setDrawerOpen]=useState(false);
- const headerPan=useRef(PanResponder.create({onMoveShouldSetPanResponderCapture:(_,g)=>g.dx>18&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderRelease:(_,g)=>{if(g.dx>55)setDrawerOpen(true);}})).current;
+ const [heroImageFailed,setHeroImageFailed]=useState(false);
  const focused=useIsFocused();
- const dashboardBack=useEdgeBack(()=>focused&&(page!=='Today'||canPopTab(navigation.getParent())),()=>{if(page!=='Today')switchPage('Today');else popTab(navigation.getParent());});
+ const dashboardBack=useEdgeBack(()=>focused&&page!=='Today',()=>switchPage('Today'));
+ const edgeState=useRef({focused,page,drawerOpen,left:insets.left});edgeState.current={focused,page,drawerOpen,left:insets.left};
+ const drawerEdge=useRef(PanResponder.create({onMoveShouldSetPanResponderCapture:(_,g)=>edgeState.current.focused&&edgeState.current.page==='Today'&&!edgeState.current.drawerOpen&&canStartEdgeBack(g,edgeState.current.left),onPanResponderTerminationRequest:()=>true,onPanResponderRelease:(_,g)=>{if(shouldFinishEdgeBack(g))setDrawerOpen(true);}})).current;
  const scrollY=useRef(new Animated.Value(0)).current;
  const scrollRef=useRef<React.ComponentRef<typeof Animated.ScrollView>>(null);
  function switchPage(next:string){setPage(next);scrollRef.current?.scrollTo({y:0,animated:false});}
@@ -227,33 +235,45 @@ function Dashboard({navigation}:any){
  function openBook(mode:'Read'|'Listen'|'Study',play=false){navigation.getParent()?.navigate('BookTab',{bookRequest:{mode,play,id:Date.now()}});}
  const readingParams=last?{edition:last.edition,book:last.book.toUpperCase(),chapter:last.chapter,verse:last.verse}:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse};
 
- return <Animated.ScrollView {...dashboardBack} ref={scrollRef} style={{flex:1,backgroundColor:c.background}} onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:true})} scrollEventThrottle={16}
+ return <Animated.ScrollView {...(page==='Today'?drawerEdge.panHandlers:dashboardBack)} ref={scrollRef} style={{flex:1,backgroundColor:c.background}} onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:true})} scrollEventThrottle={16}
   contentContainerStyle={{width:'100%',maxWidth:960,alignSelf:'center',paddingHorizontal:tablet?d.space.xl:d.space.edge,
    paddingTop:16,paddingBottom:36,gap:tablet?28:20}} keyboardShouldPersistTaps="handled">
 
-  <View {...headerPan.panHandlers} style={{flexDirection:'row',alignItems:'center',gap:d.space.md}}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Open sanctuary menu" onPress={()=>setDrawerOpen(true)} style={{minWidth:44,minHeight:44,justifyContent:'center'}}><BrandMark size={44}/></Pressable>
-   <View style={{flex:1,gap:2}}>
-    <Text style={[d.type.eyebrow,{color:c.gold}]}>TORN VEIL MINISTRIES</Text>
-    <Text style={[d.type.section,{color:c.text,fontSize:25,lineHeight:31}]}>Patristic Mystic</Text>
-   </View>
-   <Pressable accessibilityRole="button" accessibilityLabel="Search library" onPress={()=>navigation.navigate('ResearchLibrary')}
-    style={({pressed})=>({width:44,height:44,borderRadius:22,borderWidth:1,borderColor:c.border,overflow:'hidden',alignItems:'center',justifyContent:'center',opacity:pressed?.6:1})}><GlassBackdrop radius={22}/>{icon('search')}</Pressable>
-
-  </View>
-
-
   {page!=='Today'&&<Pressable accessibilityRole="button" onPress={()=>switchPage('Today')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>‹ Back to Today</Text></Pressable>}
-
   {page==='Today'?<>
-   <View style={{gap:9}}><Text style={{...d.type.eyebrow,color:c.gold}}>{date.toUpperCase()}</Text><Text style={{...d.type.display,color:c.text}}>{greeting}</Text><Pressable accessibilityRole="button" accessibilityLabel="Open your streak and sanctuary menu" onPress={()=>setDrawerOpen(true)} style={{alignSelf:'flex-start',paddingHorizontal:12,minHeight:44,borderRadius:22,backgroundColor:c.amberWash,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>{checkinReady?streak.count+' day streak':'Streak —'} · My sanctuary ›</Text></Pressable></View>
-   <Pressable accessibilityRole="button" accessibilityLabel={'Scripture of the day: '+verse.label} onPress={()=>open(actions[0])} style={{borderRadius:28,borderCurve:'continuous',borderWidth:1,borderColor:c.heroLine,backgroundColor:c.hero,padding:22,gap:12}}><Text style={{...d.type.eyebrow,color:'#F4CB70'}}>SCRIPTURE OF THE DAY</Text><Text style={{fontFamily:serif,fontSize:26,lineHeight:38,color:c.onHero}}>{verse.text||verse.label}</Text><Text style={{...d.type.supporting,color:'#E2D1AF'}}>{verse.label} · {verse.edition}</Text><Text style={{color:'#F4CB70',fontWeight:'700'}}>Read in context ›</Text></Pressable>
+   <View style={{backgroundColor:'#171710',borderRadius:28,borderCurve:'continuous',overflow:'hidden',borderWidth:1,borderColor:c.heroLine,minHeight:tablet?390:340}}>
+    <Image source={require('../../assets/images/original-banner.webp')} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%',opacity:.8}} accessible={false}/>
+    {!heroImageFailed&&<Image source={{uri:kashvetiPanorama.uri.replace('3840px','960px')}} onError={()=>setHeroImageFailed(true)} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}} accessible={false}/>}
+    <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,backgroundColor:'rgba(15,14,10,.42)'}}/>
+    <Svg pointerEvents="none" width="100%" height="100%" style={{position:'absolute'}}><Defs><LinearGradient id="todayShade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#16140E" stopOpacity=".7"/><Stop offset=".45" stopColor="#16140E" stopOpacity=".35"/><Stop offset="1" stopColor="#16140E" stopOpacity=".96"/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#todayShade)"/></Svg>
+    <View style={{padding:18,gap:16}}>
+     <View style={{flexDirection:'row',alignItems:'center',gap:9,flexWrap:'wrap'}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Open sanctuary menu" onPress={()=>setDrawerOpen(true)} style={{minWidth:44,minHeight:44,justifyContent:'center'}}><BrandMark size={44}/></Pressable>
+      <View style={{flex:1,minWidth:90}}><Text style={{fontFamily:serif,color:'#FFF5DF',fontSize:25}}>Today</Text><Text style={{fontSize:11,color:'#E7CA8D'}}>{date}</Text></View>
+      {([{label:'Bible',icon:'book',action:()=>open(actions[0])},{label:'Wisdom',icon:'fathers',action:()=>navigation.navigate('PatristicWisdom')},{label:'Search',icon:'search',action:()=>navigation.navigate('ResearchLibrary')}]).map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={item.action} style={{width:44,height:44,borderRadius:22,borderWidth:1,borderColor:'#927B50',backgroundColor:'rgba(38,35,26,.72)',alignItems:'center',justifyContent:'center'}}>{icon(item.icon,21,'#F4CB70')}</Pressable>)}
+     </View>
+     <Pressable accessibilityRole="button" accessibilityLabel={'Scripture of the day: '+verse.label} onPress={()=>open(actions[0])} style={{gap:10,paddingVertical:12}}>
+      <Text style={{...d.type.eyebrow,color:'#F4CB70'}}>SCRIPTURE OF THE DAY</Text>
+      <Text numberOfLines={fontScale>1.3?4:5} style={{fontFamily:serif,fontSize:tablet?34:25,lineHeight:tablet?45:34,color:'#FFF5DF'}}>{verse.text||verse.label}</Text>
+      <Text style={{fontFamily:serif,fontSize:20,color:'#F4CB70',fontStyle:'italic'}}>{verse.label}</Text><Text style={{color:'#E8D9B9',fontSize:12}}>{verse.edition} · Read full passage ›</Text>
+     </Pressable>
+     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Open your streak and sanctuary menu" onPress={()=>setDrawerOpen(true)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:'#F4CB70',fontWeight:'700'}}>{checkinReady?streak.count+' day streak':'Streak —'} ›</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Share today's Scripture" disabled={!verse.text} onPress={()=>void Share.share({message:verse.text+'\n'+verse.label+' · '+verse.edition}).catch(()=>{})} style={{minHeight:44,justifyContent:'center',paddingHorizontal:8}}><Text style={{color:'#F4CB70',fontWeight:'700'}}>Share ↗</Text></Pressable>
+     </View>
+     {!heroImageFailed&&<Text style={{fontSize:10,color:'#D7CBB1'}}>Kashveti Church · {kashvetiPanorama.credit}</Text>}
+    </View>
+   </View>
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{([{title:'Prayer',icon:'prayer',action:()=>navigation.getParent()?.navigate('Liturgy')},{title:'Ask Fathers',icon:'fathers',action:()=>navigation.getParent()?.navigate('ChatWithFathers')},{title:'Chapel',icon:'temple',action:()=>navigation.navigate('SecretPlace')},{title:'Timeline',icon:'compass',action:()=>navigation.navigate('ApostolicTimeline')}]).map(item=><Pressable key={item.title} accessibilityRole="button" onPress={item.action} style={{flexBasis:fontScale>1.3?'47%':0,flexGrow:1,minHeight:72,borderRadius:19,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,overflow:'hidden',alignItems:'center',justifyContent:'center',padding:6,gap:5}}><GlassBackdrop radius={19}/>{icon(item.icon,24,c.gold)}<Text style={{color:c.text,fontSize:12,fontWeight:'600',textAlign:'center'}}>{item.title}</Text></Pressable>)}</View>
    <DailyEncounter compact owner={owner} date={now} active={focused&&page==='Today'} onRead={v=>navigation.getParent()?.navigate('BibleTab',{studyReference:{edition:v.edition,book:v.book,chapter:v.chapter,verse:v.verse}})} onPrayer={()=>navigation.getParent()?.navigate('Liturgy')} onPsalter={()=>navigation.navigate('Psalter')} onCalendar={()=>navigation.getParent()?.navigate('Calendar')} onFather={()=>navigation.getParent()?.navigate('ChatWithFathers')} onJournal={()=>navigation.navigate('PersonalSanctuary')}/>
    <Pressable accessibilityRole="button" accessibilityState={{disabled:!checkinReady||checkinBusy||streak.checkedToday}} disabled={!checkinReady||checkinBusy||streak.checkedToday} onPress={()=>void checkIn()} style={{minHeight:48,justifyContent:'center',alignItems:'center',padding:12,borderRadius:24,backgroundColor:streak.checkedToday?c.emeraldWash:c.gold,borderWidth:1,borderColor:c.border}}><Text style={{color:streak.checkedToday?c.emerald:c.inverse,fontWeight:'700',textAlign:'center'}}>{streak.checkedToday?'Today’s check-in complete ✓':checkinBusy?'Saving…':checkinReady?'Mark today’s check-in':'Loading check-ins…'}</Text></Pressable>
-   <View style={{gap:12}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}>{heading('Patristic Wisdom')}<Pressable accessibilityRole="button" onPress={()=>navigation.navigate('PatristicWisdom')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>View all ›</Text></Pressable></View>
-    <Pressable accessibilityRole="button" onPress={showTip} style={{backgroundColor:c.porphyryWash,borderColor:c.border,borderWidth:1,borderRadius:24,padding:18,gap:10}}><Text style={{...d.type.eyebrow,color:c.porphyry}}>PATRISTIC MYSTIC WORD · {tip.title}</Text><Text style={{fontFamily:serif,fontSize:22,lineHeight:32,color:c.text}}>“{tip.father.quote}”</Text><Text style={{...d.type.supporting,color:c.muted}}>{tip.father.author} · {tip.father.reference}</Text><Text style={{color:c.gold,fontWeight:'700'}}>Read today’s reflection ›</Text></Pressable>
+   <View style={{gap:8}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}>{heading('Patristic Wisdom')}<Pressable accessibilityRole="button" onPress={()=>navigation.navigate('PatristicWisdom')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>View all ›</Text></Pressable></View>
+    <SanctuaryCarousel label="wisdom" items={Array.from(new Map([tip,...dailyWords].map(w=>[w.father.workId+':'+w.father.quote,w])).values())} keyFor={w=>w.father.workId+':'+w.father.quote} renderItem={w=><Pressable accessibilityRole="button" onPress={()=>{setDailyPrompt(w);setWordOpen(true);}} style={{flex:1,backgroundColor:c.porphyryWash,borderColor:c.border,borderWidth:1,borderRadius:24,padding:17,gap:10}}><View style={{flexDirection:'row',alignItems:'center',gap:10}}><View style={{flex:1}}><Text style={{...d.type.eyebrow,color:c.porphyry}}>PATRISTIC MYSTIC WORD</Text><Text style={{...d.type.headline,color:c.text}}>{w.title}</Text></View><WitnessPortrait name={w.father.author}/></View><Text style={{fontFamily:serif,fontSize:21,lineHeight:29,color:c.text}}>“{w.father.quote}”</Text><Text style={{...d.type.supporting,color:c.muted}}>{w.father.author} · {w.father.reference}</Text><Text style={{color:c.gold,fontWeight:'700'}}>Read reflection ›</Text></Pressable>}/>
    </View>
-   <View style={{gap:10}}>{heading('From the book')}{bookWords.length>0?<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:12}}>{Array.from({length:Math.min(3,bookWords.length)},(_,i)=>bookWords[((day+i)%bookWords.length+bookWords.length)%bookWords.length]).map(q=><Pressable key={q.text} accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId:q.trackId}})} style={{width:Math.min(width-60,290),borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.amberWash,padding:18,gap:10}}><Text style={{fontFamily:serif,fontSize:21,lineHeight:31,color:c.text}}>“{q.text}”</Text><Text style={{...d.type.supporting,color:c.muted}}>Alberto Carlesimo · {q.label}</Text><Text style={{color:c.gold,fontWeight:'600'}}>Read the passage ›</Text></Pressable>)}</ScrollView>:<Pressable accessibilityRole="button" onPress={()=>openBook('Read')} style={{padding:16,borderRadius:20,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}><Text style={{...d.type.body,color:c.text}}>Install the complete book to read verified author quotations ›</Text></Pressable>}</View>
+   <View style={{gap:8}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}>{heading('Apostolic Timeline')}<Pressable accessibilityRole="button" onPress={()=>navigation.navigate('ApostolicTimeline')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>Explore ›</Text></Pressable></View>
+    <SanctuaryCarousel label="historical witness" items={timeline} keyFor={e=>e.id} renderItem={(e,i)=><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('ApostolicTimeline',{eventId:e.id})} style={{flex:1,backgroundColor:[c.amberWash,c.lapisWash,c.porphyryWash,c.emeraldWash][i%4],borderColor:c.border,borderWidth:1,borderRadius:24,padding:16,gap:9}}><View style={{flexDirection:'row',gap:12,alignItems:'center'}}><WitnessPortrait id={e.id} name={e.title} size={76}/><View style={{flex:1,gap:5}}><Text style={{...d.type.eyebrow,color:c.gold}}>{e.period}</Text><Text style={{...d.type.section,color:c.text}}>{e.title}</Text></View></View><Text style={{...d.type.body,color:c.text}}>{e.theme}</Text><Text style={{...d.type.supporting,color:c.muted}}>Witness {i+1} of {timeline.length} · Open study ›</Text></Pressable>}/>
+   </View>
+   <View style={{gap:10}}>{heading('From the book')}{bookWords.length>0?<SanctuaryCarousel label="author quote" items={Array.from({length:bookWords.length},(_,i)=>bookWords[((day+i)%bookWords.length+bookWords.length)%bookWords.length])} keyFor={q=>q.text} renderItem={q=><Pressable accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId:q.trackId}})} style={{flex:1,borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.amberWash,padding:18,gap:10}}><Text style={{fontFamily:serif,fontSize:21,lineHeight:31,color:c.text}}>“{q.text}”</Text><Text style={{...d.type.supporting,color:c.muted}}>Alberto Carlesimo · {q.label}</Text><Text style={{color:c.gold,fontWeight:'600'}}>Read the passage ›</Text></Pressable>}/>:<Pressable accessibilityRole="button" onPress={()=>openBook('Read')} style={{padding:16,borderRadius:20,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}><Text style={{...d.type.body,color:c.text}}>Open Book to install your author quotations ›</Text></Pressable>}</View>
    <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Community')} style={{padding:20,gap:6,borderRadius:24,backgroundColor:c.emeraldWash,borderWidth:1,borderColor:c.border}}><Text style={{...d.type.eyebrow,color:c.emerald}}>LIFE TOGETHER</Text><Text style={{...d.type.title,color:c.text}}>Community ›</Text><Text style={{...d.type.supporting,color:c.muted}}>Grow in prayer, sonship and the ancient faith.</Text></Pressable>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:moreToday}} onPress={()=>setMoreToday(v=>!v)} style={{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>{heading('More for today')}<Text style={{color:c.gold,fontSize:24}}>{moreToday?'−':'+'}</Text></Pressable>
    {moreToday&&<>
