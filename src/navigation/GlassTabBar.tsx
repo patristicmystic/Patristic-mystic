@@ -15,7 +15,7 @@ const limit=(n:number,max:number)=>Math.min(max,Math.max(0,n));
 // Only release commits a navigation action, so moving across tabs does not
 // manufacture intermediate visits or mount six screens during a drag.
 export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarProps){
- const {colors:c,dark}=useAppearance();
+ const {colors:c,dark,reduceTransparency}=useAppearance();
  const routes=names.map(n=>state.routes.find(r=>r.name===n)).filter((r):r is typeof state.routes[number]=>!!r);
  const current=routes.findIndex(r=>r.key===state.routes[state.index].key);
  const [width,setWidth]=useState(0),[hover,setHover]=useState<number|null>(null),[hidden,setHidden]=useState(false);
@@ -43,7 +43,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const resetDrag=()=>{drag.current=false;cancelled.current=false;setHover(null);settle(latest.current.current);};
  const pan=useRef(PanResponder.create({
   onMoveShouldSetPanResponderCapture:(_,g)=>g.numberActiveTouches===1&&Math.abs(g.dx)>7&&Math.abs(g.dx)>Math.abs(g.dy)*1.3,
-  onPanResponderGrant:()=>{drag.current=true;cancelled.current=false;lens.stopAnimation();row.current?.measureInWindow(x=>{if(Number.isFinite(x))origin.current=x;});},
+  onPanResponderGrant:(_,g)=>{drag.current=true;cancelled.current=false;lens.stopAnimation();const p=position(g.moveX);if(p!==null){lens.setValue(p);setHover(Math.round(p));}row.current?.measureInWindow(x=>{if(drag.current&&Number.isFinite(x))origin.current=x;});},
   onPanResponderMove:(_,g)=>{if(g.numberActiveTouches>1)cancelled.current=true;if(cancelled.current)return;const p=position(g.moveX);if(p===null)return;lens.setValue(p);const index=Math.round(p);setHover(previous=>previous===index?previous:index);},
   onPanResponderTerminationRequest:()=>true,
   onPanResponderTerminate:resetDrag,
@@ -58,7 +58,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  return <Animated.View style={[style,{height:barHeight,overflow:'visible',paddingHorizontal:4,paddingVertical:4,position:'relative'}]}>
   <GlassBackdrop radius={30}/>
   <View ref={row} collapsable={false} onLayout={e=>{setWidth(e.nativeEvent.layout.width);row.current?.measureInWindow(x=>{if(Number.isFinite(x))origin.current=x;})}} {...pan.panHandlers} style={{flex:1,flexDirection:'row',position:'relative'}}>
-   {(current>=0||hover!==null)&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:c.raised,borderWidth:1,borderColor:c.heroLine,transform:[{translateX:Animated.multiply(lens,slot)}]}}><GlassBackdrop radius={26}/><View style={{...StyleSheet.absoluteFill,backgroundColor:c.amberWash,opacity:dark?.42:.58}}/></Animated.View>}
+   {(current>=0||hover!==null)&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:c.raised,borderWidth:1,borderColor:c.heroLine,transform:[{translateX:Animated.multiply(lens,slot)}]}}><View style={{...StyleSheet.absoluteFill,backgroundColor:c.amberWash,opacity:reduceTransparency?1:dark?.68:.78,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:dark?'#C2A36B':'#FFF9EC'}}/></Animated.View>}
    {routes.map((route,index)=>{
     const selected=route.key===state.routes[state.index].key,highlight=(hover??current)===index;
     const color=highlight?c.gold:c.muted;
