@@ -10,6 +10,7 @@ import studyPaths from '../data/studyPaths.json';
 import React,{useEffect,useState,useRef,useCallback} from 'react';
 import {useFocusEffect,useIsFocused} from '@react-navigation/native';
 import {useEdgeBack} from '../components/EdgeBack';
+import {canPopTab,popTab} from '../navigation/tabBack';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {View,Text,ScrollView,Pressable,TextInput} from '@theme/Appearance';
@@ -581,7 +582,7 @@ function AccountContent({navigation}:any){const {session,signIn,signOut}=useAuth
  async function login(register:boolean){if(!email.trim()||password.length<8){setMsg('Enter an email and a password of at least 8 characters.');return;}setBusy(true);try{setMsg(await signIn(email.trim(),password,register));setPassword('');dispatch(clearChat());}catch(e){setMsg(String(e));}finally{setBusy(false);}}
  async function save(){if(!session||!title.trim())return;setBusy(true);try{const x=await api('/rest/v1/sanctuary_entries'+(editingEntry?'?id=eq.'+editingEntry:''),editingEntry?'PATCH':'POST',{kind,title:title.trim(),body},session.access_token);if(!Array.isArray(x)||!x[0])throw Error('No saved entry returned.');setEntries(old=>editingEntry?old.map(e=>e.id===editingEntry?x[0]:e):[x[0],...old]);setEditingEntry(null);setTitle('');setBody('');setMsg('Saved.');}catch(e){setMsg(String(e));}finally{setBusy(false);}}
  const focused=useIsFocused();
- const accountBack=useEdgeBack(()=>focused&&(recovering||journalOpen||navigation.canGoBack()),()=>{if(recovering){setRecovering(false);return;}if(journalOpen){setJournalOpen(false);return;}if(navigation.canGoBack())navigation.goBack();});
+ const accountBack=useEdgeBack(()=>focused&&(recovering||journalOpen||canPopTab(navigation)),()=>{if(recovering){setRecovering(false);return;}if(journalOpen){setJournalOpen(false);return;}popTab(navigation);});
  return <Page edgeHandlers={accountBack}><Text style={S.eyebrow}>PATRISTIC MYSTIC</Text><Text style={S.title}>My Sanctuary</Text><AppearancePicker/><Card title="Patristic Mystic Shop" body="Official Shopify merchandise store" onPress={()=>navigation.navigate('Home',{screen:'Shop'})}/><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Home',{screen:'Settings'})} style={S.chip}><Text style={S.body}>App preferences and settings ›</Text></Pressable>{!session&&recovering?
  <PasswordRecovery initialEmail={email}
  onClose={()=>setRecovering(false)}
