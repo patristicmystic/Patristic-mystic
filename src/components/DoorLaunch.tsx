@@ -44,7 +44,6 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  const size=Math.max(1,Math.min(width*.72/.386,height*.78/.73,1300));
  const hinge=(420/1254-.5)*size;
  const value=useRef(new Animated.Value(0)).current;
- const arrival=useRef(new Animated.Value(0)).current;
  const travel=useRef(new Animated.Value(0)).current;
  const [motion,setMotion]=useState<boolean|null>(null);
  const completed=useRef(false);
@@ -52,8 +51,8 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  done.current=onDone;
  const finish=React.useCallback(()=>{
   if(completed.current)return;
-  completed.current=true;arrival.stopAnimation();value.stopAnimation();travel.stopAnimation();done.current();
- },[arrival,value,travel]);
+  completed.current=true;value.stopAnimation();travel.stopAnimation();done.current();
+ },[value,travel]);
  useEffect(()=>{
   let active=true;
   const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',enabled=>{if(active)setMotion(enabled)});
@@ -65,7 +64,6 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
   const animation=Animated.sequence([
-   Animated.timing(arrival,{toValue:1,duration:100,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false}),
    Animated.timing(value,{toValue:1,duration:620,easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false}),
    Animated.timing(travel,{toValue:1,duration:280,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false})
   ]);
@@ -73,7 +71,7 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
   const deadline=setTimeout(finish,1600);
   const state=AppState.addEventListener('change',next=>{if(next==='background')finish()});
   return()=>{clearTimeout(deadline);state.remove();animation.stop()};
- },[ready,motion,value,arrival,travel,finish]);
+ },[ready,motion,value,travel,finish]);
 
  // One native-driven horizontal foreshortening of the original door leaf.
  // The original artwork opens on its hinge. A gentle final move through the
