@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {audit}=require('../scripts/audit-private-book.cjs');
-const ids=['title-page','section-1','section-2','section-3','section-4','part-1','part-2','part-3','part-4','part-5','section-10','section-11','section-12','section-13','section-14','section-15','section-16',...Array.from({length:19},(_,i)=>'chapter-'+(i+1)),'additional-section'];
+const ids=['title-page','section-1','section-2','section-3','section-4','part-1','part-2','part-3','part-4','part-5','section-10','section-11','section-12','section-13','section-14','section-15','section-16',...Array.from({length:19},(_,i)=>'chapter-'+(i+1))];
 const fixture=()=>({format:'pm-audiobook-v1',title:'Fixture only',edition:'synthetic',tracks:ids.map(id=>({id,title:id,text:'Synthetic content. '.repeat(60)})),narrationTrackIds:ids.slice(0,29)});
 test('private book audit accepts only exact complete parsed packages',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pm-book-audit-')),file=path.join(dir,'book.json'),book=fixture(),raw=JSON.stringify(book);
