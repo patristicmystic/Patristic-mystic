@@ -17,16 +17,20 @@ const topics:Topic[]=[
  {pattern:/resurrect|immortal|death|glorif/i,label:'Resurrection and hope',refs:[['Romans','ROM','8','23'],['1 Corinthians','1CO','15','53'],['Philippians','PHP','3','21']]},
  {pattern:/grace|salvation|sin|justif|faith|works/i,label:'Grace and life in Christ',refs:[['Romans','ROM','6','11'],['Romans','ROM','5','1'],['Galatians','GAL','2','16'],['Ephesians','EPH','2','8']]}
 ];
+function rankTopics(q:string){
+ const emphasis:Record<string,RegExp>={'Creation and restoration in Christ':/\b(adam|recapitulation|incarnation|logos|creation|restore|restoration|paradise)\b/gi,'Prayer and mercy':/\b(prayer|pray|mercy|compassion|silence|contemplation)\b/gi,'Faithfulness and life together':/\b(unity|suffering|endurance|virtue|holiness|faithfulness)\b/gi,'Hearing God and discernment':/\b(voice|hearing|hear|discernment|discern|prophecy|visions?|dreams?|encounters?)\b/gi,'Adoption and inheritance':/\b(sonship|adoption|inheritance|sons? of god|children of god)\b/gi,'Union and divine participation':/\b(union|theosis|deification|participation|abiding|divine nature|divine life)\b/gi,'Temple and priesthood':/\b(temple|priesthood|sanctuary|veil|tabernacle|priest)\b/gi,'Resurrection and hope':/\b(resurrection|immortality|immortal|death|glorification)\b/gi,'Grace and life in Christ':/\b(grace|salvation|justification|faith|works|sin)\b/gi};
+ return topics.filter(t=>t.pattern.test(q)||q.match(emphasis[t.label])).map(t=>({t,score:(q.match(emphasis[t.label])?.length||0)*4+(t.pattern.test(q)?1:0)})).sort((a,b)=>b.score-a.score).map(x=>x.t);
+}
 export function collectStudyEvidence(question:string,profile:string,author:string|undefined,previous:string[]):StudyEvidence[]{
  const q=question.trim();
  const corpus=scriptureCorpus;
  const bible=corpus['Greek NT']||{};
  const old=corpus['Brenton']||{};
  const english=corpus[preferredNT]||{};
- const directTopics=topics.filter(t=>t.pattern.test(q));
- const matches=directTopics.length?directTopics:/^(why|how|explain|tell me more|what about|can you)/i.test(q)?topics.filter(t=>previous.slice(-1).some(p=>t.pattern.test(p))):[];
+ const directTopics=rankTopics(q);
+ const matches=directTopics.length?directTopics:/^(why|how|explain|tell me more|what about|can you)/i.test(q)?rankTopics(previous.slice(-1).join(' ')):[];
  const topic=matches[0];
- const evidence:StudyEvidence[]=[];
+ const evidence:StudyEvidence[]=[];const verseKeys=new Set<string>();
  const ownEvidence:StudyEvidence[]=[];
  function addVerse(code:string,ch:string,v:string){
   const nt=isNewTestament(code);const edition=nt?bible:old;
@@ -35,7 +39,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const paul=profile.toLowerCase()==='paul'&&['ROM','1CO','2CO','GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM'].includes(code);const label=bibleBookName(code)+' '+ch+':'+v+(paul?' · Pauline letter (Greek NT) ':nt?' · New Testament (Greek NT)':' · Brenton LXX');
   const englishBook=nt?resolveBook(english,code):undefined;
   const englishText=englishBook?english[englishBook]?.[ch]?.find(row=>String(row[0])===v)?.[1]:undefined;
-  if(!evidence.some(x=>x.label===label))evidence.push({label,excerpt:englishText?preferredNT+': '+englishText+'\nGreek: '+verse:verse,link:{kind:'scripture',book:code,chapter:ch,verse:v,edition:nt&&englishText?preferredNT:nt?'Greek NT':'Brenton',label:bibleBookName(code)+' '+ch+':'+v}});
+  const key=code+':'+ch+':'+v;if(verseKeys.has(key))return;verseKeys.add(key);evidence.push({label,excerpt:englishText?preferredNT+': '+englishText+'\nGreek: '+verse:verse,link:{kind:'scripture',book:code,chapter:ch,verse:v,edition:nt&&englishText?preferredNT:nt?'Greek NT':'Brenton',label:bibleBookName(code)+' '+ch+':'+v}});
  }
  // Explicit references take priority over topical matches; resolve book names against installed metadata.
  const references=q.matchAll(/\b((?:[123]\s*)?[A-Za-z]+(?:\s+[A-Za-z]+){0,2})\s+(\d{1,3}):(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?/g);
@@ -46,7 +50,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const first=Number(match[3]),last=Math.min(first+4,Number(match[4]||first));
   for(let n=first;n<=last;n++)addVerse(code,match[2],String(n));
  }
- for(const match of matches)for(const [,code,ch,v] of match.refs)addVerse(code,ch,v);
+ if(evidence.length<5)for(const match of matches.slice(0,1))for(const [,code,ch,v] of match.refs)addVerse(code,ch,v);
  const words=Array.from(new Set((q+(directTopics.length?'':' '+previous.slice(-1).join(' '))).toLowerCase().match(/[a-z]{4,}/g)||[])).filter(w=>!['what','does','about','that','this','have','with','from','would','could','should','which','tell','explain','teach','think','writings','question','please','more','meaning','said','says','according','father','fathers','teacher','christian'].includes(w)).slice(0,6);
  if(words.length){
   const aliases:Record<string,string>={irenaeus:'Irenaeus',athanasius:'Athanasius',ignatius:'Ignatius of Antioch',basil:'Basil the Great'};
@@ -66,12 +70,12 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
    const at=hits.sort((a,b)=>b.term.length-a.term.length)[0].at;
    const relevance=hits.reduce((n,h)=>n+(h.term.includes(' ')?4:1),0);
    if(relevance<2&&words.length>1)continue;
-   const score=relevance+(own?3:0);
+   const direct=hits.filter(h=>words.includes(h.term)).length;const score=relevance+direct*3+(own?4:0);
    if(score>(bestByWork.get(work.id)?.score??-1))bestByWork.set(work.id,{score,work,page,excerpt:(at>110?'…':'')+raw.slice(Math.max(0,at-110),Math.min(raw.length,at+410)).trim()+(at+410<raw.length?'…':'')});
   }
   const distinct=Array.from(bestByWork.values()).sort((a,b)=>b.score-a.score);
-  const unique=distinct.slice(0,3);
-  if(jewishContext&&!unique.some(x=>x.work.collection==='Jewish')){const context=distinct.find(x=>x.work.collection==='Jewish');if(context){if(unique.length===3)unique[2]=context;else unique.push(context);}}
+  const unique=distinct.slice(0,3);const ownHit=distinct.find(x=>x.work.author===selected);if(ownHit&&!unique.some(x=>x.work.author===selected)){if(unique.length===3)unique[2]=ownHit;else unique.push(ownHit);}
+  if(jewishContext&&!unique.some(x=>x.work.collection==='Jewish')){const context=distinct.find(x=>x.work.collection==='Jewish');if(context){if(unique.length===3){const replace=unique.map(x=>x.work.author===selected).lastIndexOf(false);if(replace>=0)unique[replace]=context;else unique.push(context);}else unique.push(context);}}
   for(const hit of unique){const cite=hit.work.author+', '+hit.work.title+', app reading page '+(hit.page+1);const own=hit.work.author===selected;ownEvidence.push({label:cite+' · '+hit.work.edition+(own?' · selected teacher':hit.work.collection==='Jewish'?' · Jewish historical context, not Christian commentary':' · related Christian author')+(hit.work.author==='Irenaeus'?' · polemical context: may report opponents’ views':''),excerpt:hit.excerpt,link:{kind:'work',workId:hit.work.id,page:hit.page,label:cite,collection:hit.work.collection==='Jewish'?'Jewish':'Christian'}});}
  }
  return [...evidence.slice(0,5),...ownEvidence].slice(0,8);
@@ -79,7 +83,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
 export function localStudy(question:string,profile:string,author:string|undefined,previous:string[]):Result{
  const evidence=collectStudyEvidence(question,profile,author,previous);
  const own=evidence.some(x=>x.label.includes(' · selected teacher'));
- const paul=profile.toLowerCase()==='paul';const topic=topics.find(t=>t.pattern.test(question));const sonship=topic?.label==='Adoption and inheritance';const syntheses:Record<string,string>={
+ const paul=profile.toLowerCase()==='paul';const topic=rankTopics(question)[0]||(/^(why|how|explain|tell me more|what about|can you)/i.test(question)?rankTopics(previous.slice(-1).join(' '))[0]:undefined);const sonship=topic?.label==='Adoption and inheritance';const syntheses:Record<string,string>={
  'Creation and restoration in Christ':'Read creation and redemption together without collapsing them. Genesis 1:26 presents humanity in God’s image; John 1:14 announces the Word becoming flesh. Romans 5:18 and 1 Corinthians 15:45 place Christ in relation to Adam. In Christian interpretation, the incarnate Son restores humanity through his death and resurrection. Restoration does not mean humanity becomes the uncreated divine essence.',
  'Prayer and mercy':'Prayer is a relationship with the Father, not a performance for others (Matthew 6:6). Romans 8:26 describes the Spirit helping our weakness. Luke 6:36 connects the life of prayer with mercy toward others. Continual prayer in 1 Thessalonians 5:17 is a posture of dependence and communion, not a requirement to maintain uninterrupted verbal speech.',
  'Faithfulness and life together':'John 17:21 and Ephesians 4:3 connect Christian unity to Christ and the Spirit. Unity is not the erasure of personal distinction, nor a license to ignore truth. Galatians 5:22 describes the Spirit’s fruit; 1 Peter 2:21 presents Christ as the pattern of faithful endurance.',
@@ -92,5 +96,6 @@ export function localStudy(question:string,profile:string,author:string|undefine
  const prefix=sonship&&paul?'Living as a child of God\n\nPaul describes adoption as a gift received in Christ through the Spirit, not an identity earned by religious performance. Romans 8 connects adoption with life in the Spirit, suffering with Christ and the hope of bodily redemption. Galatians 4 connects it with the sending of the Son and the Spirit, and inheritance. These passages invite prayer, trust, obedience and love as the fruit of grace. This is an editorial study synthesis, not a quotation or a simulated message from Paul.':paul?'Study Paul’s letters in context. Related passages and later Christian writings are identified separately.':own?'Explore the selected teacher’s writings and related Scripture.':'No matching primary writing from the selected teacher was retrieved. Related Scripture and Christian writings follow.';
  const explanation=topic&&syntheses[topic.label]&&! (sonship&&paul)&&! /\d+:\d+/.test(question)?topic.label+'\n\n'+syntheses[topic.label]+'\n\nEditorial study synthesis, not a quotation or a simulated message. '+prefix:prefix;
  if(!evidence.length)return {text:explanation+'\n\nNo sufficiently relevant passage was found in the installed sources. Open Primary Sources or ask a different question.'};
- return {text:explanation+'\n\n'+evidence.map(x=>x.label+'\n'+x.excerpt).join('\n\n'),sources:evidence.map(x=>x.label).join('; '),links:evidence.flatMap(x=>x.link?[x.link]:[])};
+ const groups=[{heading:'SCRIPTURE IN CONTEXT',rows:evidence.filter(x=>x.link?.kind==='scripture')},{heading:'PRIMARY WRITINGS OF THE SELECTED TEACHER',rows:evidence.filter(x=>x.link?.kind==='work'&&x.label.includes(' · selected teacher'))},{heading:'RELATED CHRISTIAN WRITINGS',rows:evidence.filter(x=>x.link?.kind==='work'&&x.link.collection!=='Jewish'&&!x.label.includes(' · selected teacher'))},{heading:'JEWISH HISTORICAL CONTEXT',rows:evidence.filter(x=>x.link?.kind==='work'&&x.link.collection==='Jewish')}];
+ return {text:explanation+'\n\n'+groups.filter(g=>g.rows.length).map(g=>g.heading+'\n\n'+g.rows.map(x=>x.label+'\n'+x.excerpt).join('\n\n')).join('\n\n'),sources:evidence.map(x=>x.label).join('; '),links:evidence.flatMap(x=>x.link?[x.link]:[])};
 }
