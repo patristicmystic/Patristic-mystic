@@ -356,6 +356,6 @@ function Dashboard({navigation}:any){
    {collectionRows(collections[category])}
   </>}
  {audio&&<AudioPlayer key={audio.id} episode={audio} onClose={()=>setAudio(null)}/>}
- <PatristicWordModal visible={focused&&wordOpen} word={dailyPrompt||tip} onClose={()=>setWordOpen(false)} onSource={readTipFather} onBook={readTipBook}/>
+ <PatristicWordModal visible={focused&&wordOpen} word={dailyPrompt||tip} bookVerified={!!findDailyWordTrack(activeBook,dailyPrompt||tip)} onClose={()=>setWordOpen(false)} onSource={readTipFather} onBook={readTipBook}/>
  </Animated.ScrollView>;
 }
