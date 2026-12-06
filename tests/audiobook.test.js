@@ -5,3 +5,11 @@ test('private import validates structure and prevents duplicate chapters',()=>{c
 test('narration splits long text into bounded segments without losing words',()=>{const t='A long sentence. '.repeat(250).trim();const chunks=splitNarration(t,100);assert.ok(chunks.every(x=>x.length<=100));assert.equal(chunks.join(' '),t);});
 
 test('import retains the supplied original JPEG cover and rejects non-image URIs',()=>{const b={format:'pm-audiobook-v1',title:'Book',edition:'Private',cover:'data:image/jpeg;base64,/9j/AA==',tracks:[{id:'1',title:'One',text:'Text.'}]};assert.deepEqual(parseAudiobook(JSON.stringify(b)),b);b.cover='https://example.com/cover.jpg';assert.throws(()=>parseAudiobook(JSON.stringify(b)));});
+
+test('recorded player resets completed tracks and saves successful paused seeks without periodic writes during seek',()=>{
+ const s=fs.readFileSync(path.resolve(__dirname,'../src/components/BookAudiobook.tsx'),'utf8').split('export function RecordedPlayer')[1];
+ assert.ok(s.includes('v.duration<=0||seeking.current')&&s.includes('completed.current||t>=v.duration-.5?0')&&s.includes('restored.current=true;last.current=Date.now()'));
+ const seek=s.slice(s.indexOf('async function seek('),s.indexOf('const small='));
+ assert.ok(seek.includes('if(!ready||seeking.current)return')&&seek.includes('await player.seekTo(target)')&&seek.includes('latest.current={time:target,duration}')&&seek.includes('persist(target)')&&seek.includes('finally{seeking.current=false;}'));
+ assert.ok(seek.indexOf('await player.seekTo(target)')<seek.indexOf('persist(target)'));
+});
