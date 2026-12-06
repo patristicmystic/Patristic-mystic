@@ -11,7 +11,7 @@ test('replacement is offered on the installed shelf and asks for approval before
  assert.ok(shelf.includes('<CompleteBook key={revision}'));
 });
 test('startup restores the newest standalone author edition without replacing TVT',()=>{
- const startup=provider.slice(provider.indexOf('useEffect(()=>'),provider.indexOf('async function install()'));
+ const startup=provider.slice(provider.indexOf('useEffect(()=>'),provider.indexOf('async function install(kind:'));
  assert.ok(startup.includes('activate(p)')&&startup.includes('combinedTime=file.modificationTime||0'));
  assert.ok(startup.includes("['pm-complete-book-v2.json','pm-complete-book-v2.backup.json']"));
  assert.ok(!startup.includes('pending.json'));
