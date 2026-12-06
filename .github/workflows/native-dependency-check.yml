@@ -1,0 +1,35 @@
+name: Native dependency check
+on:
+  push:
+    branches: [feature/native-dependency-check]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Resolve SDK-compatible packages
+        run: |
+          cp package-lock.json /tmp/before-lock.json
+          npx expo install expo-haptics expo-notifications expo-sharing
+          node - <<'JS'
+          const before=require('/tmp/before-lock.json'),after=require('./package-lock.json');
+          const changed=Object.fromEntries(Object.entries(after.packages).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(before.packages[k])));
+          const removed=Object.keys(before.packages).filter(k=>!(k in after.packages));
+          const delta={dependencies:require('./package.json').dependencies,changed,removed};
+          console.log('PM_LOCK_DELTA_BEGIN');
+          console.log(JSON.stringify(delta));
+          console.log('PM_LOCK_DELTA_END');
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resolved-native-dependencies
+          path: |
+            package.json
+            package-lock.json
