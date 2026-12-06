@@ -93,6 +93,44 @@ export function Shop({navigation}:any){
   <NativePressable accessibilityRole="link" onPress={()=>void visit()} style={{minHeight:44,alignItems:'center',justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Visit the official storefront ↗</NativeText></NativePressable>
  </Page>;
 }
+const ministryCollections=[
+ {
+ title:'Sonship',
+ subtitle:'Identity, adoption and inheritance',
+ query:'sonship',
+ scripture:'Romans 8:14–17; Galatians 4:4–7',
+ description:'Explore humanity’s calling to sonship through Christ and life in the Holy Spirit.'
+ },
+ {
+ title:'Union with God',
+ subtitle:'Participation in divine life',
+ query:'union with God',
+ scripture:'John 17:20–26; 2 Peter 1:4',
+ description:'Study communion with the Father through the Son in the Holy Spirit.'
+ },
+ {
+ title:'Church Fathers',
+ subtitle:'The ancient Christian witnesses',
+ query:'church fathers',
+ scripture:'2 Thessalonians 2:15; Hebrews 12:1',
+ description:'Explore the early Christian tradition and its relationship to apostolic theology.'
+ },
+ {
+ title:'Living Temple',
+ subtitle:'From Eden to the dwelling of God',
+ query:'temple',
+ scripture:'John 2:19–21; Ephesians 2:19–22',
+ description:'Explore sacred space, priesthood and humanity as God’s dwelling.'
+ },
+ {
+ title:'Living Spirit',
+ subtitle:'Prayer, encounters and discernment',
+ query:'hearing God',
+ scripture:'1 Corinthians 12–14; 1 John 4:1',
+ description:'Study spiritual gifts, prayer and discernment in the Christian life.'
+ }
+];
+
 function TeachingVideo({item,onPlay,featured=false}:{item:Teaching;onPlay:()=>void;featured?:boolean}){
  const {colors:c}=useAppearance();
  const videoId=teachingVideoId(item.youtube_url);
