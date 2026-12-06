@@ -13,18 +13,19 @@ export default function ApostolicTimelineScreen({navigation,route}:any){
  const requested=events.find(e=>e.id===route?.params?.eventId)?.id;
  const [selected,setSelected]=useState<string|null>(requested??null);
  const scroll=useRef<React.ComponentRef<typeof ScrollView>>(null);
- const positioned=useRef<string|null>(null);
- useEffect(()=>{setSelected(requested??null);positioned.current=null;},[requested]);
+ const position=useRef<{id:string|undefined;y?:number;done:boolean}>({id:requested,done:false});
+ if(position.current.id!==requested)position.current={id:requested,done:false};
+ useEffect(()=>{setSelected(requested??null);},[requested]);
+ function scrollToRequested(){const p=position.current;if(!p.id||p.done||p.y===undefined)return;requestAnimationFrame(()=>{if(position.current!==p||p.done||!scroll.current)return;p.done=true;scroll.current.scrollTo({y:Math.max(0,p.y!-12),animated:false});});}
  function openSource(event:Event){if(event.bible)navigation.navigate('BibleLibrary',{studyReference:{book:event.bible[0],chapter:event.bible[1],verse:event.bible[2],edition:preferredNT}});else if(event.workId)navigation.navigate('AncientLibrary',{workId:event.workId,readingPage:event.page??0,collection:'Christian'});}
- return <ScrollView ref={scroll} directionalLockEnabled style={{flex:1,backgroundColor:c.background}} contentInsetAdjustmentBehavior="never" contentContainerStyle={{paddingHorizontal:18,paddingTop:18,paddingBottom:48,width:'100%',maxWidth:760,alignSelf:'center'}}>
+ return <ScrollView ref={scroll} onContentSizeChange={scrollToRequested} directionalLockEnabled style={{flex:1,backgroundColor:c.background}} contentInsetAdjustmentBehavior="never" contentContainerStyle={{paddingHorizontal:18,paddingTop:18,paddingBottom:48,width:'100%',maxWidth:760,alignSelf:'center'}}>
  <View style={{gap:6,paddingBottom:24}}><Text accessibilityRole="header" style={{fontFamily:serif,fontSize:29,lineHeight:36,color:c.text}}>From Christ to the early Church</Text><Text style={{...d.type.supporting,color:c.muted}}>Walk through the centuries with the witnesses of the faith.</Text></View>
  {events.map((e,i)=>{
  const expanded=selected===e.id,first=i===0,last=i===events.length-1;
- return <View key={e.id} onLayout={e.id===requested?ev=>{const y=ev.nativeEvent.layout.y;if(positioned.current!==requested){positioned.current=requested??null;requestAnimationFrame(()=>scroll.current?.scrollTo({y:Math.max(0,y-12),animated:false}));}}:undefined} style={{flexDirection:'row',gap:12}}>
+ return <View key={e.id} onLayout={e.id===requested?ev=>{if(position.current.id===e.id){position.current.y=ev.nativeEvent.layout.y;scrollToRequested();}}:undefined} style={{flexDirection:'row',gap:12}}>
   <View accessible={false} style={{width:64,alignItems:'center',alignSelf:'stretch'}}>
-   {!first&&<View style={{position:'absolute',top:0,bottom:0,width:1,backgroundColor:c.gold,opacity:.55}}/>}
-   {first&&<View style={{position:'absolute',top:32,bottom:0,width:1,backgroundColor:c.gold,opacity:.55}}/>}
-   {last&&<View style={{position:'absolute',top:32,bottom:0,width:3,backgroundColor:c.background}}/>}
+   {!first&&<View style={{position:'absolute',top:0,height:39,width:1,backgroundColor:c.gold,opacity:.55}}/>}
+   {!last&&<View style={{position:'absolute',top:39,bottom:0,width:1,backgroundColor:c.gold,opacity:.55}}/>}
    <View style={{marginTop:8,backgroundColor:c.background,borderRadius:34,padding:3,borderWidth:1,borderColor:c.gold}}>
     {first?<View style={{width:54,height:54,borderRadius:27,backgroundColor:c.hero,alignItems:'center',justifyContent:'center'}}><Svg width={34} height={34} viewBox="0 0 32 32"><Path d="M16 3V29 M6 12H26" stroke="#E5C78C" strokeWidth={2} strokeLinecap="round" fill="none"/></Svg></View>:<WitnessPortrait name={e.title} id={e.id} size={54}/>}
    </View>
