@@ -22,7 +22,7 @@ jobs:
         run: |
           npm pkg delete 'dependencies.@react-navigation/native' 'dependencies.@react-navigation/bottom-tabs' 'dependencies.@react-navigation/native-stack'
           npm install --package-lock-only --ignore-scripts
-          npm install --package-lock-only --ignore-scripts --save-exact @react-navigation/native@7.5.2 @react-navigation/bottom-tabs@7.22.0 @react-navigation/native-stack@7
+          npm install --package-lock-only --ignore-scripts --save-exact @react-navigation/native@7.5.2 @react-navigation/bottom-tabs@7.22.0 @react-navigation/native-stack@7.21.1
       - name: Record reproducible candidate changes
         run: |
           git diff --no-color --unified=0 -- package.json package-lock.json > navigation-candidate.patch
