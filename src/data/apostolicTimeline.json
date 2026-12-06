@@ -46,10 +46,10 @@
     "period": "Late first century (traditional dating)",
     "title": "First Clement",
     "theme": "Faith and active love",
-    "summary": "The Roman church's letter addresses conflict at Corinth. Chapters 32–33 distinguish God's initiative in justification from the necessity of a faithful life expressed in good works. The letter is traditionally associated with Clement, rather than signed by him.",
+    "summary": "The Roman church's letter addresses conflict at Corinth. Chapter 32 attributes justification to God's will and faith rather than our own works; chapter 33 immediately exhorts believers to good works and love. The letter is traditionally associated with Clement, rather than signed by him.",
     "source": "1 Clement 32–33",
     "workId": "clement",
-    "page": 5,
+    "page": 4,
     "certainty": "Anonymous primary letter; traditional attribution"
   },
   {
@@ -82,7 +82,7 @@
     "summary": "Justin's apology explains Christian initiation and communal worship to an outside audience. Chapters 65–67 describe the Eucharist and Sunday gathering, offering a valuable witness to second-century practice without implying that every community used an identical liturgy.",
     "source": "First Apology 65–67",
     "workId": "justin-apology",
-    "page": 14,
+    "page": 13,
     "certainty": "Extant primary work"
   },
   {
