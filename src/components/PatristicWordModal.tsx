@@ -9,13 +9,13 @@ import {BrandMark} from './BrandIdentity';
 import type {DailyWord} from '../data/patristicMysticWord';
 
 const serif=Platform.OS==='ios'?'Georgia':'serif';
-export default function PatristicWordModal({visible,word,onClose,onSource,onBook}:{visible:boolean;word:DailyWord;onClose:()=>void;onSource:()=>void;onBook:()=>void}){
+export default function PatristicWordModal({visible,word,bookVerified,onClose,onSource,onBook}:{visible:boolean;word:DailyWord;bookVerified:boolean;onClose:()=>void;onSource:()=>void;onBook:()=>void}){
  const {dark}=useAppearance();const [override,setOverride]=useState<boolean|null>(null);
  const [reduceMotion,setReduceMotion]=useState(true);
  useEffect(()=>{let active=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(active)setReduceMotion(v);}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{active=false;sub.remove();};},[]);
  const night=override??dark,c=earlyChurchPalettes[night?'dark':'light'];
  async function share(){
-  try{await Share.share({message:['Patristic Mystic Word — '+word.title,'“'+word.bookQuote+'” — Alberto Carlesimo, A House Not Made With Hands, '+word.chapter,'“'+word.father.quote+'” — '+word.father.author+', '+word.father.reference,'Reflection: '+word.why,'Practice: '+word.practice,word.prayer].join('\n\n')});}
+  try{await Share.share({message:['Patristic Mystic Word — '+word.title,...(bookVerified?['“'+word.bookQuote+'” — Alberto Carlesimo, A House Not Made With Hands, '+word.chapter]:[]),'“'+word.father.quote+'” — '+word.father.author+', '+word.father.reference,'Reflection: '+word.why,'Practice: '+word.practice,word.prayer].join('\n\n')});}
   catch{Alert.alert('Share','Unable to open sharing. Please try again.');}
  }
  const button=(label:string,fn:()=>void,path:string)=><Pressable accessibilityRole="button" accessibilityLabel={label} onPress={fn} style={({pressed})=>({width:48,height:48,borderRadius:24,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:c.border,backgroundColor:c.raised,opacity:pressed?.65:1})}><Svg width={24} height={24} viewBox="0 0 24 24"><Path d={path} fill="none" stroke={c.gold} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"/></Svg></Pressable>;
@@ -32,7 +32,7 @@ export default function PatristicWordModal({visible,word,onClose,onSource,onBook
    <ScrollView style={{flex:1}} contentContainerStyle={{width:'100%',maxWidth:660,alignSelf:'center',paddingHorizontal:24,paddingTop:16,paddingBottom:40,gap:24}} showsVerticalScrollIndicator={false}>
     <View style={{alignItems:'center',gap:12}}><BrandMark size={64}/><Text accessibilityRole="header" style={{...d.type.title,color:c.text,textAlign:'center'}}>Patristic Mystic Word</Text><Text style={{...d.type.supporting,color:c.muted,fontStyle:'italic'}}>Daily word · reflection</Text><Text style={{...d.type.display,color:c.gold,textAlign:'center'}}>{word.title}</Text></View>
     {divider}
-    {section('From the book','“'+word.bookQuote+'”','A House Not Made With Hands · '+word.chapter,onBook)}
+    {bookVerified?section('From the book','“'+word.bookQuote+'”','A House Not Made With Hands · '+word.chapter,onBook):<Text style={{...d.type.supporting,color:c.muted,textAlign:'center'}}>Book excerpt withheld until matched against the installed edition.</Text>}
     {section('From the Fathers','“'+word.father.quote+'”',word.father.author+' · '+word.father.reference,onSource)}
     {section('Why it matters',word.why)}
     {section('In practice',word.practice)}
