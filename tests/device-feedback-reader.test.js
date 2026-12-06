@@ -16,7 +16,7 @@ test('chapter swipe consumes one active gesture and preserves parent priority',(
 test('door retains approved image, reduced motion and skip control with shorter animation',()=>{
  const s=read('src/components/DoorLaunch.tsx');
  assert.ok(s.includes("original-door.webp")&&s.includes('if(motion){finish();return;}')&&s.includes('Skip opening animation'));
- assert.ok(s.includes('duration:100,')&&s.includes('duration:620,')&&s.includes('duration:280,')&&s.includes('setTimeout(finish,1600)'));
+ assert.ok(!s.includes('Animated.timing(arrival')&&s.includes('duration:620,')&&s.includes('duration:280,')&&s.includes('setTimeout(finish,1600)'));
 });
 
 test('Scripture body has chapter gesture, verse tools open the requested section and chapter move returns to top',()=>{const s=read('src/screens/BibleLibraryScreen.tsx');assert.ok(s.includes('<ChapterSwipeRow enabled={chapterSwipeEnabled} chapterKey={chapterKey} onChapter={moveChapter} onLayout='));assert.ok(s.includes("setVerseTools(tool?[tool]:[]);setActiveVerse(r)")&&s.includes("selectVerse(r,'translation')")&&s.includes('Highlight saved on this device.'));assert.ok(s.includes('readerScroll.current?.scrollTo({y:0,animated:false});setChapter(target)'));});
