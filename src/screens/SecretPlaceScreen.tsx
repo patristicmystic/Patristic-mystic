@@ -8,7 +8,7 @@ import NarrationControl from '../components/NarrationControl';
 import {BrandMark} from '../components/BrandIdentity';
 const durations=[1,3,5,10,15];
 export default function SecretPlaceScreen({navigation}:any){
- const {colors:c}=useAppearance();const focused=useIsFocused();const [foreground,setForeground]=useState(AppState.currentState==='active');
+ const {colors:c}=useAppearance();const focused=useIsFocused();const [foreground,setForeground]=useState(!AppState.currentState||AppState.currentState==='active');
  const [minutes,setMinutes]=useState(5),[remaining,setRemaining]=useState(300),[running,setRunning]=useState(false);
  const [verse]=useState(()=>dailyScripture());const [mode,setMode]=useState<'silence'|'meditate'|'intercede'>('silence');
  useEffect(()=>{const sub=AppState.addEventListener('change',s=>setForeground(s==='active'));return()=>sub.remove()},[]);

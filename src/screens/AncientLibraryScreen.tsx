@@ -66,6 +66,8 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
  React.useLayoutEffect(()=>{navigation.setOptions({gestureEnabled:!selected});return()=>navigation.setOptions({gestureEnabled:true});},[navigation,!!selected]);
  const edgeBack=useEdgeBack(focused&&!!selected,()=>setSelected(null));
  const [page,setPage]=useState(0);
+ const [continuous,setContinuous]=useState(false),[autoPage,setAutoPage]=useState<string|null>(null);
+ useEffect(()=>{if(!focused)setAutoPage(null);},[focused]);
  const [font,setFont]=useState(19);
  const [limit,setLimit]=useState(25);
  const [positions,setPositions]=useState<Record<string,number>>({});
@@ -118,6 +120,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
   const requested=Number(params.readingPage)||0;
 
   setSelected(work);
+  setAutoPage(null);
 
   setPage(Math.max(
    0,Math.min(
@@ -202,6 +205,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
  }
 
  function open(work:Work,index?:number){
+  setAutoPage(null);
   if(index===undefined&&!loaded){setNotice('Reading history is not available yet. Please try again.');return;}
   setSelected(work);
   setPage(index??positions[work.id]??0);setNotice('');
@@ -255,7 +259,8 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
    <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:selected.pages.length,now:page+1}} style={{height:3,borderRadius:2,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:3,backgroundColor:c.gold,width:((page+1)/selected.pages.length*100)+'%'}}/></View>
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{button(saved.some(x=>x.id===selected.id&&x.page===page)?'Remove bookmark':'Bookmark page',()=>void toggleSaved())}{button('Share citation',()=>void Share.share({message:selected.author+', '+selected.title+' · '+selected.edition+' · app reading page '+(page+1)+'\n'+selected.source}).catch(()=>{}))}</View>
    {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
-   <NarrationControl text={selected.pages[page]} label="Listen to this reading" voiceProfile="study" active={focused}/>
+   <Pressable accessibilityRole="switch" accessibilityState={{checked:continuous}} onPress={()=>{setContinuous(v=>!v);setAutoPage(null)}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{continuous?'Continuous listening · On':'Continuous listening · Off'}</Text><Text style={{color:c.muted}}>Continue through this work while the reader is open.</Text></Pressable>
+   <NarrationControl key={selected.id+':'+page} text={selected.pages[page]} label="Listen to this reading" voiceProfile="study" active={focused} autoPlay={continuous&&autoPage===selected.id+':'+page} onComplete={()=>{if(continuous&&focused&&page+1<selected.pages.length){setAutoPage(selected.id+':'+(page+1));setPage(page+1);}else setAutoPage(null);}}/>
    <Text selectable style={{
     color:c.text,fontSize:font,
     lineHeight:font*1.65,fontFamily:serif
@@ -266,10 +271,10 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
     justifyContent:'space-between'
    }}>
     {page>0&&button('‹ Previous',()=>
-     setPage(page-1)
+     {setAutoPage(null);setPage(page-1)}
     )}
     {page<selected.pages.length-1&&
-     button('Next ›',()=>setPage(page+1))
+     button('Next ›',()=>{setAutoPage(null);setPage(page+1)})
     }
    </View>
 

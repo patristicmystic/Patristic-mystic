@@ -23,7 +23,7 @@ export type ChurchTone='lapis'|'emerald'|'porphyry'|'crimson'|'amber';
 export const sectionTones:Record<string,ChurchTone>={
  Home:'amber',BibleTab:'lapis',BibleLibrary:'lapis',BookTab:'crimson',BookCompanion:'crimson',
  Liturgy:'emerald',ChatWithFathers:'porphyry',AccountTab:'lapis',PersonalSanctuary:'porphyry',
- SacredSpaces:'amber',Journey:'emerald',Academy:'emerald',ResearchLibrary:'lapis',AncientLibrary:'porphyry',
+ SacredSpaces:'amber',SecretPlace:'emerald',ApostolicTimeline:'porphyry',Journey:'emerald',Academy:'emerald',ResearchLibrary:'lapis',AncientLibrary:'porphyry',
  Teachings:'crimson',Psalter:'emerald',Shop:'amber',Calendar:'lapis',Lexicon:'lapis'
 };
 export function sectionColor(colors:ChurchColors,route:string){

@@ -53,11 +53,13 @@ function BibleReader({route,navigation}:any){
  const [book,setBook]=useState(Object.keys(library[preferredNT])[0]);
  const [chapter,setChapter]=useState('1');
  const [focusVerse,setFocusVerse]=useState<string|undefined>(undefined);
+ const [continuous,setContinuous]=useState(false),[autoChapter,setAutoChapter]=useState<string|null>(null);
  const [query,setQuery]=useState('');
  const [selecting,setSelecting]=useState(false);
  const [pickerEdition,setPickerEdition]=useState<string|null>(null);
  const [restored,setRestored]=useState(false);
  const focused=useIsFocused();
+ React.useEffect(()=>{if(!focused)setAutoChapter(null);},[focused]);
  const [size,setSize]=useState(20);
  const [sizeReady,setSizeReady]=useState(false);
  const sizeKey=scoped('pm.scripture.font',owner);
@@ -115,6 +117,7 @@ function BibleReader({route,navigation}:any){
  }
 
  function openVerse(r:VerseRef){
+  setAutoChapter(null);
   setPlansOpen(false);setActiveVerse(null);setEdition(r.edition);setBook(r.book);setParallel(false);
   setChapter(r.chapter);setFocusVerse(r.number);setFocusReading(true);setToolsOpen(false);setSelecting(false);
   setResults([]);setSearched(false);setShowSaved(false);
@@ -155,6 +158,7 @@ function BibleReader({route,navigation}:any){
 
  React.useEffect(()=>{
   if(!requested)return;
+  setAutoChapter(null);
 
   
 const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.call(library,requested.edition)?requested.edition:isNewTestament(requested.book)?preferredNT:'Brenton';
@@ -199,6 +203,8 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  const verses=books[book]?.[chapter]||[];
  const recording=edition===TVT&&!usesImportedTVT?tvtAudio[canonicalBook(book)+'-'+chapter]:undefined;
  const index=chapters.indexOf(chapter);
+ const chapterKey=edition+':'+book+':'+chapter;
+ function finishChapter(){if(!continuous||!focused||activeVerse||authorStudio||selecting||plansOpen||index<0||index>=chapters.length-1){setAutoChapter(null);return;}const next=chapters[index+1];setAutoChapter(edition+':'+book+':'+next);setFocusVerse(undefined);setChapter(next);}
  const defaultOther=edition==='Brenton'?'Greek LXX':
   edition==='Greek LXX'?'Brenton':
   edition==='Greek NT'?preferredNT:
@@ -215,6 +221,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
 
 
  function changeEdition(e:string){
+   setAutoChapter(null);
    setPlansOpen(false);setComparisonEdition(null);
    const candidate=resolveBook(metadata(e),book);
    if(candidate&&metadata(e)[candidate]?.[chapter]){
@@ -224,6 +231,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  }
  function closePicker(){setSelecting(false);setPickerEdition(null);}
  function selectPassage(b:string,ch:string,ed:string){
+  setAutoChapter(null);
   setPlansOpen(false);setFocusReading(true);setToolsOpen(false);setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(undefined);setActiveVerse(null);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
  }
  const canDismissReader=()=>selecting||editionsOpen||plansOpen||parallel||toolsOpen||showSaved||searched||!!activeVerse;
@@ -250,7 +258,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
    </View>
    {editionsOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{publicEditions.map(e=><Pressable key={e} accessibilityRole="button" onPress={()=>{changeEdition(e);setEditionsOpen(false)}} style={S.chip}><Text style={S.body}>{e}</Text></Pressable>)}</View>}
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,alignItems:'center',padding:4,borderRadius:22,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}>{[['Read',()=>changeMode('Read'),focusReading&&!plansOpen],['Study',()=>changeMode('Study'),!focusReading&&toolsOpen&&!parallel&&!plansOpen],['Compare',()=>changeMode('Compare'),parallel],['Plans',()=>changeMode('Plans'),plansOpen]].map(([label,fn,selected])=><Pressable key={String(label)} accessibilityRole="button" accessibilityState={{selected:!!selected}} onPress={fn as ()=>void} style={{flexGrow:1,minHeight:44,paddingHorizontal:10,borderRadius:18,alignItems:'center',justifyContent:'center',backgroundColor:selected?c.raised:'transparent'}}><Text style={[S.body,{fontSize:14,color:selected?c.gold:c.text,fontWeight:selected?'600':'400'}]}>{String(label)}</Text></Pressable>)}</View>
-   {!plansOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>‹</Text></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={size<=16} style={[S.chip,{opacity:size<=16?.4:1}]} onPress={()=>adjustSize(-2)}><Text style={S.body}>A−</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={size>=32} style={[S.chip,{opacity:size>=32?.4:1}]} onPress={()=>adjustSize(2)}><Text style={S.body}>A+</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>{setChapter(chapters[index+1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>›</Text></Pressable></View>}
+   {!plansOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>{setAutoChapter(null);setChapter(chapters[index-1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>‹</Text></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={size<=16} style={[S.chip,{opacity:size<=16?.4:1}]} onPress={()=>adjustSize(-2)}><Text style={S.body}>A−</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={size>=32} style={[S.chip,{opacity:size>=32?.4:1}]} onPress={()=>adjustSize(2)}><Text style={S.body}>A+</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>{setAutoChapter(null);setChapter(chapters[index+1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>›</Text></Pressable></View>}
    {passagePicker}
    <View style={{height:1,backgroundColor:c.border,opacity:.65}}/>
   </View>
@@ -258,7 +266,8 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
   {parallel&&<View style={{gap:8}}><Text style={S.eyebrow}>COMPARE WITH</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{comparable.map(e=><Pressable key={e} accessibilityRole="button" accessibilityState={{selected:e===other}} onPress={()=>setComparisonEdition(e)} style={[S.chip,e===other&&{borderColor:c.gold,backgroundColor:c.raised}]}><Text style={S.body}>{e}</Text></Pressable>)}</View><Text style={S.muted}>Compare chapter text; verse numbering may differ between editions.</Text></View>}
   {focusVerse&&verses.some(([n])=>String(n)===focusVerse)&&<View style={[S.card,{borderColor:c.gold,padding:16,gap:8}]}><Text style={S.eyebrow}>{title(book)} {chapter}:{focusVerse} · {edition}</Text><Text selectable style={[S.body,{fontSize:size,lineHeight:size*1.55,color:c.text}]}>{verses.find(([n])=>String(n)===focusVerse)?.[1]}</Text><Pressable accessibilityRole="button" onPress={()=>{const row=verses.find(([n])=>String(n)===focusVerse);if(row)selectVerse({edition,book,chapter,number:String(row[0]),text:row[1]})}} style={S.chip}><Text style={S.body}>Verse actions · notes and bookmarks</Text></Pressable></View>}
   {activeVerse&&<Modal transparent animationType={reduceMotion?'none':'slide'} visible onRequestClose={()=>closeVerse()}><KeyboardAvoidingView {...verseEdgeBack} behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1,backgroundColor:'rgba(0,0,0,.55)',justifyContent:'flex-end'}}><ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:'82%',backgroundColor:c.panel,borderTopLeftRadius:28,borderTopRightRadius:28}} contentContainerStyle={{padding:22,paddingBottom:48}}><View style={{gap:12}}><Text style={S.heading}>{title(activeVerse.book)} {activeVerse.chapter}:{activeVerse.number}</Text><Text selectable style={S.body}>{activeVerse.text}</Text><Text style={S.eyebrow}>HIGHLIGHT COLOR</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{highlightColors.map(h=><Pressable key={h.name} accessibilityRole="button" accessibilityLabel={h.name+" highlight"} accessibilityState={{selected:!!annotations[refKey(activeVerse)]?.highlight&&annotations[refKey(activeVerse)]?.highlightColor===h.name,disabled:!annotationReady}} disabled={!annotationReady} onPress={()=>void annotate(activeVerse,{highlight:true,highlightColor:h.name})} style={{width:44,height:44,borderRadius:22,backgroundColor:h.ink,borderWidth:annotations[refKey(activeVerse)]?.highlight&&annotations[refKey(activeVerse)]?.highlightColor===h.name?3:1,borderColor:c.text,alignItems:"center",justifyContent:"center"}}>{annotations[refKey(activeVerse)]?.highlight&&annotations[refKey(activeVerse)]?.highlightColor===h.name&&<Text style={{color:"#201A0D",fontWeight:"700"}}>✓</Text>}</Pressable>)}</View><NarrationControl key={refKey(activeVerse)} text={activeVerse.text} active={focused} language={activeVerse.edition.startsWith("Greek")?"el-GR":"en-US"} label="Listen to verse"/>{activeVerse.edition===TVT&&<View style={{gap:8}}>{tvtDetail(activeVerse.book,activeVerse.chapter,activeVerse.number)?.notes?.map(n=><Text key={n.key} selectable style={S.body}>[{n.key}] {n.text}</Text>)}{!!tvtDetail(activeVerse.book,activeVerse.chapter,activeVerse.number)?.xrefs?.length&&<View style={{gap:6,borderTopWidth:1,borderColor:c.border,paddingTop:12}}><Text style={S.eyebrow}>TRANSLATION CROSS REFERENCES</Text>{tvtDetail(activeVerse.book,activeVerse.chapter,activeVerse.number)?.xrefs?.map((ref,i)=>{const target=ntCrossReference(ref);return target?<Pressable key={ref+i} accessibilityRole="button" onPress={()=>openRelated(target.book,target.chapter,target.verse)} style={{minHeight:44,justifyContent:'center'}}><Text style={[S.body,{color:c.gold}]}>{target.label} ›</Text></Pressable>:<Text key={ref+i} selectable style={S.muted}>{ref} · Old Testament reference; Septuagint numbering may differ.</Text>})}</View>}</View>}<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}><Pressable disabled={!annotationReady} style={S.chip} onPress={()=>void annotate(activeVerse,{highlight:!annotations[refKey(activeVerse)]?.highlight})}><Text style={S.body}>{annotations[refKey(activeVerse)]?.highlight?'Remove highlight':'Highlight'}</Text></Pressable><Pressable disabled={!ready||busy} style={S.chip} onPress={()=>void toggleBookmark(activeVerse)}><Text style={S.body}>{saved.some(r=>refKey(r)===refKey(activeVerse))?'Remove bookmark':'Bookmark'}</Text></Pressable><Pressable style={S.chip} onPress={()=>void Share.share({message:activeVerse.text+' — '+title(activeVerse.book)+' '+activeVerse.chapter+':'+activeVerse.number+' ('+activeVerse.edition+')'}).catch(()=>{})}><Text style={S.body}>Share</Text></Pressable></View>{related.length>0&&<View style={{gap:6,borderTopWidth:1,borderColor:c.border,paddingTop:12}}><Text style={S.eyebrow}>RELATED THEMATIC READINGS</Text><Text style={S.muted}>Curated study connections, not a comprehensive cross-reference index.</Text>{related.map(([code,ch,v,label],i)=><Pressable key={code+ch+v+i} accessibilityRole="button" onPress={()=>openRelated(code,ch,v)} style={{minHeight:44,justifyContent:'center'}}><Text style={[S.body,{color:c.gold}]}>{title(code)} {ch}:{v} · {label} ›</Text></Pressable>)}</View>}<View style={{gap:8,borderTopWidth:1,borderColor:c.border,paddingTop:12}}><Text style={S.eyebrow}>APOSTOLIC STUDY TOOLS</Text><Pressable accessibilityRole="button" style={S.chip} onPress={()=>closeVerse(()=>{const query=title(activeVerse.book)+' '+activeVerse.chapter+':'+activeVerse.number;if(route?.name==='BibleTab')navigation.navigate('Home',{screen:'ResearchLibrary',params:{wordStudyQuery:query}});else navigation.navigate('ResearchLibrary',{wordStudyQuery:query});})}><Text style={S.body}>Explore this reference in Research ›</Text></Pressable><Pressable accessibilityRole="button" style={S.chip} onPress={()=>closeVerse(()=>{const query=title(activeVerse.book)+' '+activeVerse.chapter+':'+activeVerse.number;if(route?.name==='BibleTab')navigation.navigate('Home',{screen:'AncientLibrary',params:{query}});else navigation.navigate('AncientLibrary',{query});})}><Text style={S.body}>Search ancient writings for this reference ›</Text></Pressable><Text style={S.muted}>Text search may not find every ancient discussion of a passage. Read any result in context.</Text></View><TextInput editable={annotationReady} multiline value={note} onChangeText={setNote} maxLength={10000} accessibilityLabel="Personal verse note" placeholder="Personal verse note" placeholderTextColor={c.muted} style={[S.input,{minHeight:100,textAlignVertical:'top'}]}/>{!!notice&&<Text accessibilityLiveRegion="polite" style={S.muted}>{notice}</Text>}<Pressable disabled={!annotationReady} style={S.chip} onPress={()=>void annotate(activeVerse,{note})}><Text style={S.body}>Save note</Text></Pressable><Pressable style={S.chip} onPress={()=>closeVerse()}><Text style={S.body}>Close verse tools</Text></Pressable></View></ScrollView></KeyboardAvoidingView></Modal>}
-  {recording?<View style={[S.card,{gap:10}]}><Text style={S.eyebrow}>TVT · RECORDED CHAPTER</Text><RecordedPlayer key={book+':'+chapter} source={recording} storageKey={scoped('pm.tvt.audio.v1.'+book+'.'+chapter,owner)} active={focused&&!authorStudio&&!selecting&&!activeVerse&&!plansOpen} label="Scripture"/></View>:<NarrationControl key={edition+':'+book+':'+chapter} text={verses.map(([,t])=>t).join('\n')} language={edition.startsWith('Greek')?'el-GR':'en-US'} active={focused&&!authorStudio&&!selecting&&!activeVerse&&!plansOpen} large label="Listen to chapter" progressKey={scoped('pm.scripture.speech.v1.'+edition+'.'+book+'.'+chapter,owner)}/>}
+  <Pressable accessibilityRole="switch" accessibilityState={{checked:continuous}} onPress={()=>{setContinuous(v=>!v);setAutoChapter(null);}} style={[S.chip,{borderColor:continuous?c.gold:c.border}]}><Text style={S.body}>{continuous?'Continuous listening · On':'Continuous listening · Off'}</Text><Text style={S.muted}>Advance to the next chapter in this book while the reader is open.</Text></Pressable>
+  {recording?<View style={[S.card,{gap:10}]}><Text style={S.eyebrow}>TVT · RECORDED CHAPTER</Text><RecordedPlayer key={book+':'+chapter} source={recording} storageKey={scoped('pm.tvt.audio.v1.'+book+'.'+chapter,owner)} active={focused&&!authorStudio&&!selecting&&!activeVerse&&!plansOpen} autoPlay={continuous&&autoChapter===chapterKey} onNext={finishChapter} label="Scripture"/></View>:<NarrationControl key={edition+':'+book+':'+chapter} text={verses.map(([,t])=>t).join('\n')} language={edition.startsWith('Greek')?'el-GR':'en-US'} active={focused&&!authorStudio&&!selecting&&!activeVerse&&!plansOpen} autoPlay={continuous&&autoChapter===chapterKey} onComplete={finishChapter} large label="Listen to chapter" progressKey={scoped('pm.scripture.speech.v1.'+edition+'.'+book+'.'+chapter,owner)}/>}
   {toolsOpen&&<>
  {canAuthor&&<Pressable style={[S.card,{borderColor:'#dbb578'}]}
   onPress={()=>setAuthorStudio(true)}>
@@ -362,12 +371,12 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
 
   <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}>
    <Pressable disabled={index<=0} style={[S.card,{opacity:index<=0?.4:1}]}
-    onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined)}}>
+    onPress={()=>{setAutoChapter(null);setChapter(chapters[index-1]);setFocusVerse(undefined)}}>
     <Text style={S.body}>‹ Previous</Text>
    </Pressable>
    <Pressable disabled={index>=chapters.length-1}
     style={[S.card,{opacity:index>=chapters.length-1?.4:1}]}
-    onPress={()=>{setChapter(chapters[index+1]);setFocusVerse(undefined)}}>
+    onPress={()=>{setAutoChapter(null);setChapter(chapters[index+1]);setFocusVerse(undefined)}}>
     <Text style={S.body}>Next ›</Text>
    </Pressable>
   </View>
