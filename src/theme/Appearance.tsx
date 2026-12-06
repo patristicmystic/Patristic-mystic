@@ -128,8 +128,9 @@ function adapt(style:any,c:typeof palettes.dark):any{
  const flat=RN.StyleSheet.flatten(style);
  if(!flat)return style;
 
+ const entries=Object.entries(flat);
  const result=Object.fromEntries(
-  Object.entries(flat).map(([key,value])=>{
+  entries.map(([key,value])=>{
    if(typeof value!=='string')return [key,value];
    const v=value.toLowerCase();
    // Explicit semantic colors from the active palette must not be remapped.
@@ -161,8 +162,10 @@ function adapt(style:any,c:typeof palettes.dark):any{
    return [key,value];
   })
  );
- if(registered)cache?.set(style,result);
- return result;
+ // Reuse the original flattened object when no semantic translation was necessary.
+ const adapted=entries.every(([key,value])=>result[key]===value)?flat:result;
+ if(registered)cache?.set(style,adapted);
+ return adapted;
 }
 
 function themed(Component:any){
@@ -263,7 +266,7 @@ function ScopedDashboardWidgets({navigation}:any){
  const {colors:c}=useAppearance();
 
  const [last,setLast]=useState<ReadingProgress|null>(null);
- const [availableWidth,setAvailableWidth]=useState(0);
+ const [availableWidth,setAvailableWidth]=useState(0);const {fontScale}=RN.useWindowDimensions();
 
  useDashboardFocus(React.useCallback(()=>{
   let active=true;
@@ -320,7 +323,7 @@ function ScopedDashboardWidgets({navigation}:any){
  }
 
  return <RN.View style={{gap:14}}
-  onLayout={e=>setAvailableWidth(e.nativeEvent.layout.width)}>
+  onLayout={e=>{const next=e.nativeEvent.layout.width;if(next>0)setAvailableWidth(old=>Math.abs(old-next)<.5?old:next);}}>
 
   <RN.Text style={{color:c.gold,fontSize:11,
    fontWeight:'600',letterSpacing:2}}>
@@ -368,7 +371,7 @@ function ScopedDashboardWidgets({navigation}:any){
      accessibilityRole="button"
      accessibilityLabel={w.title}
      onPress={w.open}
-     style={{width:availableWidth>=920?'23.5%':'48%',
+     style={{width:fontScale>=1.4||availableWidth<320?'100%':availableWidth>=920?'23.5%':'48%',
       minHeight:164,borderRadius:26,
       borderWidth:1,borderColor:c.border,
       overflow:'hidden',padding:17,gap:10}}>
