@@ -20,6 +20,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const {colors:c,dark,reduceTransparency}=useAppearance();
  const routes=names.map(n=>state.routes.find(r=>r.name===n)).filter((r):r is typeof state.routes[number]=>!!r);
  const current=routes.findIndex(r=>r.key===state.routes[state.index].key);
+ const dragStart=useRef<{key:string;width:number}|null>(null),hoverRef=useRef<number|null>(null);
  const [width,setWidth]=useState(0),[hover,setHover]=useState<number|null>(null),[hidden,setHidden]=useState(false);
  const [reduced,setReduced]=useState(true);
  const lastVisible=useRef(Math.max(0,current));
@@ -36,20 +37,21 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  function select(index:number){
   const {routes,state,navigation}=latest.current;const route=routes[index];if(!route)return;
   const event=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
-  if(!event.defaultPrevented&&route.key!==state.routes[state.index].key){
+  const after=latest.current.state;
+  if(!event.defaultPrevented&&after.key===state.key&&after.routes[after.index]?.key===state.routes[state.index]?.key&&route.key!==state.routes[state.index].key){
    if(Platform.OS!=='web')void Haptics.selectionAsync().catch(()=>{});
    navigation.dispatch({...TabActions.jumpTo(route.name),target:state.key});
   }else settle(latest.current.current);
  }
  const position=(x:number)=>{const n=latest.current.routes.length,w=latest.current.width,o=origin.current;return w>0&&n>0&&o!==null&&Number.isFinite(x)?limit((x-o)/(w/n)-.5,n-1):null;};
- const resetDrag=()=>{drag.current=false;cancelled.current=false;setHover(null);settle(latest.current.current);};
+ const resetDrag=()=>{drag.current=false;dragStart.current=null;cancelled.current=false;hoverRef.current=null;setHover(null);settle(latest.current.current);};
  const [pan]=useState(()=>PanResponder.create({
   onMoveShouldSetPanResponderCapture:(_,g)=>g.numberActiveTouches===1&&Math.abs(g.dx)>7&&Math.abs(g.dx)>Math.abs(g.dy)*1.3,
-  onPanResponderGrant:(_,g)=>{drag.current=true;cancelled.current=false;lens.stopAnimation();const p=position(g.moveX);if(p!==null){lens.setValue(p);setHover(Math.round(p));}row.current?.measureInWindow(x=>{if(drag.current&&Number.isFinite(x))origin.current=x;});},
-  onPanResponderMove:(_,g)=>{if(g.numberActiveTouches>1)cancelled.current=true;if(cancelled.current)return;const p=position(g.moveX);if(p===null)return;lens.setValue(p);const index=Math.round(p);setHover(previous=>previous===index?previous:index);},
+  onPanResponderGrant:(_,g)=>{drag.current=true;cancelled.current=false;const a=latest.current;dragStart.current={key:a.state.routes[a.state.index]?.key,width:a.width};lens.stopAnimation();const p=position(g.moveX);if(p!==null){lens.setValue(p);hoverRef.current=Math.round(p);setHover(hoverRef.current);}row.current?.measureInWindow(x=>{if(drag.current&&Number.isFinite(x))origin.current=x;});},
+  onPanResponderMove:(_,g)=>{if(g.numberActiveTouches>1)cancelled.current=true;if(cancelled.current)return;const p=position(g.moveX);if(p===null)return;lens.setValue(p);const index=Math.round(p);if(hoverRef.current!==index){hoverRef.current=index;setHover(index);}},
   onPanResponderTerminationRequest:()=>true,
   onPanResponderTerminate:resetDrag,
-  onPanResponderRelease:(_,g)=>{const p=position(g.moveX);if(cancelled.current||p===null||Math.abs(g.dx)<=7||Math.abs(g.dx)<=Math.abs(g.dy)*1.3){resetDrag();return;}const index=Math.round(p);drag.current=false;setHover(null);select(index);}
+  onPanResponderRelease:(_,g)=>{const p=position(g.moveX);const a=latest.current,started=dragStart.current;if(!drag.current||!started||started.key!==a.state.routes[a.state.index]?.key||started.width!==a.width||Keyboard.isVisible()||cancelled.current||p===null||Math.abs(g.dx)<=7||Math.abs(g.dx)<=Math.abs(g.dy)*1.3){resetDrag();return;}const index=Math.round(p);drag.current=false;dragStart.current=null;hoverRef.current=null;setHover(null);select(index);}
  }));
  const count=routes.length||6,slot=width/count;
  const translateX=React.useMemo(()=>Animated.multiply(lens,slot),[lens,slot]);
