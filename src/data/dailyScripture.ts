@@ -23,11 +23,12 @@ export function dailyScripture(date=new Date(),publicOnly=false){
 const dayIndex=(date:Date)=>Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);
 const mod=(n:number,d:number)=>((n%d)+d)%d;
 const norm=(s:string)=>s.replace(/\s+/g,' ').trim();
-export function verifiedBookWords(book:Audiobook|null){if(!isCompleteBook(book))return [];const tracks=book.tracks.map(track=>({track,text:norm(track.text)}));return wisdom.flatMap(q=>{
+type BookWord={kind:'book';text:string;label:string;trackId:string;source:string};
+const verifiedWordsCache=new WeakMap<Audiobook,BookWord[]>();
+export function verifiedBookWords(book:Audiobook|null):BookWord[]{if(!isCompleteBook(book))return [];const cached=verifiedWordsCache.get(book);if(cached)return cached;const tracks=book.tracks.map(track=>({track,text:norm(track.text)}));const words=wisdom.flatMap(q=>{
  const match=tracks.find(t=>t.text.includes(norm(q.quote)));
  return match?[{kind:'book' as const,text:q.quote,label:match.track.title+' · A House Not Made With Hands',trackId:match.track.id,source:'A House Not Made With Hands'}]:[];
-});}
-const bundledWords=verifiedBookWords(bundledBook);
+});verifiedWordsCache.set(book,words);return words;}
 function selectScripture(edition:string,choices:string[][],index:number){
  if(!choices.length||!corpus[edition])return null;
  for(let i=0;i<choices.length;i++){
@@ -38,7 +39,7 @@ function selectScripture(edition:string,choices:string[][],index:number){
  }
  return null;
 }
-export function wordOfDay(date=new Date(),bookWords=privateDeviceBook?verifiedBookWords(privateDeviceBook):bundledWords){
+export function wordOfDay(date=new Date(),bookWords=verifiedBookWords(privateDeviceBook||bundledBook)){
  const day=dayIndex(date);
  const nt=refs.filter(r=>!['EXO','GEN'].includes(r[0])),ot=[['EXO','25','8'],['GEN','1','26'],['PSA','26','4'],['PSA','33','9'],['ISA','6','3'],['WIS','7','26'],['PSA','83','2'],['ISA','40','31']];
  const sources=[
