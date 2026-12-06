@@ -4,7 +4,7 @@ test('immersive and regular station views share linked readings and theological 
  const s=read('src/screens/SacredSpacesScreen.tsx'),modal=s.slice(s.indexOf('<Modal visible={immersive}'));
  assert.equal((s.match(/\{stationReferences\(\)\}/g)||[]).length,2);
  assert.ok(modal.includes('CHRISTIAN THEOLOGICAL CONNECTION')&&modal.includes('{stop.theology}'));
- assert.ok(s.includes("setImmersive(false);navigation.getParent()?.navigate('BibleTab'")&&s.includes("setImmersive(false);navigation.navigate('AncientLibrary'"));
+ assert.ok(s.includes("openReading(()=>navigation.getParent()?.navigate('BibleTab'")&&s.includes("openReading(()=>navigation.navigate('AncientLibrary'")&&s.includes('onDismiss={deliverReading}')&&s.includes('pendingReading.current=action;setImmersive(false)'));
  assert.ok(s.includes("animationType={reduceMotion?'none':'fade'}"));
 });
 test('study progress protects malformed or unconfirmed saved data and offers retry',()=>{
