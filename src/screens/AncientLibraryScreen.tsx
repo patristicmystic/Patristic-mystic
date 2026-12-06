@@ -1,6 +1,7 @@
 import {annotateHistoricalWork,historicalCitation,type HistoricalWork} from '../data/historicalCitation';
 import {BrandSignature} from '../components/BrandIdentity';
 import NarrationControl from '../components/NarrationControl';
+import ChapterSwipeRow from '../components/ChapterSwipeRow';
 import {Alert as SourceAlert} from 'react-native';
 import {useWindowDimensions} from 'react-native';
 
@@ -108,7 +109,8 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
 
   if(!work)return;
 
-  const requested=Number(params.readingPage)||0;
+  if(params.resume&&params.readingPage===undefined&&!loaded)return;
+  const requested=params.readingPage===undefined&&params.resume?(positionsRef.current[work.id]??0):Number(params.readingPage)||0;
 
   setSelected(work);
   setAutoPage(null);
@@ -123,7 +125,9 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
   route?.params?.workId,
   route?.params?.readingPage,
   route?.params?.collection,
-  route?.params?.query
+  route?.params?.query,
+  route?.params?.resume,
+  loaded
  ]);
 
  const q=query.trim().toLowerCase();
@@ -253,10 +257,10 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
    {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
    <Pressable accessibilityRole="switch" accessibilityState={{checked:continuous}} onPress={()=>{setContinuous(v=>!v);setAutoPage(null)}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{continuous?'Continuous listening · On':'Continuous listening · Off'}</Text><Text style={{color:c.muted}}>Continue through this work while the reader is open.</Text></Pressable>
    <NarrationControl key={selected.id+':'+page} text={selected.pages[page]} label="Listen to this reading" voiceProfile="study" active={focused} autoPlay={continuous&&autoPage===selected.id+':'+page} onComplete={()=>{if(continuous&&focused&&page+1<selected.pages.length){setAutoPage(selected.id+':'+(page+1));setPage(page+1);}else setAutoPage(null);}}/>
-   <Text selectable style={{
+   <ChapterSwipeRow enabled={focused} chapterKey={selected.id+':'+page} onChapter={direction=>{setAutoPage(null);setPage(v=>Math.max(0,Math.min(selected.pages.length-1,v+direction)));}} style={{minHeight:160}}><Text selectable style={{
     color:c.text,fontSize:font,
     lineHeight:font*1.65,fontFamily:serif
-   }}>{selected.pages[page]}</Text>
+   }}>{selected.pages[page]}</Text></ChapterSwipeRow>
 
    <View style={{
     flexDirection:'row',
@@ -273,7 +277,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
    <Text style={{
     color:c.muted,fontSize:12,lineHeight:19
    }}>
-    Reading pages are generated for this app;
+    Swipe the text left or right to turn pages. Reading pages are generated for this app;
     they are not original chapter numbers.
    </Text>
 
