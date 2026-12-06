@@ -282,7 +282,7 @@ function Dashboard({navigation}:any){
     <DailyBreadBackdrop/>
     <View style={{padding:22,gap:8}}>
      <Pressable accessibilityRole="button" accessibilityLabel={'Daily Bread: '+verse.label+(verse.text?'. '+verse.text:'')} accessibilityHint="Open the full Scripture passage" onPress={()=>open(actions[0])} style={{gap:10,paddingVertical:12}}>
-      <Text style={{...d.type.eyebrow,color:'#F4CB70'}}>DAILY BREAD</Text>
+      <Text style={{...d.type.eyebrow,color:'#F4CB70'}}>WORD OF THE DAY · DAILY BREAD</Text>
       <Text style={{fontFamily:serif,fontSize:tablet?32:24,lineHeight:tablet?44:34,color:'#FFF5DF'}}>{verse.text||verse.label}</Text>
       <Text style={{fontFamily:serif,fontSize:20,color:'#F4CB70',fontStyle:'italic'}}>{verse.label}</Text><Text style={{color:'#E8D9B9',fontSize:12}}>{verse.edition} · Read full passage ›</Text>
      </Pressable>
