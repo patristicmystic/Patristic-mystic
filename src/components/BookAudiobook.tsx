@@ -23,11 +23,12 @@ import Svg,{Path} from 'react-native-svg';
 type Mode='Library'|'Read'|'Listen'|'Study';
 type Request={id:number;mode:Mode;play?:boolean;trackId?:string};
 type RegisterBack=(handler:(()=>void)|null)=>void;
+type RegisterReadPosition=(id:string)=>()=>void;
 const formatTime=(s:number)=>{const t=Number.isFinite(s)?Math.max(0,Math.floor(s)):0;return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
-export default function BookAudiobook({study,request,onReaderJump,registerBack}:{study:React.ReactNode;request?:Request;onReaderJump?:()=>void;registerBack?:RegisterBack}){
- const {session}=useAuth();return <BookShelf key={session?.user.id||'guest'} owner={session?.user.id||'guest'} study={study} request={request} onReaderJump={onReaderJump} registerBack={registerBack}/>;
+export default function BookAudiobook({study,request,onReaderJump,registerBack,onReadPosition}:{study:React.ReactNode;request?:Request;onReaderJump?:()=>void;registerBack?:RegisterBack;onReadPosition?:RegisterReadPosition}){
+ const {session}=useAuth();return <BookShelf key={session?.user.id||'guest'} owner={session?.user.id||'guest'} study={study} request={request} onReaderJump={onReaderJump} registerBack={registerBack} onReadPosition={onReadPosition}/>;
 }
-function BookShelf({owner,study,request,onReaderJump,registerBack}:{owner:string;study:React.ReactNode;request?:Request;onReaderJump?:()=>void;registerBack?:RegisterBack}){
+function BookShelf({owner,study,request,onReaderJump,registerBack,onReadPosition}:{owner:string;study:React.ReactNode;request?:Request;onReaderJump?:()=>void;registerBack?:RegisterBack;onReadPosition?:RegisterReadPosition}){
  const {colors:c}=useAppearance();
  const [book,setBook]=useState<Audiobook|null>(privateDeviceBook||(isCompleteBook(bundledBook)?bundledBook:null));
  const [ready,setReady]=useState(!!book),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[showStudy,setShowStudy]=useState(false);
@@ -60,9 +61,9 @@ function BookShelf({owner,study,request,onReaderJump,registerBack}:{owner:string
  }
  if(!book&&showStudy)return <View {...back} style={{gap:16}}><Pressable accessibilityRole="button" onPress={()=>setShowStudy(false)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>‹ Back to book library</Text></Pressable>{study}</View>;
  if(!book)return <View style={{gap:16,padding:18,alignItems:'center',maxWidth:540,width:'100%',alignSelf:'center',borderRadius:d.radius.hero,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}><Text style={[d.type.eyebrow,{color:c.gold}]}>TORN VEIL MINISTRIES</Text><Text style={[d.type.title,{color:c.text,textAlign:'center'}]}>A House Not Made With Hands</Text><Text style={[d.type.supporting,{color:c.muted,textAlign:'center'}]}>From Adam to Christ · Alberto Carlesimo</Text><Text style={[d.type.body,{color:c.muted,textAlign:'center'}]}>Read, listen and discover the life of God within us.</Text><PrivateLibraryImport compact/><Pressable disabled={busy} accessibilityRole="button" onPress={()=>void install()} style={{minHeight:48,paddingHorizontal:24,justifyContent:'center',backgroundColor:c.gold,borderRadius:24}}><Text style={{color:c.inverse,fontWeight:'600'}}>{busy?'Opening book…':'Import complete book from Files'}</Text></Pressable>{!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}<Pressable accessibilityRole="button" onPress={()=>setShowStudy(true)} style={{minHeight:48,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>Open chapter study guide ›</Text></Pressable><Text style={[d.type.supporting,{color:c.muted,textAlign:'center'}]}>The full book is not installed yet. Import your complete book JSON from Files, or install the complete library including TVT.</Text></View>;
- return <CompleteBook book={book} owner={owner} study={study} request={request} onReaderJump={onReaderJump} registerBack={registerBack}/>;
+ return <CompleteBook book={book} owner={owner} study={study} request={request} onReaderJump={onReaderJump} registerBack={registerBack} onReadPosition={onReadPosition}/>;
 }
-function CompleteBook({book,owner,study,request,onReaderJump,registerBack}:{book:Audiobook;owner:string;study:React.ReactNode;request?:Request;onReaderJump?:()=>void;registerBack?:RegisterBack}){
+function CompleteBook({book,owner,study,request,onReaderJump,registerBack,onReadPosition}:{book:Audiobook;owner:string;study:React.ReactNode;request?:Request;onReaderJump?:()=>void;registerBack?:RegisterBack;onReadPosition?:RegisterReadPosition}){
  const {colors:c}=useAppearance();const focused=useIsFocused();
  const ids=useMemo(()=>narrativeIds(book),[book]);const first=ids[0]||book.tracks[0].id;
  const [mode,setMode]=useState<Mode>(request?.mode||'Library'),[readId,setReadId]=useState(book.tracks[0].id),[listenId,setListenId]=useState(first),[ready,setReady]=useState(false),[contents,setContents]=useState(false),[size,setSize]=useState(19),[autoPlay,setAutoPlay]=useState(false),[playRequest,setPlayRequest]=useState(0);
@@ -82,6 +83,7 @@ function CompleteBook({book,owner,study,request,onReaderJump,registerBack}:{book
  const list=mode==='Listen'?ids.map(id=>book.tracks.find(t=>t.id===id)).filter((t):t is Audiobook['tracks'][number]=>!!t):book.tracks;
  const index=list.findIndex(t=>t.id===currentId);
  const paragraphs=useMemo(()=>mode==='Read'?track.text.split(/\n\s*\n/).filter(Boolean):[],[mode,track]);
+ React.useLayoutEffect(()=>{if(!ready||!focused||mode!=='Read'||contents||searchOpen||!onReadPosition)return;return onReadPosition(encodeURIComponent(book.edition)+'.'+track.id+'.'+track.text.length+'.'+size+'.'+Math.round(width)+'.'+String(wideText));},[ready,focused,mode,contents,searchOpen,onReadPosition,book.edition,track.id,track.text.length,size,width,wideText]);
  const recordings=book===bundledBook?bookAudio:{};
  useFocusEffect(useCallback(()=>()=>{setAutoPlay(false);},[]));
  const source=recordings[listenId];
