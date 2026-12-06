@@ -40,6 +40,7 @@ function AppRoot(){
  const [nativeReady,setNativeReady]=useState(false);
  const [hydrated,setHydrated]=useState(false);
  const [authReady,setAuthReady]=useState(false);
+ const [libraryReady,setLibraryReady]=useState(false);
  const [artReady,setArtReady]=useState(false);
  const [layoutReady,setLayoutReady]=useState(false);
  const laidOut=useRef(false);
@@ -65,6 +66,7 @@ function AppRoot(){
  },[layoutReady,artReady,hydrated,authReady]);
  const onHydrated=useCallback(()=>setHydrated(true),[]);
  const accountReady=useCallback(()=>setAuthReady(true),[]);
+ const contentReady=useCallback(()=>setLibraryReady(true),[]);
  const dismiss=useCallback(()=>setIntro(false),[]);
  return <View style={styles.root} onLayout={onLayout}>
   <View style={{flex:1}} accessibilityElementsHidden={intro} importantForAccessibility={intro?'no-hide-descendants':'auto'}>
@@ -74,7 +76,7 @@ function AppRoot(){
       <AppearanceProvider>
        <NavigationAppearance>
         <AuthProvider onReady={accountReady}>
-         <LaunchReadyContext.Provider value={!intro}><PrivateLibraryProvider><AppSurface/></PrivateLibraryProvider></LaunchReadyContext.Provider>
+         <LaunchReadyContext.Provider value={!intro}><PrivateLibraryProvider onReady={contentReady}><AppSurface/></PrivateLibraryProvider></LaunchReadyContext.Provider>
         </AuthProvider>
        </NavigationAppearance>
       </AppearanceProvider>
@@ -82,7 +84,7 @@ function AppRoot(){
     </PersistGate>
    </ReduxProvider>
   </View>
-  {intro&&<DoorLaunch ready={nativeReady&&hydrated&&authReady} onDone={dismiss} onArtworkReady={artworkReady}/>}
+  {intro&&<DoorLaunch ready={nativeReady&&hydrated&&authReady&&libraryReady} onDone={dismiss} onArtworkReady={artworkReady}/>}
  </View>;
 }
 const styles=StyleSheet.create({root:{flex:1,backgroundColor:'#211913'}});
