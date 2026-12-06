@@ -19,7 +19,7 @@ import StudyPathScreen from '../screens/StudyPathScreen';
 
 import React from 'react';
 import {BrandMark} from '../components/BrandIdentity';
-import {useWindowDimensions,Platform,AccessibilityInfo} from 'react-native';
+import {useWindowDimensions,Platform,AccessibilityInfo,View,Text,Pressable} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import Svg, { Path } from 'react-native-svg';
@@ -65,6 +65,16 @@ import { SanctuaryHome, Academy, Teachings, Account, Shop } from '../screens/Min
 const Tab = createChronologicalTabNavigator();
 const Stack = createNativeStackNavigator();
 
+// The root surface owns top safe area; use a measured, in-flow header rather than
+// allowing the native translucent header to overlap the nested tab scene.
+function SanctuaryHeader({navigation,options,route}:any){
+ const {colors:c}=useAppearance();
+ return <View style={{backgroundColor:c.background,minHeight:56,paddingHorizontal:12,paddingVertical:6,flexDirection:'row',alignItems:'center',gap:8,borderBottomWidth:1,borderColor:c.border}}>
+  <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={()=>navigation.goBack()} style={{width:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Text style={{color:c.gold,fontSize:32,lineHeight:38}}>‹</Text></Pressable>
+  <Text accessibilityRole="header" style={{flex:1,textAlign:'center',color:c.text,fontSize:17,fontWeight:'600'}}>{options.title||route.name}</Text><View style={{width:44}}/>
+ </View>;
+}
+
 // Home Stack Navigator
 const HomeStackNavigator = () => {
   const {colors:palette}=useAppearance();
@@ -80,7 +90,8 @@ const HomeStackNavigator = () => {
         headerBackTitleVisible:false,
         headerShadowVisible:false,
         headerTransparent:false,
-        contentStyle:{backgroundColor:palette.background},
+        header:props=><SanctuaryHeader {...props}/>,
+        contentStyle:{backgroundColor:palette.background,overflow:'hidden'},
         headerStyle: {backgroundColor: palette.panel},
         animation: reduceMotion?'none':Platform.OS==='ios'?'default':'fade_from_bottom',
       }}
@@ -158,6 +169,7 @@ export const RootNavigator = () => {
   const horizontalMargin=wide?Math.max(24,(availableWidth-660)/2):compact?6:12;
   return (
     <Tab.Navigator
+      sceneContainerStyle={{backgroundColor:palette.background,overflow:'hidden'}}
       safeAreaInsets={{bottom:0}}
       backBehavior="history"
       tabBar={props=><GlassTabBar {...props}/>}
