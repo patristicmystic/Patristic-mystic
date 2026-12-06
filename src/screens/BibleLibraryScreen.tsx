@@ -1,11 +1,12 @@
 import readingPlans from '../data/readingPlans.json';
 import ReadingPlans from '../components/ReadingPlans';
 import {searchScripture} from '../data/scriptureSearch';
+import {searchEditionText} from '../data/editionTextSearch';
 import {PrivateLibraryImport} from '../components/PrivateLibraryProvider';
 import NarrationControl from '../components/NarrationControl';
 import {RecordedPlayer} from '../components/BookAudiobook';
 import {tvtAudio} from '../data/generated/tvtAudio';
-import {bibleBookName,resolveBook,isNewTestament,sameBook,canonicalBook,ntCrossReference} from '../data/scriptureBooks';
+import {bibleBookName,resolveBook,isNewTestament,sameBook,canonicalBook,ntCrossReference,findBook} from '../data/scriptureBooks';
 import {BrandSignature} from '../components/BrandIdentity';
 import BiblePassagePicker from '../components/BiblePassagePicker';
 import QuoteCard from '../components/QuoteCard';
@@ -32,9 +33,6 @@ const scoped=(name:string,owner:string)=>name+'.v2.'+owner;
 const highlightColors=[{name:'Gold',ink:'#F4CB70',dark:'#4A3A20',light:'#F4DFAB'},{name:'Emerald',ink:'#8DD3A8',dark:'#284536',light:'#D4EAD7'},{name:'Rose',ink:'#F0A5B6',dark:'#512B3C',light:'#F5D6DF'},{name:'Amber',ink:'#F2A46B',dark:'#503321',light:'#F8DFC9'},{name:'Lapis',ink:'#9ABFE9',dark:'#263B54',light:'#D5E6F8'},{name:'Porphyry',ink:'#C6A6E3',dark:'#403052',light:'#E8DAF3'}];
 type VerseAnnotation={highlight?:boolean;highlightColor?:string;note?:string};
 type VerseRef={edition:string;book:string;chapter:string;number:string;text:string};
-const normalize=(t:string)=>t.normalize('NFD')
- .replace(/[\u0300-\u036f]/g,'').toLowerCase()
- .replace(/ς/g,'σ');
 const title=bibleBookName;
 
 export default function BibleLibraryScreen(props:any){
@@ -82,6 +80,9 @@ function BibleReader({route,navigation}:any){
  const [word,setWord]=useState('');
  const [results,setResults]=useState<VerseRef[]>([]);
  const [searched,setSearched]=useState(false);
+ const [searching,setSearching]=useState(false);
+ const searchGeneration=useRef(0);
+ React.useEffect(()=>{if(!focused){searchGeneration.current++;setSearching(false);}return()=>{searchGeneration.current++;};},[focused]);
  const [saved,setSaved]=useState<VerseRef[]>([]);
  const [ready,setReady]=useState(false);
  const [busy,setBusy]=useState(false);const bookmarkLock=React.useRef(false);
@@ -102,30 +103,32 @@ function BibleReader({route,navigation}:any){
   }).catch(()=>setNotice('Unable to load bookmarks.'));
  },[]);
 
- function searchText(){
-  const term=normalize(word.trim());
-  if(!term)return;
-  const explicit=word.trim().match(/^(.+?)\s+\d+(?::\d+)?$/);
-  if(explicit){const hits=searchScripture(word).hits;const preferred=hits.filter(h=>h.edition===edition);const fallback=hits.filter(h=>h.edition===(isNewTestament(h.book)?preferredNT:'Brenton'));const found=(preferred.length?preferred:fallback).slice(0,60).map(h=>({edition:h.edition,book:h.book,chapter:h.chapter,number:h.verse,text:h.text}));setResults(found);setSearched(true);return;}
-  const found:VerseRef[]=[];
-  outer: for(const [b,chs] of Object.entries(library[edition])){
-   for(const [c,rows] of Object.entries(chs)){
-    for(const [number,text] of rows){
-     if(normalize(text).includes(term)){
-      found.push({edition,book:b,chapter:c,number,text});
-      if(found.length>=60)break outer;
-     }
-    }
-   }
-  }
-  setResults(found);setSearched(true);
+ function clearSearch(){searchGeneration.current++;setSearching(false);setResults([]);setSearched(false);}
+ async function searchText(){
+  const input=word.trim();
+  if(!input)return;
+  const generation=++searchGeneration.current;
+  const cancelled=()=>searchGeneration.current!==generation;
+  setResults([]);setSearched(false);setSearching(true);
+  try{
+   const explicit=input.match(/^(.+?)\s+\d+(?::\d+)?$/);
+   let found:VerseRef[]|null;
+   if(explicit&&findBook(explicit[1])){
+    const hits=searchScripture(input).hits;
+    const preferred=hits.filter(h=>h.edition===edition);
+    const fallback=hits.filter(h=>h.edition===(isNewTestament(h.book)?preferredNT:'Brenton'));
+    found=(preferred.length?preferred:fallback).slice(0,60).map(h=>({edition:h.edition,book:h.book,chapter:h.chapter,number:h.verse,text:h.text}));
+   }else found=await searchEditionText(edition,metadata(edition),input,cancelled);
+   if(!cancelled()&&found){setResults(found);setSearched(true);}
+  }catch{if(!cancelled())setNotice('Unable to search Scripture. Try again.');}
+  finally{if(!cancelled())setSearching(false);}
  }
 
  function openVerse(r:VerseRef){
   setAutoChapter(null);
   setPlansOpen(false);setActiveVerse(null);setEdition(r.edition);setBook(r.book);setParallel(false);
   setChapter(r.chapter);setFocusVerse(r.number);setFocusReading(true);setToolsOpen(false);setSelecting(false);
-  setResults([]);setSearched(false);setShowSaved(false);
+  clearSearch();setShowSaved(false);
  }
 
  const refKey=(r:VerseRef)=>[r.edition,r.book,r.chapter,r.number].join(':');
@@ -183,8 +186,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
   setSelecting(false);
   setActiveVerse(null);
   setAuthorStudio(false);
-  setResults([]);
-  setSearched(false);
+  clearSearch();
   setShowSaved(false);
   setQuery('');
   setNotice('');
@@ -227,7 +229,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
 
  function moveChapter(direction:number){const target=chapters[index+direction];if(!target||activeVerse||selecting||authorStudio||plansOpen)return;setAutoChapter(null);setFocusVerse(undefined);setChapter(target);setNotice('');}
  const swipeState=React.useRef({moveChapter,activeVerse,selecting,authorStudio,plansOpen});swipeState.current={moveChapter,activeVerse,selecting,authorStudio,plansOpen};
- const chapterPan=React.useRef(PanResponder.create({onMoveShouldSetPanResponderCapture:(_,g)=>{const a=swipeState.current;return !a.activeVerse&&!a.selecting&&!a.authorStudio&&!a.plansOpen&&g.numberActiveTouches===1&&g.x0>28&&Math.abs(g.dx)>16&&Math.abs(g.dx)>Math.abs(g.dy)*1.5;},onPanResponderTerminationRequest:()=>true,onPanResponderRelease:(_,g)=>{if(Math.abs(g.dx)>48&&Math.abs(g.dx)>Math.abs(g.dy)*1.5)swipeState.current.moveChapter(g.dx<0?1:-1);}})).current;
+ const [chapterPan]=useState(()=>PanResponder.create({onMoveShouldSetPanResponderCapture:(_,g)=>{const a=swipeState.current;return !a.activeVerse&&!a.selecting&&!a.authorStudio&&!a.plansOpen&&g.numberActiveTouches===1&&g.x0>28&&Math.abs(g.dx)>16&&Math.abs(g.dx)>Math.abs(g.dy)*1.5;},onPanResponderTerminationRequest:()=>true,onPanResponderRelease:(_,g)=>{if(Math.abs(g.dx)>48&&Math.abs(g.dx)>Math.abs(g.dy)*1.5)swipeState.current.moveChapter(g.dx<0?1:-1);}}));
  function finishChapter(){if(!continuous||!focused||activeVerse||authorStudio||selecting||plansOpen||index<0||index>=chapters.length-1){setAutoChapter(null);return;}const next=chapters[index+1];setAutoChapter(edition+':'+book+':'+next);setFocusVerse(undefined);setChapter(next);}
  const defaultOther=edition==='Brenton'?'Greek LXX':
   edition==='Greek LXX'?'Brenton':
@@ -241,29 +243,29 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  function openRelated(code:string,ch:string,v:string){const ed=isNewTestament(code)?preferredNT:'Brenton';const b=resolveBook(library[ed],code);const row=b?library[ed][b]?.[ch]?.find(([n])=>String(n)===v):undefined;if(b&&row){closeVerse(()=>openVerse({edition:ed,book:b,chapter:ch,number:v,text:row[1]}));}else{setNotice('Related passage unavailable in this edition.');}}
  const comparison=otherBook
   ?library[other][otherBook]?.[chapter]||[]:[];
- function changeMode(mode:'Read'|'Study'|'Compare'|'Plans'){setFocusReading(mode==='Read');setToolsOpen(mode==='Study');setParallel(mode==='Compare');setPlansOpen(mode==='Plans');setNotice('');setActiveVerse(null);}
+ function changeMode(mode:'Read'|'Study'|'Compare'|'Plans'){if(mode!=='Study')clearSearch();setFocusReading(mode==='Read');setToolsOpen(mode==='Study');setParallel(mode==='Compare');setPlansOpen(mode==='Plans');setNotice('');setActiveVerse(null);}
 
 
  function changeEdition(e:string){
-   setAutoChapter(null);
+   clearSearch();setAutoChapter(null);
    setPlansOpen(false);setComparisonEdition(null);
    const candidate=resolveBook(metadata(e),book);
    if(candidate&&metadata(e)[candidate]?.[chapter]){
-    setActiveVerse(null);setEdition(e);setBook(candidate);setResults([]);setSearched(false);setNotice('');changeMode('Read');return;
+    setActiveVerse(null);setEdition(e);setBook(candidate);clearSearch();setNotice('');changeMode('Read');return;
    }
    setPickerEdition(e);setSelecting(true);
  }
  function closePicker(){setSelecting(false);setPickerEdition(null);}
  function selectPassage(b:string,ch:string,ed:string){
   setAutoChapter(null);
-  setPlansOpen(false);setFocusReading(true);setToolsOpen(false);setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(undefined);setActiveVerse(null);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
+  setPlansOpen(false);setFocusReading(true);setToolsOpen(false);setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(undefined);setActiveVerse(null);setNotice('');clearSearch();setParallel(false);closePicker();
  }
- const canDismissReader=()=>selecting||editionsOpen||plansOpen||parallel||toolsOpen||readingSettings||listeningOpen||showSaved||searched||!!activeVerse;
- function dismissReader(){if(activeVerse)closeVerse();else if(selecting)closePicker();else if(editionsOpen)setEditionsOpen(false);else if(plansOpen||parallel||toolsOpen){changeMode('Read');setReadingSettings(false);setShowSaved(false);setSearched(false);}else if(readingSettings)setReadingSettings(false);else if(listeningOpen){setAutoChapter(null);setListeningOpen(false);}else if(showSaved)setShowSaved(false);else if(searched){setSearched(false);setResults([]);}}
+ const canDismissReader=()=>selecting||editionsOpen||plansOpen||parallel||toolsOpen||readingSettings||listeningOpen||showSaved||searched||searching||!!activeVerse;
+ function dismissReader(){if(activeVerse)closeVerse();else if(selecting)closePicker();else if(editionsOpen)setEditionsOpen(false);else if(plansOpen||parallel||toolsOpen){changeMode('Read');setReadingSettings(false);setShowSaved(false);setSearched(false);}else if(readingSettings)setReadingSettings(false);else if(listeningOpen){setAutoChapter(null);setListeningOpen(false);}else if(showSaved)setShowSaved(false);else if(searched||searching){clearSearch();}}
  const localReaderBack=canDismissReader()||(authorStudio&&canAuthor);
  React.useLayoutEffect(()=>{if(route?.name==='BibleTab')return;navigation.setOptions({gestureEnabled:!localReaderBack});return()=>navigation.setOptions({gestureEnabled:true});},[navigation,route?.name,localReaderBack]);
  const readerEdge=useEdgeBack(()=>focused&&(canDismissReader()||(route?.name==='BibleTab'&&canPopTab(navigation))),()=>{if(canDismissReader())dismissReader();else if(route?.name==='BibleTab')popTab(navigation);});
- React.useEffect(()=>{if(!focused||route?.name!=='BibleTab')return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(!canDismissReader())return false;dismissReader();return true});return()=>sub.remove();},[focused,route?.name,selecting,editionsOpen,plansOpen,parallel,toolsOpen,readingSettings,listeningOpen,showSaved,searched,activeVerse,note,annotations]);
+ React.useEffect(()=>{if(!focused||route?.name!=='BibleTab')return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(!canDismissReader())return false;dismissReader();return true});return()=>sub.remove();},[focused,route?.name,selecting,editionsOpen,plansOpen,parallel,toolsOpen,readingSettings,listeningOpen,showSaved,searched,searching,activeVerse,note,annotations]);
  const verseSection=(id:string,label:string,subtitle:string,content:React.ReactNode)=><NativeView style={{borderBottomWidth:1,borderColor:c.border}}><NativePressable accessibilityRole="button" accessibilityState={{expanded:verseTools.includes(id)}} onPress={()=>flipTool(id)} style={{flexDirection:'row',alignItems:'center',minHeight:58,padding:13,gap:10}}><NativeView style={{flex:1,gap:3}}><NativeText style={{...d.type.headline,color:c.text}}>{label}</NativeText><NativeText style={{...d.type.supporting,color:c.muted}}>{subtitle}</NativeText></NativeView><NativeText style={{color:c.gold,fontSize:22}}>{verseTools.includes(id)?'−':'+'}</NativeText></NativePressable>{verseTools.includes(id)&&<NativeView style={{paddingHorizontal:13,paddingBottom:14}}>{content}</NativeView>}</NativeView>;
  const passagePicker=selecting?<BiblePassagePicker edition={pickerEdition||edition} book={book} chapter={chapter} onClose={closePicker} onSelect={selectPassage}/>:null;
 
@@ -327,12 +329,12 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
   <View style={S.card}>
    <Text style={S.eyebrow}>SCRIPTURE RESEARCH</Text>
    <TextInput style={S.input} value={word}
-    onChangeText={setWord}
-    onSubmitEditing={searchText}
+    onChangeText={value=>{clearSearch();setWord(value);}}
+    onSubmitEditing={()=>void searchText()}
     placeholder="Search words or John 17:21"
     placeholderTextColor="#b8a88f"/>
-   <Pressable style={S.button} onPress={searchText}>
-    <Text style={S.buttonText}>Search Scripture</Text>
+   <Pressable accessibilityRole="button" accessibilityState={{busy:searching,disabled:searching}} disabled={searching} style={[S.button,{opacity:searching?.6:1}]} onPress={()=>void searchText()}>
+    <Text style={S.buttonText}>{searching?'Searching Scripture…':'Search Scripture'}</Text>
    </Pressable>
    <Pressable style={S.card}
     onPress={()=>changeMode('Compare')}>
@@ -357,6 +359,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
     </Pressable>)}
    {showSaved&&<Text style={S.eyebrow}>HIGHLIGHTS & NOTES</Text>}
    {showSaved&&Object.entries(annotations).filter(([,a])=>a.highlight||a.note?.trim()).map(([key,a])=>{const [ed,b,ch,num]=key.split(':');const row=library[ed]?.[b]?.[ch]?.find(([n])=>String(n)===num);if(!row)return null;return <Pressable key={key} style={S.card} onPress={()=>openVerse({edition:ed,book:b,chapter:ch,number:num,text:row[1]})}><Text style={S.heading}>{title(b)} {ch}:{num}</Text><Text style={S.muted}>{a.highlight?'Highlighted · ':''}{ed}</Text><Text style={S.body}>{row[1]}</Text>{!!a.note&&<Text style={S.body}>{a.note}</Text>}</Pressable>})}
+   {searching&&<Text accessibilityLiveRegion="polite" style={S.muted}>Searching the installed edition…</Text>}
    {searched&&<Text style={S.muted}>
     {results.length} results{results.length===60?' (first 60)':''}
    </Text>}
