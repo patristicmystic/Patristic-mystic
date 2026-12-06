@@ -22,7 +22,6 @@ import {dailyWords} from '../data/patristicMysticWord';
 import {kashvetiPanorama} from '../data/sacredPanoramas';
 import {canStartEdgeBack,shouldFinishEdgeBack} from '../services/edgeBackGesture';
 import {dailyStreak,streakKey,validCheckins} from '../data/dailyStreak';
-import {useLaunchReady} from '../components/LaunchReady';
 import {findDailyWordTrack,localDayKey,patristicMysticWord} from '../data/patristicMysticWord';
 import {useAuth} from '../auth/Auth';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
@@ -109,12 +108,10 @@ function Dashboard({navigation}:any){
  const dashboardBack=useEdgeBack(()=>focused&&page!=='Today',()=>switchPage('Today'));
  const edgeState=useRef({focused,page,drawerOpen,left:insets.left});edgeState.current={focused,page,drawerOpen,left:insets.left};
  const drawerEdge=useRef(PanResponder.create({onMoveShouldSetPanResponderCapture:(_,g)=>edgeState.current.focused&&edgeState.current.page==='Today'&&!edgeState.current.drawerOpen&&canStartEdgeBack(g,edgeState.current.left),onPanResponderTerminationRequest:()=>true,onPanResponderRelease:(_,g)=>{if(shouldFinishEdgeBack(g))setDrawerOpen(true);}})).current;
- const scrollY=useRef(new Animated.Value(0)).current;
  const scrollRef=useRef<React.ComponentRef<typeof Animated.ScrollView>>(null);
  function switchPage(next:string){setPage(next);scrollRef.current?.scrollTo({y:0,animated:false});}
  const [reduceMotion,setReduceMotion]=useState(true);
  useEffect(()=>{let active=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(active)setReduceMotion(v)}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{active=false;sub.remove()};},[]);
- const parallax=scrollY.interpolate({inputRange:[0,300],outputRange:[0,60],extrapolate:'clamp'});
  const [category,setCategory]=useState('Library');
  const [last,setLast]=useState<any>(null);
  const [audio,setAudio]=useState<EarlyTeaching|null>(null);
@@ -140,22 +137,20 @@ function Dashboard({navigation}:any){
  useFocusEffect(useCallback(()=>{let live=true;setCheckinReady(false);AsyncStorage.getItem(streakKey(owner)).then(raw=>{if(live){setCheckins(validCheckins(raw,new Date()));setCheckinReady(true);}}).catch(()=>{if(live)setCheckinReady(false);});return()=>{live=false};},[owner]));
  async function checkIn(){if(!checkinReady||checkinLock.current||streak.checkedToday)return;checkinLock.current=true;setCheckinBusy(true);try{const today=new Date(),raw=await AsyncStorage.getItem(streakKey(owner)),next=[...new Set([...validCheckins(raw,today),localDayKey(today)])].sort();await AsyncStorage.setItem(streakKey(owner),JSON.stringify(next));setCheckins(next);setNow(today);}catch{Alert.alert('Daily check-in','Unable to save your check-in.');}finally{checkinLock.current=false;setCheckinBusy(false);}}
 
- const launched=useLaunchReady();const [wordOpen,setWordOpen]=useState(false);const [dailyPrompt,setDailyPrompt]=useState<ReturnType<typeof patristicMysticWord>|null>(null);
- const tip=patristicMysticWord(now);const dateKey=localDayKey(now);
+ const [wordOpen,setWordOpen]=useState(false);const [dailyPrompt,setDailyPrompt]=useState<ReturnType<typeof patristicMysticWord>|null>(null);
+ const dateKey=localDayKey(now);const tip=React.useMemo(()=>patristicMysticWord(now),[dateKey]);
  const shownKey='pm.daily.word.shown.v1.'+owner;
- const openedDay=useRef('');
- const [foreground,setForeground]=useState(AppState.currentState!=='background'&&AppState.currentState!=='inactive');
- useEffect(()=>{const sub=AppState.addEventListener('change',state=>{setForeground(state==='active');if(state==='active')setNow(new Date());});return()=>sub.remove();},[]);
+ useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state==='active')setNow(new Date());});return()=>sub.remove();},[]);
  useEffect(()=>{if(!focused){setWordOpen(false);setDrawerOpen(false);}},[focused]);
- function showTip(){openedDay.current=shownKey+':'+dateKey;setDailyPrompt(tip);setWordOpen(true);void AsyncStorage.setItem(shownKey,dateKey).catch(()=>{});}
+ function showTip(){setDailyPrompt(tip);setWordOpen(true);void AsyncStorage.setItem(shownKey,dateKey).catch(()=>{});}
  function readTipBook(){const trackId=findDailyWordTrack(activeBook,dailyPrompt||tip);if(!trackId){Alert.alert('Book source',isCompleteBook(activeBook)?'This quotation was not located in the installed edition.':'Install the complete private book to open this quotation in its chapter.',[{text:'Keep reading',style:'cancel'},{text:'Open Book',onPress:()=>{setWordOpen(false);navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read'}});}}]);return;}setWordOpen(false);navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId}});}
  function readTipFather(){setWordOpen(false);const f=(dailyPrompt||tip).father;navigation.navigate('AncientLibrary',{workId:f.workId,readingPage:f.page,collection:'Christian',query:''});}
- useFocusEffect(useCallback(()=>{let active=true;setNow(new Date());const timer=setInterval(()=>{if(active)setNow(new Date());},60000);async function restoreWords(){const currentBook=privateDeviceBook||bundledBook;if(isCompleteBook(currentBook)){if(active)setActiveBook(currentBook);return;}try{const file=new File(Paths.document,'pm-complete-book-v2.json');if(!file.exists)return;const book=parseAudiobook(await file.text());if(active&&isCompleteBook(book))setActiveBook(book);}catch{}}void restoreWords();return()=>{active=false;clearInterval(timer);};},[]));
+ useFocusEffect(useCallback(()=>{let active=true;setNow(new Date());const timer=setInterval(()=>{if(active&&AppState.currentState==='active'){const next=new Date();setNow(old=>localDayKey(old)===localDayKey(next)&&old.getHours()===next.getHours()?old:next);}},60000);async function restoreWords(){const currentBook=privateDeviceBook||bundledBook;if(isCompleteBook(currentBook)){if(active)setActiveBook(currentBook);return;}try{const file=new File(Paths.document,'pm-complete-book-v2.json');if(!file.exists)return;const book=parseAudiobook(await file.text());if(active&&isCompleteBook(book))setActiveBook(book);}catch{}}void restoreWords();return()=>{active=false;clearInterval(timer);};},[]));
  const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
  const date=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
- const verse=dailyScripture(now);
+ const verse=React.useMemo(()=>dailyScripture(now),[dateKey]);
  const reading=[verse.label,verse.book,verse.chapter];
- const word=wordOfDay(now,bookWords);
+ const word=React.useMemo(()=>wordOfDay(now,bookWords),[dateKey,bookWords]);
  function openDailyWord(){if(word.kind==='book'){navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId:word.trackId}});}else navigation.getParent()?.navigate('BibleTab',{studyReference:{edition:word.edition,book:word.book,chapter:word.chapter,verse:word.verse}});}
  const hour=now.getHours();
  const greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
@@ -181,6 +176,8 @@ function Dashboard({navigation}:any){
   finally{practiceLock.current=false;}
  }
  const episode=earlyTeachings[day%earlyTeachings.length];
+ const wisdomCards=React.useMemo(()=>[tip,...dailyWords.filter((w,i,a)=>w.father.quote!==tip.father.quote&&a.findIndex(x=>x.father.quote===w.father.quote)===i)],[tip]);
+ const authorCards=React.useMemo(()=>Array.from({length:bookWords.length},(_,i)=>bookWords[((day+i)%bookWords.length+bookWords.length)%bookWords.length]),[day,bookWords]);
 
 
  function open(item:Item){
@@ -235,7 +232,7 @@ function Dashboard({navigation}:any){
  function openBook(mode:'Read'|'Listen'|'Study',play=false){navigation.getParent()?.navigate('BookTab',{bookRequest:{mode,play,id:Date.now()}});}
  const readingParams=last?{edition:last.edition,book:last.book.toUpperCase(),chapter:last.chapter,verse:last.verse}:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse};
 
- return <Animated.ScrollView {...(page==='Today'?drawerEdge.panHandlers:dashboardBack)} ref={scrollRef} style={{flex:1,backgroundColor:c.background}} onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:true})} scrollEventThrottle={16} directionalLockEnabled
+ return <Animated.ScrollView {...(page==='Today'?drawerEdge.panHandlers:dashboardBack)} ref={scrollRef} style={{flex:1,backgroundColor:c.background}} directionalLockEnabled
   contentContainerStyle={{width:'100%',maxWidth:960,alignSelf:'center',paddingHorizontal:tablet?d.space.xl:d.space.edge,
    paddingTop:12,paddingBottom:Math.max(48,insets.bottom+32),gap:tablet?22:14}} keyboardShouldPersistTaps="handled">
 
@@ -268,12 +265,12 @@ function Dashboard({navigation}:any){
    <DailyEncounter compact owner={owner} date={now} active={focused&&page==='Today'} onRead={v=>navigation.getParent()?.navigate('BibleTab',{studyReference:{edition:v.edition,book:v.book,chapter:v.chapter,verse:v.verse}})} onPrayer={()=>navigation.getParent()?.navigate('Liturgy')} onPsalter={()=>navigation.navigate('Psalter')} onCalendar={()=>navigation.getParent()?.navigate('Calendar')} onFather={()=>navigation.getParent()?.navigate('ChatWithFathers')} onJournal={()=>navigation.navigate('PersonalSanctuary')}/>
    <Pressable accessibilityRole="button" accessibilityState={{disabled:!checkinReady||checkinBusy||streak.checkedToday}} disabled={!checkinReady||checkinBusy||streak.checkedToday} onPress={()=>void checkIn()} style={{minHeight:48,justifyContent:'center',alignItems:'center',padding:12,borderRadius:24,backgroundColor:streak.checkedToday?c.emeraldWash:c.gold,borderWidth:1,borderColor:c.border}}><Text style={{color:streak.checkedToday?c.emerald:c.inverse,fontWeight:'700',textAlign:'center'}}>{streak.checkedToday?'Today’s check-in complete ✓':checkinBusy?'Saving…':checkinReady?'Mark today’s check-in':'Loading check-ins…'}</Text></Pressable>
    <View style={{gap:8}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}>{heading('Patristic Wisdom')}<Pressable accessibilityRole="button" onPress={()=>navigation.navigate('PatristicWisdom')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>View all ›</Text></Pressable></View>
-    <SanctuaryCarousel label="wisdom" items={[tip,...dailyWords.filter((w,i,a)=>w.father.quote!==tip.father.quote&&a.findIndex(x=>x.father.quote===w.father.quote)===i)]} keyFor={w=>w.father.workId+':'+w.father.quote} renderItem={w=><Pressable accessibilityRole="button" onPress={()=>{setDailyPrompt(w);setWordOpen(true);}} style={{flex:1,backgroundColor:c.porphyryWash,borderColor:c.border,borderWidth:1,borderRadius:24,padding:17,gap:10}}><View style={{flexDirection:'row',alignItems:'center',gap:10}}><View style={{flex:1}}><Text style={{...d.type.eyebrow,color:c.porphyry}}>PATRISTIC MYSTIC WORD</Text><Text style={{...d.type.headline,color:c.text}}>{w.title}</Text></View><WitnessPortrait name={w.father.author}/></View><Text style={{fontFamily:serif,fontSize:21,lineHeight:29,color:c.text}}>“{w.father.quote}”</Text><Text style={{...d.type.supporting,color:c.muted}}>{w.father.author} · {w.father.reference}</Text><Text style={{color:c.gold,fontWeight:'700'}}>Read reflection ›</Text></Pressable>}/>
+    <SanctuaryCarousel label="wisdom" items={wisdomCards} keyFor={w=>w.father.workId+':'+w.father.quote} renderItem={w=><Pressable accessibilityRole="button" onPress={()=>{setDailyPrompt(w);setWordOpen(true);}} style={{flex:1,backgroundColor:c.porphyryWash,borderColor:c.border,borderWidth:1,borderRadius:24,padding:17,gap:10}}><View style={{flexDirection:'row',alignItems:'center',gap:10}}><View style={{flex:1}}><Text style={{...d.type.eyebrow,color:c.porphyry}}>PATRISTIC MYSTIC WORD</Text><Text style={{...d.type.headline,color:c.text}}>{w.title}</Text></View><WitnessPortrait name={w.father.author}/></View><Text style={{fontFamily:serif,fontSize:21,lineHeight:29,color:c.text}}>“{w.father.quote}”</Text><Text style={{...d.type.supporting,color:c.muted}}>{w.father.author} · {w.father.reference}</Text><Text style={{color:c.gold,fontWeight:'700'}}>Read reflection ›</Text></Pressable>}/>
    </View>
    <View style={{gap:8}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}>{heading('Apostolic Timeline')}<Pressable accessibilityRole="button" onPress={()=>navigation.navigate('ApostolicTimeline')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>Explore ›</Text></Pressable></View>
     <SanctuaryCarousel label="historical witness" items={timeline} keyFor={e=>e.id} renderItem={(e,i)=><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('ApostolicTimeline',{eventId:e.id})} style={{flex:1,backgroundColor:[c.amberWash,c.lapisWash,c.porphyryWash,c.emeraldWash][i%4],borderColor:c.border,borderWidth:1,borderRadius:24,padding:16,gap:9}}><View style={{flexDirection:'row',gap:12,alignItems:'center'}}><WitnessPortrait id={e.id} name={e.title} size={76}/><View style={{flex:1,gap:5}}><Text style={{...d.type.eyebrow,color:c.gold}}>{e.period}</Text><Text style={{...d.type.section,color:c.text}}>{e.title}</Text></View></View><Text style={{...d.type.body,color:c.text}}>{e.theme}</Text><Text style={{...d.type.supporting,color:c.muted}}>Witness {i+1} of {timeline.length} · Open study ›</Text></Pressable>}/>
    </View>
-   <View style={{gap:10}}>{heading('From the book')}{bookWords.length>0?<SanctuaryCarousel label="author quote" items={Array.from({length:bookWords.length},(_,i)=>bookWords[((day+i)%bookWords.length+bookWords.length)%bookWords.length])} keyFor={q=>q.text} renderItem={q=><Pressable accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId:q.trackId}})} style={{flex:1,borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.amberWash,padding:18,gap:10}}><Text style={{fontFamily:serif,fontSize:21,lineHeight:31,color:c.text}}>“{q.text}”</Text><Text style={{...d.type.supporting,color:c.muted}}>Alberto Carlesimo · {q.label}</Text><Text style={{color:c.gold,fontWeight:'600'}}>Read the passage ›</Text></Pressable>}/>:<Pressable accessibilityRole="button" onPress={()=>openBook('Read')} style={{padding:16,borderRadius:20,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}><Text style={{...d.type.body,color:c.text}}>Open Book to install your author quotations ›</Text></Pressable>}</View>
+   <View style={{gap:10}}>{heading('From the book')}{bookWords.length>0?<SanctuaryCarousel label="author quote" items={authorCards} keyFor={q=>q.text} renderItem={q=><Pressable accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId:q.trackId}})} style={{flex:1,borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.amberWash,padding:18,gap:10}}><Text style={{fontFamily:serif,fontSize:21,lineHeight:31,color:c.text}}>“{q.text}”</Text><Text style={{...d.type.supporting,color:c.muted}}>Alberto Carlesimo · {q.label}</Text><Text style={{color:c.gold,fontWeight:'600'}}>Read the passage ›</Text></Pressable>}/>:<Pressable accessibilityRole="button" onPress={()=>openBook('Read')} style={{padding:16,borderRadius:20,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}><Text style={{...d.type.body,color:c.text}}>Open Book to install your author quotations ›</Text></Pressable>}</View>
    <Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Community')} style={{padding:20,gap:6,borderRadius:24,backgroundColor:c.emeraldWash,borderWidth:1,borderColor:c.border}}><Text style={{...d.type.eyebrow,color:c.emerald}}>LIFE TOGETHER</Text><Text style={{...d.type.title,color:c.text}}>Community ›</Text><Text style={{...d.type.supporting,color:c.muted}}>Grow in prayer, sonship and the ancient faith.</Text></Pressable>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:moreToday}} onPress={()=>setMoreToday(v=>!v)} style={{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>{heading('More for today')}<Text style={{color:c.gold,fontSize:24}}>{moreToday?'−':'+'}</Text></Pressable>
    {moreToday&&<>
