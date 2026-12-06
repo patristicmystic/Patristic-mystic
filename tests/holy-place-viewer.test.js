@@ -12,12 +12,13 @@ function exercise(era){
  assert.deepEqual(messages,[]);
  function render(){assert.ok(pending);const fn=pending;pending=null;points=[];fills=0;fn();assert.ok(fills>100);return JSON.stringify(points);}
  const baseline=render();assert.deepEqual(messages,['ready']);window.pmHolyPlace('forward');assert.notEqual(render(),baseline);
- for(const action of ['lamp','bread','incense','in','out','back','reset']){window.pmHolyPlace(action);render();}
+ for(const action of [...(era==='eden'?['garden','river','tree']:era==='church'?['nave','doors','candles']:['lamp','bread','incense']),'in','out','back','reset']){window.pmHolyPlace(action);render();}
  listeners.pointerdown({pointerId:1,clientX:90,clientY:100});listeners.pointermove({pointerId:1,clientX:140,clientY:110});assert.notEqual(render(),baseline);return baseline;
 }
-test('all three offline sanctuary scenes render finite and distinct perspective geometry with working camera actions',()=>{const scenes=['tabernacle','solomon','herodian'].map(exercise);assert.equal(new Set(scenes).size,3);});
-test('views are optional and restricted to the three biblical sanctuary tours',()=>{
+test('all five offline sanctuary scenes render finite and distinct perspective geometry with working camera actions',()=>{const scenes=['eden','tabernacle','solomon','herodian','church'].map(exercise);assert.equal(new Set(scenes).size,5);});
+test('views are optional, era-specific and available for all five tours',()=>{
  const s=read('src/screens/SacredSpacesScreen.tsx'),v=read('src/components/HolyPlaceViewer.tsx');
- assert.ok(s.includes('space>=1&&space<=3&&insideHolyPlace&&<HolyPlaceViewer key={space}')&&s.includes('Step inside the Holy Place')&&s.includes('{tourDiagram&&<SacredSpaceModel'));
- assert.ok(v.includes('not photorealistic')&&v.includes('The veil remains closed')&&v.includes('Inner doors remain closed')&&v.includes('No Ark is depicted')&&v.includes('Retry viewer'));
+ assert.ok(s.includes('insideHolyPlace&&<HolyPlaceViewer key={space}')&&s.includes("space===0?'eden':space===2?'solomon':space===3?'herodian':space===4?'church':'tabernacle'")&&s.includes('Step inside the Holy Place')&&s.includes('{tourDiagram&&<SacredSpaceModel'));
+ assert.ok(v.includes('not photorealistic')&&v.includes('The veil remains closed')&&v.includes('Inner doors remain closed')&&v.includes('No Ark is depicted')&&v.includes('not an identified geographical location')&&v.includes('stylized icon panels')&&v.includes('Retry viewer'));
 });
+test('journey readings defer native modal navigation and retain explicit Scripture editions',()=>{const s=read('src/screens/SacredSpacesScreen.tsx');for(const ref of ['Genesis 2:15','Exodus 25:8','1 Kings 8:27','John 2:21','Ephesians 2:22'])assert.ok(s.includes(ref));assert.ok(s.includes('onDismiss={deliverReading}')&&s.includes('pendingReading.current=null;action?.()')&&s.includes("isNewTestament(step.book)?preferredNT:'Brenton'"));});
