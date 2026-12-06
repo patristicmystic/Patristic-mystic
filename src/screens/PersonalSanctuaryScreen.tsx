@@ -5,11 +5,14 @@ import {useEdgeBack} from '../components/EdgeBack';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
 import {useAuth,api,accessToken} from '../auth/Auth';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
-import {Alert,Share} from 'react-native';
+import {Alert,Share,AppState} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Page,S} from './MinistryScreens';
 
 const legacyKey='pm.personal.journal.v1';
+// Serialize draft writes across screen remounts for the same device account.
+const draftQueues=new Map<string,Promise<void>>();
+function writeDraft(key:string,value:string|null){const task=(draftQueues.get(key)||Promise.resolve()).catch(()=>{}).then(()=>value===null?AsyncStorage.removeItem(key):AsyncStorage.setItem(key,value));draftQueues.set(key,task);void task.then(()=>{if(draftQueues.get(key)===task)draftQueues.delete(key);},()=>{if(draftQueues.get(key)===task)draftQueues.delete(key);});return task;}
 
 const categories=[
  'Prayer',
@@ -63,6 +66,13 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  const [busy,setBusy]=useState(false);
  const [deleting,setDeleting]=useState<string|null>(null);
  const [backup,setBackup]=useState(false);
+ const draftKey='pm.personal.journal.draft.v1.'+owner;const [draftReady,setDraftReady]=useState(false),[draftNotice,setDraftNotice]=useState('');
+ const pendingDraft=useRef<string|null>(null),lastDraft=useRef<string|null|undefined>(null),draftLoaded=useRef(false),mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+ useEffect(()=>{let live=true;void (async()=>{try{await draftQueues.get(draftKey)?.catch(()=>{});const raw=await AsyncStorage.getItem(draftKey);if(!live)return;const v=raw?JSON.parse(raw):null;if(v&&typeof v.title==='string'&&typeof v.body==='string'&&categories.includes(v.category)){setTitle(v.title.slice(0,200));setBody(v.body.slice(0,20000));setCategory(v.category);setEditing(typeof v.editing==='string'?v.editing:null);setSection('write');setDraftNotice('Recovered your unsaved draft.');lastDraft.current=raw;}draftLoaded.current=true;setDraftReady(true);}catch{if(live){setDraftNotice('Draft recovery unavailable. Existing draft storage was not overwritten.');setDraftReady(true);}}})();return()=>{live=false;};},[draftKey]);
+ function flushDraft(){if(!draftLoaded.current||pendingDraft.current===lastDraft.current)return;const value=pendingDraft.current;lastDraft.current=value;void writeDraft(draftKey,value).catch(()=>{if(lastDraft.current===value)lastDraft.current=undefined;if(mounted.current)setDraftNotice('Draft could not be saved automatically. Use Save Reflection before leaving.');});}
+ useEffect(()=>{if(!draftReady||!draftLoaded.current)return;pendingDraft.current=title.trim()||body.trim()||editing?JSON.stringify({category,title,body,editing}):null;const timer=setTimeout(flushDraft,300);return()=>clearTimeout(timer);},[draftReady,category,title,body,editing]);
+ useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state!=='active')flushDraft();});return()=>{sub.remove();flushDraft();};},[draftKey]);
  async function copyToAccount(e:Entry){
   if(copyLock.current||busy||!session||session.user.id!==owner||activeOwner.current!==owner)return;
   if(!e.title.trim()||e.title.length>200||e.body.length>20000){Alert.alert('Reflection too long','Use a title of up to 200 characters and a reflection of up to 20,000 characters.');return;}
@@ -97,11 +107,13 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
   if(!ready||busy||writeLock.current)return false;
   writeLock.current=true;setBusy(true);
   try{
-   await AsyncStorage.setItem(storageKey,JSON.stringify(next));
+   const snapshot=JSON.stringify(next);
+   await AsyncStorage.setItem(storageKey,snapshot);
+   if(await AsyncStorage.getItem(storageKey)!==snapshot)throw Error('Journal save could not be verified.');
    setEntries(next);
    return true;
   }catch{
-   setNotice('Unable to save. Your existing entries were retained.');
+   setNotice('Journal save could not be confirmed. Your draft is still open; retry or reload before editing other entries.');
    return false;
   }finally{
    writeLock.current=false;setBusy(false);
@@ -109,19 +121,21 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  }
 
  function reset(){
+  pendingDraft.current=null;flushDraft();
   setTitle('');
   setBody('');
   setEditing(null);
  }
 
  async function save(){
-  if(!ready||busy)return;
+  if(!ready||!draftReady||busy)return;
   if(!title.trim()||!body.trim()){
    setNotice('Enter a title and journal reflection.');
    return;
   }
   const now=new Date().toISOString();
   const existing=entries.find(x=>x.id===editing);
+  if(editing&&!existing){setNotice('The original entry is no longer available. Discard this recovered edit before creating another entry.');return;}
   const item:Entry={
    id:existing?.id||Date.now().toString()+Math.random().toString(36).slice(2),
    category,title:title.trim(),body:body.trim(),
@@ -159,11 +173,12 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
    <Text style={S.muted}>A personal space for communion with God and reflection on Scripture.</Text>
   </View>
   <View style={{flexDirection:'row',alignItems:'center',gap:12,padding:16,borderRadius:d.radius.panel,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}>
-   <View style={{flex:1,gap:4}}><Text style={S.heading}>{entries.length} {entries.length===1?'reflection':'reflections'}</Text><Text style={S.muted}>Saved on this device</Text></View>
+   <View style={{flex:1,gap:4}}><Text style={S.heading}>{entries.length} {entries.length===1?'reflection':'reflections'}</Text><Text style={S.muted}>Saved on this device · drafts recovered locally</Text></View>
    <Pressable accessibilityRole="button" onPress={()=>{setSection('write');setNotice('')}} style={S.button}><Text style={S.buttonText}>{editing?'Continue editing':title||body?'Continue draft':'Write'}</Text></Pressable>
   </View>
   <View style={{flexDirection:'row',gap:8}}>{(['journal','write'] as const).map(item=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:section===item}} onPress={()=>setSection(item)} style={[S.chip,{flex:1,borderColor:section===item?c.gold:c.border,backgroundColor:section===item?c.raised:c.panel}]}><Text style={{color:section===item?c.gold:c.text,fontWeight:'600'}}>{item==='journal'?'Reflections':'Write'}</Text></Pressable>)}</View>
   {!!notice&&<Text accessibilityLiveRegion="polite" style={S.body}>{notice}</Text>}
+  {!!draftNotice&&<Text accessibilityLiveRegion="polite" style={S.muted}>{draftNotice}</Text>}
   {!ready&&!!notice&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>{setNotice('');setRestoreAttempt(v=>v+1)}}><Text style={S.body}>Retry loading journal</Text></Pressable>}
   {section==='write'?<View style={S.card}>
    <Text style={S.heading}>
@@ -182,20 +197,20 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
 
    {['Spiritual Encounter','Dream or spiritual impression','Testimony'].includes(category)&&<View style={{gap:8,padding:12,borderRadius:16,backgroundColor:c.porphyryWash}}><Text style={S.eyebrow}>DISCERNMENT · EDITORIAL PROMPTS</Text><Text style={S.body}>Record what you experienced separately from your interpretation. Test impressions in light of Scripture, Christ’s character and wise counsel. Do not treat an impression as automatically authoritative.</Text><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{book:'1JN',chapter:'4',verse:'1'}})} style={S.chip}><Text style={S.body}>Read 1 John 4:1 ›</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{book:'1TH',chapter:'5',verse:'21'}})} style={S.chip}><Text style={S.body}>Read 1 Thessalonians 5:21 ›</Text></Pressable></View>}
    <TextInput style={S.input}
-    editable={!busy} value={title}
+    editable={!busy&&draftReady} value={title}
     onChangeText={setTitle}
     maxLength={200} placeholder="Give your reflection a title"
     placeholderTextColor="#b8a88f"/>
 
    <TextInput style={[S.input,{
     minHeight:200,textAlignVertical:'top'
-   }]} multiline editable={!busy}
+   }]} multiline editable={!busy&&draftReady}
     value={body} onChangeText={setBody}
     maxLength={20000} placeholder="Write your prayer, study or reflection..."
     placeholderTextColor="#b8a88f"/>
 
-   <Pressable disabled={!ready||busy}
-    style={[S.button,{opacity:ready&&!busy?1:.5}]}
+   <Pressable accessibilityRole="button" disabled={!ready||!draftReady||busy}
+    style={[S.button,{opacity:ready&&draftReady&&!busy?1:.5}]}
     onPress={()=>void save()}>
     <Text style={S.buttonText}>{busy?'Saving…':!ready?'Journal storage not ready':'Save Reflection'}</Text>
    </Pressable>
@@ -237,7 +252,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
 
     <Pressable disabled={busy} style={S.card}
      onPress={()=>{
-      if(title.trim()||body.trim()){
+      if(!draftReady||title.trim()||body.trim()){
        setNotice('Save or clear your current draft before editing another entry.');
        return;
       }
@@ -285,6 +300,6 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
   </Text>}
 
   </>}
-  <Text style={S.muted}>Device reflections are separated by account on this device. They are not encrypted or automatically uploaded. Avoid confidential information; use the account journal for cross-device access.</Text>
+  <Text style={S.muted}>Device reflections and recovered drafts are separated by account on this device. They are not encrypted or automatically uploaded. Avoid confidential information; use the account journal for cross-device access.</Text>
  </Page>;
 }
