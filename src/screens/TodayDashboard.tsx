@@ -4,7 +4,7 @@ import ActualBookCover,{useImportedBookCover} from '../components/ActualBookCove
 import {BrandMark} from '../components/BrandIdentity';
 import {AudioPlayer} from '../components/EarlyTeachings';
 import {earlyTeachings,type EarlyTeaching} from '../data/earlyTeachings';
-import {View,Text,Image,Pressable,ScrollView,Animated,AccessibilityInfo,Platform,useWindowDimensions,Share,Alert,Linking} from 'react-native';
+import {View,Text,Image,Pressable,ScrollView,Animated,AccessibilityInfo,AppState,Platform,useWindowDimensions,Share,Alert,Linking} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -14,7 +14,7 @@ import {canPopTab,popTab} from '../navigation/tabBack';
 import {sectionColor} from '../theme/earlyChurchPalette';
 import PatristicWordModal from '../components/PatristicWordModal';
 import {useLaunchReady} from '../components/LaunchReady';
-import {localDayKey,patristicMysticWord} from '../data/patristicMysticWord';
+import {findDailyWordTrack,localDayKey,patristicMysticWord} from '../data/patristicMysticWord';
 import {useAuth} from '../auth/Auth';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import {dailyScripture,wordOfDay,verifiedBookWords} from '../data/dailyScripture';
@@ -114,17 +114,21 @@ function Dashboard({navigation}:any){
   return ()=>{active=false;};
  },[]));
 
- const [bookWords,setBookWords]=useState(()=>verifiedBookWords(privateDeviceBook||bundledBook));
+ const [activeBook,setActiveBook]=useState(()=>privateDeviceBook||bundledBook);
+ const bookWords=React.useMemo(()=>verifiedBookWords(activeBook),[activeBook]);
  const [now,setNow]=useState(()=>new Date());
  const launched=useLaunchReady();const [wordOpen,setWordOpen]=useState(false);const [dailyPrompt,setDailyPrompt]=useState<ReturnType<typeof patristicMysticWord>|null>(null);
  const tip=patristicMysticWord(now);const dateKey=localDayKey(now);
  const shownKey='pm.daily.word.shown.v1.'+owner;
  const openedDay=useRef('');
+ const [foreground,setForeground]=useState(AppState.currentState!=='background'&&AppState.currentState!=='inactive');
+ useEffect(()=>{const sub=AppState.addEventListener('change',state=>{setForeground(state==='active');if(state==='active')setNow(new Date());});return()=>sub.remove();},[]);
+ useEffect(()=>{if(!focused)setWordOpen(false);},[focused]);
  function showTip(){openedDay.current=shownKey+':'+dateKey;setDailyPrompt(tip);setWordOpen(true);void AsyncStorage.setItem(shownKey,dateKey).catch(()=>{});}
- useEffect(()=>{if(!launched||!focused||page!=='Today')return;let live=true;const timer=setTimeout(()=>{void (async()=>{try{if(await AsyncStorage.getItem(shownKey)===dateKey||!live||openedDay.current===shownKey+':'+dateKey)return;openedDay.current=shownKey+':'+dateKey;setDailyPrompt(tip);setWordOpen(true);void AsyncStorage.setItem(shownKey,dateKey).catch(()=>{});}catch{}})();},650);return()=>{live=false;clearTimeout(timer);};},[launched,focused,page,dateKey,shownKey]);
- function readTipBook(){setWordOpen(false);const matching=bookWords.find(w=>w.text===(dailyPrompt||tip).bookQuote);navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',...(matching?{trackId:matching.trackId}:{})}});}
+ useEffect(()=>{if(!launched||!focused||!foreground||wordOpen||page!=='Today')return;let live=true;const timer=setTimeout(()=>{void (async()=>{try{if(await AsyncStorage.getItem(shownKey)===dateKey||!live||openedDay.current===shownKey+':'+dateKey)return;openedDay.current=shownKey+':'+dateKey;setDailyPrompt(tip);setWordOpen(true);void AsyncStorage.setItem(shownKey,dateKey).catch(()=>{});}catch{}})();},650);return()=>{live=false;clearTimeout(timer);};},[launched,focused,foreground,wordOpen,page,dateKey,shownKey]);
+ function readTipBook(){const trackId=findDailyWordTrack(activeBook,dailyPrompt||tip);if(!trackId){Alert.alert('Book source',isCompleteBook(activeBook)?'This quotation was not located in the installed edition.':'Install the complete private book to open this quotation in its chapter.',[{text:'Keep reading',style:'cancel'},{text:'Open Book',onPress:()=>{setWordOpen(false);navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read'}});}}]);return;}setWordOpen(false);navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId}});}
  function readTipFather(){setWordOpen(false);const f=(dailyPrompt||tip).father;navigation.navigate('AncientLibrary',{workId:f.workId,readingPage:f.page,collection:'Christian',query:''});}
- useFocusEffect(useCallback(()=>{let active=true;setNow(new Date());const timer=setInterval(()=>{if(active)setNow(new Date());},60000);async function restoreWords(){if(isCompleteBook(privateDeviceBook||bundledBook))return;try{const file=new File(Paths.document,'pm-complete-book-v2.json');if(!file.exists)return;const book=parseAudiobook(await file.text());if(active&&isCompleteBook(book))setBookWords(verifiedBookWords(book));}catch{}}void restoreWords();return()=>{active=false;clearInterval(timer);};},[]));
+ useFocusEffect(useCallback(()=>{let active=true;setNow(new Date());const timer=setInterval(()=>{if(active)setNow(new Date());},60000);async function restoreWords(){const currentBook=privateDeviceBook||bundledBook;if(isCompleteBook(currentBook)){if(active)setActiveBook(currentBook);return;}try{const file=new File(Paths.document,'pm-complete-book-v2.json');if(!file.exists)return;const book=parseAudiobook(await file.text());if(active&&isCompleteBook(book))setActiveBook(book);}catch{}}void restoreWords();return()=>{active=false;clearInterval(timer);};},[]));
  const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
  const date=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const verse=dailyScripture(now);
