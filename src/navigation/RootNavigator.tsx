@@ -39,7 +39,7 @@ function SacredIcon({name,color,size}: {name:string;color:string;size:number}) {
   );
 }
 
-import {createChronologicalTabNavigator} from './ChronologicalTabs';
+import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import HomeScreen from '@screens/HomeScreen';
@@ -57,7 +57,7 @@ import ChatWithFathersScreen from '@screens/ChatWithFathersScreen';
 import { palette } from '../config/ministry';
 import { SanctuaryHome, Academy, Teachings, Account, Shop } from '../screens/MinistryScreens';
 
-const Tab = createChronologicalTabNavigator();
+const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 // Home Stack Navigator
@@ -150,7 +150,7 @@ export const RootNavigator = () => {
   return (
     <Tab.Navigator
       safeAreaInsets={{bottom:0}}
-      backBehavior="history"
+      backBehavior="order"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.gold,
@@ -198,21 +198,7 @@ export const RootNavigator = () => {
         }}
       />
 
-      {/* Calendar Tab */}
-      <Tab.Screen
-        name="Calendar"
-        component={CalendarStackNavigator}
-        options={{
-          tabBarLabel: 'Calendar',
-          tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const},
-          tabBarIcon: ({ color, size }) => (
-            <SacredIcon name="Calendar" color={color} size={size}/>
-          ),
-        }}
-      />
-
-      {/* Lexicon Tab */}
-      
+      {/* Bible Tab */}
       <Tab.Screen
        name="BibleTab"
        component={BibleLibraryScreen}
@@ -234,18 +220,6 @@ export const RootNavigator = () => {
          </BibleSvg>
         )
        }}
-      />
-
-      <Tab.Screen
-        name="Lexicon"
-        component={LexiconStackNavigator}
-        options={{
-          tabBarLabel: 'Greek',
-          tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const},
-          tabBarIcon: ({ color, size }) => (
-            <SacredIcon name="Lexicon" color={color} size={size}/>
-          ),
-        }}
       />
 
       <Tab.Screen name="BookTab" component={BookCompanionScreen} options={{title:'Book',tabBarLabel:'Book',tabBarIcon:({color,size})=><SacredIcon name="BookTab" color={color} size={size}/>}}/>
@@ -285,6 +259,32 @@ export const RootNavigator = () => {
           ),
         }}
       />
+      {/* Auxiliary destinations are not part of the six visible tabs. */}
+      {/* Calendar Tab */}
+      <Tab.Screen
+        name="Calendar"
+        component={CalendarStackNavigator}
+        options={{
+          tabBarLabel: 'Calendar',
+          tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const},
+          tabBarIcon: ({ color, size }) => (
+            <SacredIcon name="Calendar" color={color} size={size}/>
+          ),
+        }}
+      />
+
+      <Tab.Screen
+        name="Lexicon"
+        component={LexiconStackNavigator}
+        options={{
+          tabBarLabel: 'Greek',
+          tabBarButton:()=>null,tabBarItemStyle:{display:'none' as const},
+          tabBarIcon: ({ color, size }) => (
+            <SacredIcon name="Lexicon" color={color} size={size}/>
+          ),
+        }}
+      />
+
     </Tab.Navigator>
   );
 };
