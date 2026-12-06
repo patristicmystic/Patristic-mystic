@@ -5,8 +5,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {chapterSwipeDirection} from '../services/chapterSwipe';
 import {useMainTabGesture} from '../navigation/TabSwipeSurface';
 
-// Native horizontal recognition is restricted to the existing chapter controls.
-// Do not cover selectable Bible text, and let the left-edge back gesture win.
+// Chapter controls and Scripture body have priority over the main page swipe.
+// Deliberate horizontal movement cancels a tap; vertical scrolling and left-edge back retain priority.
 export default function ChapterSwipeRow({enabled,onChapter,chapterKey,children,...props}:ViewProps&{enabled:boolean;onChapter:(direction:-1|1)=>void;chapterKey:string}){
  const {left}=useSafeAreaInsets();const parent=useMainTabGesture();
  const current=useRef({enabled,onChapter,chapterKey,left});
