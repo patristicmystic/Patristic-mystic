@@ -10,6 +10,7 @@ import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useFocusEffect,useIsFocused} from '@react-navigation/native';
 import {useEdgeBack} from '../components/EdgeBack';
+import {canPopTab,popTab} from '../navigation/tabBack';
 import {useAuth} from '../auth/Auth';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import {dailyScripture,wordOfDay,verifiedBookWords} from '../data/dailyScripture';
@@ -85,7 +86,7 @@ function Dashboard({navigation}:any){
  const tablet=width>=760;
  const [page,setPage]=useState('Today');
  const focused=useIsFocused();
- const dashboardBack=useEdgeBack(()=>focused&&(page!=='Today'||navigation.getParent()?.canGoBack()===true),()=>{if(page!=='Today')switchPage('Today');else if(navigation.getParent()?.canGoBack())navigation.getParent()?.goBack();});
+ const dashboardBack=useEdgeBack(()=>focused&&(page!=='Today'||canPopTab(navigation.getParent())),()=>{if(page!=='Today')switchPage('Today');else popTab(navigation.getParent());});
  const scrollY=useRef(new Animated.Value(0)).current;
  const scrollRef=useRef<React.ComponentRef<typeof Animated.ScrollView>>(null);
  function switchPage(next:string){setPage(next);scrollRef.current?.scrollTo({y:0,animated:false});}
