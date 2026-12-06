@@ -100,7 +100,7 @@ const HomeStackNavigator = () => {
       <Stack.Screen name="Journey" component={StudyPathScreen} options={{headerShown:true,title:"The Journey"}} />
       <Stack.Screen name="Academy" component={Academy} options={{headerShown:true}} />
       <Stack.Screen name="Research" component={ResearchScreen} options={{headerShown:true,title:"Research Library"}} />
-      <Stack.Screen name="Bookmarks" component={BookmarksScreen} options={{headerShown:true,title:"Saved Research"}} />
+      <Stack.Screen name="Bookmarks" component={BookmarksScreen} options={{headerShown:true,title:"My Library"}} />
       <Stack.Screen name="Admin" component={AdminScreen} options={{headerShown:true,title:"Ministry Studio"}} />
       <Stack.Screen name="Teachings" component={Teachings} options={{headerShown:true,title:"Teaching Vault"}} />
       <Stack.Screen name="Shop" component={Shop} options={{headerShown:true,title:"Ministry Shop"}} />
