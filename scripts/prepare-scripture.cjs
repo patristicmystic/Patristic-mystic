@@ -7,19 +7,10 @@ const canonical=id=>bookMap.aliases[id.toUpperCase()]||id.toUpperCase();
 const rows={},details={};
 let installed=false;
 if(fs.existsSync(source)){
- const data=JSON.parse(fs.readFileSync(source,'utf8'));
- if(data.meta?.abbreviation!=='TVT'||data.books?.length!==27||data.verses?.length!==7953)throw Error('Expected the complete 2026-12-05 TVT export.');
- const ids=new Set(),chapters=new Set(),bookIds=new Set();
- for(const b of data.books){const code=canonical(b.usfm);if(!bookMap.nt.includes(code)||bookIds.has(code))throw Error('Invalid TVT book '+b.usfm);bookIds.add(code);rows[code]={};}
- for(const v of data.verses){
-  const code=canonical(data.books.find(b=>b.osis===v.osis)?.usfm||'');
-  if(!rows[code]||!Number.isInteger(v.chapter)||v.chapter<1||!Number.isInteger(v.verse)||v.verse<1||typeof v.text!=='string'||!v.text.trim()||v.id!==v.osis+'.'+v.chapter+'.'+v.verse||ids.has(v.id))throw Error('Invalid TVT verse '+v.id);
-  ids.add(v.id);chapters.add(code+':'+v.chapter);
-  (rows[code][v.chapter]||=[]).push([String(v.verse),v.text]);
-  details[code+':'+v.chapter+':'+v.verse]=v;
- }
- if(chapters.size!==260)throw Error('Incomplete TVT chapters');
- for(const b of data.books){const chs=rows[canonical(b.usfm)];if(Object.keys(chs).length!==b.chapters)throw Error('Incomplete book '+b.name);for(let i=1;i<=b.chapters;i++){if(!chs[i])throw Error('Missing chapter');chs[i].sort((a,b)=>Number(a[0])-Number(b[0]));}}
+ const {load}=require('./install-private-library.cjs');
+ const {parseTVTExport}=load(path.join(root,'src/data/privateLibrary.ts'));
+ const validated=parseTVTExport(JSON.parse(fs.readFileSync(source,'utf8')));
+ Object.assign(rows,validated.verses);Object.assign(details,validated.details);
  installed=true;
 }
 const nasbPath=path.join(root,'private-scripture','NASB-2020.json');
