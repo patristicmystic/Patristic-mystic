@@ -2,6 +2,7 @@
 // rather than delaying the creation of the navigation and authentication tree.
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {View,StyleSheet,AppState} from 'react-native';
+import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {refreshScriptureWidget} from './services/scriptureWidget';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {Provider as ReduxProvider} from 'react-redux';
@@ -25,7 +26,7 @@ function AppSurface(){
  return <SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:c.background}}><ReadingSyncReload.Provider value={reloadReaders}><RootNavigator key={readerRevision}/></ReadingSyncReload.Provider></SafeAreaView>;
 }
 
-export default function App(){return <AppErrorBoundary><AppRoot/></AppErrorBoundary>;}
+export default function App(){return <AppErrorBoundary><GestureHandlerRootView style={{flex:1}}><AppRoot/></GestureHandlerRootView></AppErrorBoundary>;}
 function AppRoot(){
  const [intro,setIntro]=useState(true);
  const [nativeReady,setNativeReady]=useState(false);
