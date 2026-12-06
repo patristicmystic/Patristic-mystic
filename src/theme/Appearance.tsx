@@ -1,5 +1,5 @@
 import {useAuth} from '../auth/Auth';
-import DashboardSvg,{Path as DashboardPath} from 'react-native-svg';
+import DashboardSvg,{Path as DashboardPath,Defs as GlassDefs,LinearGradient as GlassGradient,Stop as GlassStop,Rect as GlassRect} from 'react-native-svg';
 import {useFocusEffect as useDashboardFocus} from '@react-navigation/native';
 
 import React,{createContext,useContext,useState,useEffect} from 'react';
@@ -200,23 +200,25 @@ export const ScrollView=themed(RN.ScrollView) as unknown as typeof RN.ScrollView
 export type ScrollView=React.ComponentRef<typeof RN.ScrollView>;
 export const KeyboardAvoidingView=themed(RN.KeyboardAvoidingView) as unknown as typeof RN.KeyboardAvoidingView;
 
-export function GlassBackdrop({radius=26}:{radius?:number}={}){
+// Use the platform glass material on supported iOS devices. Keep the fallback
+// legible, with a quiet gradient and highlight rather than a heavy opaque card.
+export function GlassBackdrop({radius=26,tone='surface'}:{radius?:number;tone?:'surface'|'hero'}={}){
  const {dark,colors:c,reduceTransparency}=useAppearance();
-
- const style={
-  position:'absolute' as const,top:0,right:0,bottom:0,left:0,
-  borderRadius:radius
- };
-
- return <RN.View pointerEvents="none" style={style}>
-  {RN.Platform.OS==='ios'&&!reduceTransparency&&
-   isLiquidGlassAvailable()&&
-   isGlassEffectAPIAvailable()
-   ?<GlassView
-     colorScheme={dark?'dark':'light'}
-     glassEffectStyle="regular"
-     style={style}/>
-   :<RN.View style={[style,{backgroundColor:c.panel}]}/>}
+ const hero=tone==='hero';
+ const style={position:'absolute' as const,top:0,right:0,bottom:0,left:0,borderRadius:radius};
+ const native=RN.Platform.OS==='ios'&&!reduceTransparency&&isLiquidGlassAvailable()&&isGlassEffectAPIAvailable();
+ const darkGlass=hero||dark;
+ return <RN.View pointerEvents="none" accessible={false} style={[style,{overflow:'hidden',borderCurve:'continuous'}]}>
+  {native?<GlassView colorScheme={darkGlass?'dark':'light'} glassEffectStyle="regular" style={style}/>
+   :<RN.View style={[style,{backgroundColor:hero?(reduceTransparency?'#32281D':'rgba(36,27,19,.76)'):c.panel}]}/>}
+  {!reduceTransparency&&<DashboardSvg width="100%" height="100%" style={RN.StyleSheet.absoluteFill}>
+   <GlassDefs><GlassGradient id="glassReflection" x1="0%" y1="0%" x2="75%" y2="100%">
+    <GlassStop offset="0%" stopColor={darkGlass?'#FFF4DE':'#FFFFFF'} stopOpacity={darkGlass?.13:.54}/>
+    <GlassStop offset="42%" stopColor={darkGlass?'#E9C992':'#FFFFFF'} stopOpacity={.025}/>
+    <GlassStop offset="100%" stopColor={darkGlass?'#17100B':'#C7A77D'} stopOpacity={darkGlass?.12:.055}/>
+   </GlassGradient></GlassDefs><GlassRect width="100%" height="100%" fill="url(#glassReflection)"/>
+  </DashboardSvg>}
+  <RN.View style={[style,{borderTopWidth:RN.StyleSheet.hairlineWidth,borderColor:darkGlass?'rgba(255,239,210,.30)':'rgba(255,255,255,.90)'}]}/>
  </RN.View>;
 }
 
@@ -400,25 +402,4 @@ function ScopedDashboardWidgets({navigation}:any){
 
 
 
-export function NavigationGlassBackdrop(){
- const {dark,colors:c,reduceTransparency}=useAppearance();
-
- const style={
-  position:'absolute' as const,
-  top:0,bottom:0,left:0,right:0,
-  borderRadius:26
- };
-
- return <RN.View pointerEvents="none" style={style}>
-  {RN.Platform.OS==='ios' && !reduceTransparency &&
-   isLiquidGlassAvailable() &&
-   isGlassEffectAPIAvailable()
-   ? <GlassView
-       glassEffectStyle="regular"
-       colorScheme={dark?'dark':'light'}
-       style={style}/>
-   : <RN.View style={[
-       style,{backgroundColor:c.panel}
-      ]}/>}
- </RN.View>;
-}
+export function NavigationGlassBackdrop(){return <GlassBackdrop radius={30}/>;}
