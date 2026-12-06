@@ -12,9 +12,10 @@ const Context=createContext({installed:false,busy:false,notice:'',install:async(
 const local=(name:string)=>new File(Paths.document,'pm-private-library-v1.'+name+'.json');
 const tvtLocal=(name:string)=>new File(Paths.document,'pm-private-tvt-v1.'+name+'.json');
 function activate(p:PrivateLibrary){setPrivateDeviceBook(p.book);installPrivateTVT(p.verses,p.details);}
-export function PrivateLibraryProvider({children}:{children:React.ReactNode}){
+export function PrivateLibraryProvider({children,onReady}:{children:React.ReactNode;onReady?:()=>void}){
  const {colors:c}=useAppearance();
  const [ready,setReady]=useState(false),[installed,setInstalled]=useState(()=>isCompleteBook(bundledBook)&&hasTVT),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0);
+ const readyCallback=useRef(onReady);readyCallback.current=onReady;
  const lock=useRef(false);const currentSlot=useRef('a');const tvtSlot=useRef('a');
  useEffect(()=>{let alive=true;(async()=>{try{
  const files=['a','b'].map(slot=>({slot,file:local(slot)})).filter(x=>x.file.exists).sort((a,b)=>(b.file.modificationTime||0)-(a.file.modificationTime||0));
@@ -30,7 +31,7 @@ export function PrivateLibraryProvider({children}:{children:React.ReactNode}){
   }catch{}
  }
  if(alive&&files.length&&!combinedFound)setNotice('Saved private library could not be restored. Import the complete library again.');
- }catch{if(alive)setNotice('Private library storage is unavailable.');}finally{if(alive)setReady(true)}})();return()=>{alive=false};},[]);
+ }catch{if(alive)setNotice('Private library storage is unavailable.');}finally{if(alive){setReady(true);readyCallback.current?.();}}})();return()=>{alive=false};},[]);
  async function install(kind:'combined'|'tvt'='combined'){
   if(lock.current)return;lock.current=true;setBusy(true);setNotice('');
   try{
