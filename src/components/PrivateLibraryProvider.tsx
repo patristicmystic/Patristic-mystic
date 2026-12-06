@@ -4,15 +4,15 @@ import * as DocumentPicker from 'expo-document-picker';
 import {File,Paths} from 'expo-file-system';
 import {readPickedJson} from '../services/read-picked-json';
 import {parsePrivateLibrary,type PrivateLibrary} from '../data/privateLibrary';
-import {setPrivateDeviceBook} from '../data/bundledBook';
-import {installPrivateTVT} from '../data/scriptureCorpus';
+import {setPrivateDeviceBook,bundledBook,privateDeviceBook,isCompleteBook} from '../data/bundledBook';
+import {installPrivateTVT,hasTVT} from '../data/scriptureCorpus';
 import {useAppearance} from '../theme/Appearance';
 const Context=createContext({installed:false,busy:false,notice:'',install:async()=>{}});
 const local=(name:string)=>new File(Paths.document,'pm-private-library-v1.'+name+'.json');
 function activate(p:PrivateLibrary){setPrivateDeviceBook(p.book);installPrivateTVT(p.verses,p.details);}
 export function PrivateLibraryProvider({children}:{children:React.ReactNode}){
  const {colors:c}=useAppearance();
- const [ready,setReady]=useState(false),[installed,setInstalled]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0);
+ const [ready,setReady]=useState(false),[installed,setInstalled]=useState(()=>isCompleteBook(bundledBook)&&hasTVT),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0);
  const lock=useRef(false);const currentSlot=useRef('a');
  useEffect(()=>{let alive=true;(async()=>{try{const files=['a','b'].map(slot=>({slot,file:local(slot)})).filter(x=>x.file.exists).sort((a,b)=>(b.file.modificationTime||0)-(a.file.modificationTime||0));for(const {slot,file} of files){try{const p=parsePrivateLibrary(await file.text());if(!alive)return;activate(p);currentSlot.current=slot;setInstalled(true);return;}catch{}}if(alive&&files.length)setNotice('Saved private library could not be restored. Import the complete library again.');}catch{if(alive)setNotice('Private library storage is unavailable.');}finally{if(alive)setReady(true)}})();return()=>{alive=false};},[]);
  async function install(){
@@ -36,9 +36,10 @@ export function PrivateLibraryProvider({children}:{children:React.ReactNode}){
 }
 export function PrivateLibraryImport({compact=false}:{compact?:boolean}){
  const {colors:c}=useAppearance();const {installed,busy,notice,install}=useContext(Context);
+ const bookAvailable=isCompleteBook(privateDeviceBook||bundledBook),tvtAvailable=hasTVT,complete=installed||(bookAvailable&&tvtAvailable);
  return <View style={{gap:8,width:'100%'}}>
- <Pressable accessibilityRole="button" accessibilityState={{busy,disabled:busy}} disabled={busy} onPress={()=>void install()} style={{backgroundColor:c.gold,minHeight:48,borderRadius:24,paddingHorizontal:16,alignItems:'center',justifyContent:'center',opacity:busy?.6:1}}><Text style={{color:c.inverse,fontWeight:'700',textAlign:'center'}}>{busy?'Verifying private library…':installed?'Replace private library from Files':'Open complete library from Files'}</Text></Pressable>
- {!compact&&<Text style={{color:c.muted,fontSize:13,lineHeight:19,textAlign:'center'}}>{installed?'Complete book and TVT are installed on this device.':'Choose your complete library JSON, downloaded to Files. It includes the book and TVT Bible.'}</Text>}
+ <Pressable accessibilityRole="button" accessibilityState={{busy,disabled:busy}} disabled={busy} onPress={()=>void install()} style={{backgroundColor:c.gold,minHeight:48,borderRadius:24,paddingHorizontal:16,alignItems:'center',justifyContent:'center',opacity:busy?.6:1}}><Text style={{color:c.inverse,fontWeight:'700',textAlign:'center'}}>{busy?'Verifying private library…':complete?'Replace private library from Files':'Open complete library from Files'}</Text></Pressable>
+ {!compact&&<Text style={{color:c.muted,fontSize:13,lineHeight:19,textAlign:'center'}}>{complete?'Complete book and TVT are available on this device.':bookAvailable?'Book available. Import the complete library to add TVT.':tvtAvailable?'TVT available. Import the complete library to add the book.':'Choose your complete library JSON, downloaded to Files. It includes the book and TVT Bible.'}</Text>}
  {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.text,fontSize:14,lineHeight:20}}>{notice}</Text>}
  </View>;
 }
