@@ -1,0 +1,17 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+test('Scripture uses a bounded reading measure and manuscript heading while preserving tap and chapter controls',()=>{
+ const s=read('src/screens/BibleLibraryScreen.tsx');
+ assert.ok(s.includes('maxWidth:parallel?1100:Math.max(540,Math.min(700,size*29))')&&s.includes('textAlign:\'center\'}}>{title(book)} {chapter}')&&s.includes('letterSpacing:.12'));
+ assert.ok(s.includes('onChapter={moveChapter}')&&s.includes("selectVerse(r,'translation')")&&s.includes('minWidth:44,minHeight:44'));
+});
+test('ebook presentation adapts to tablet and large text without replacing the original cover or pagination',()=>{
+ const s=read('src/components/EpubLibrary.tsx'),h=read('src/data/ebookHtml.ts');
+ assert.ok(s.includes('wide=actualWidth>=470&&fontScale<=1.2')&&s.includes('maxWidth:readingWidth')&&s.includes('source={{uri:installed.coverUri}}'));
+ assert.ok(h.includes('window.pmTurn=function(d)')&&s.includes('if(!positionRestored.current)return;'));
+});
+test('sanctuary priority tiles use semantic accents and large text can reflow into one column',()=>{
+ const s=read('src/components/SanctuaryDrawer.tsx'),h=read('src/screens/TodayDashboard.tsx');
+ assert.ok(s.includes('sectionColor(c,item.route).wash')&&s.includes("flexBasis:largeText?'100%':'47%'")&&s.includes('minHeight:58'));
+ assert.ok(h.includes('maxWidth:680')&&h.includes('WORD OF THE DAY · DAILY BREAD')&&h.includes('<DailyBreadBackdrop/>'));
+});
