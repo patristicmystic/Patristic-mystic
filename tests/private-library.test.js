@@ -70,11 +70,11 @@ test('book preparation excludes stale recordings and clears derived manuscript w
  const os=require('node:os'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process');const root=fs.mkdtempSync(path.join(os.tmpdir(),'pm-book-build-'));
  try{
   const script=path.join(root,'scripts','prepare-book.cjs'),source=path.join(root,'Patristic_Mystic_Complete_Book.json'),dir=path.join(root,'private-book-audio'),generated=path.join(root,'src','data','generated');
-  fs.mkdirSync(path.dirname(script),{recursive:true});fs.copyFileSync(path.resolve(__dirname,'../scripts/prepare-book.cjs'),script);fs.mkdirSync(dir);
+  fs.mkdirSync(path.dirname(script),{recursive:true});fs.copyFileSync(path.resolve(__dirname,'../scripts/prepare-book.cjs'),script);fs.copyFileSync(path.resolve(__dirname,'../scripts/narration-review.cjs'),path.join(path.dirname(script),'narration-review.cjs'));fs.mkdirSync(dir);
   const b=fixture().book;fs.writeFileSync(source,JSON.stringify(b));const id=b.narrationTrackIds[0],track=b.tracks.find(t=>t.id===id),audio=path.join(dir,id+'.mp3'),stamp=audio+'.text.sha256';fs.writeFileSync(audio,Buffer.alloc(2048));
   const run=()=>execFileSync(process.execPath,[script],{encoding:'utf8'}),manifest=()=>fs.readFileSync(path.join(generated,'bookAudio.ts'),'utf8');
   run();assert.ok(!manifest().includes(id+'.mp3'));
-  fs.writeFileSync(stamp,crypto.createHash('sha256').update(track.text).digest('hex'));run();assert.ok(manifest().includes(id+'.mp3'));
+  const textSha256=crypto.createHash('sha256').update(track.text).digest('hex');fs.writeFileSync(stamp,textSha256);run();assert.ok(!manifest().includes(id+'.mp3'));const audioSha256=crypto.createHash('sha256').update(fs.readFileSync(audio)).digest('hex');fs.writeFileSync(path.join(dir,'reviewed.json'),JSON.stringify({[id]:{approved:true,textSha256,audioSha256}}));run();assert.ok(manifest().includes(id+'.mp3'));fs.writeFileSync(audio,Buffer.alloc(2048,1));run();assert.ok(!manifest().includes(id+'.mp3'));fs.writeFileSync(audio,Buffer.alloc(2048));run();assert.ok(manifest().includes(id+'.mp3'));
   track.text+=' Revised.';fs.writeFileSync(source,JSON.stringify(b));run();assert.ok(!manifest().includes(id+'.mp3'));
   fs.unlinkSync(source);run();assert.equal(JSON.parse(fs.readFileSync(path.join(generated,'book.json'),'utf8')),null);assert.throws(()=>execFileSync(process.execPath,[script,'--require-book'],{stdio:'pipe'}));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
