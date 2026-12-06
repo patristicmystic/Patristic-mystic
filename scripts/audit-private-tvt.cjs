@@ -1,0 +1,28 @@
+// Read-only structural verification. This does not assess translation quality or upload text.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'..');
+const {load}=require('./install-private-library.cjs');
+const {parseTVTExport}=load(path.join(root,'src/data/privateLibrary.ts'));
+function audit(raw){
+ const data=JSON.parse(raw),{verses,details}=parseTVTExport(data);
+ const rows=Object.values(verses).flatMap(chapters=>Object.values(chapters));
+ const records=Object.values(details);
+ return {books:Object.keys(verses).length,chapters:rows.length,verses:rows.reduce((n,chapter)=>n+chapter.length,0),headings:records.filter(v=>typeof v.heading==='string'&&v.heading.trim()).length,versesWithRedLetters:records.filter(v=>v.segments.some(s=>s.red===true)).length,versesWithNotes:records.filter(v=>v.notes?.length).length,versesWithCrossReferences:records.filter(v=>v.xrefs?.length).length,sha256:crypto.createHash('sha256').update(raw).digest('hex'),parsed:{verses,details}};
+}
+function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value;}
+function same(a,b){return JSON.stringify(canonical(a))===JSON.stringify(canonical(b));}
+if(require.main===module){
+ try{
+  const source=path.resolve(process.argv[2]||path.join(root,'private-scripture','TVT-NT.json'));
+  const {parsed,...summary}=audit(fs.readFileSync(source,'utf8'));
+  const generated=path.join(root,'src/data/generated');
+  const comparison={};
+  for(const [filename,expected] of [['tvt.json',parsed.verses],['tvtDetails.json',parsed.details]]){
+   const file=path.join(generated,filename);
+   comparison[filename]=!fs.existsSync(file)?'not generated':same(JSON.parse(fs.readFileSync(file,'utf8')),expected)?'exact structural match':'different';
+  }
+  console.log(JSON.stringify({...summary,generated:comparison,scope:'Structural checks and exact generated-data comparison only; translation and citation context require human review.'},null,2));
+  if(Object.values(comparison).includes('different'))process.exitCode=1;
+ }catch(e){console.error('TVT audit failed. '+(e instanceof Error?e.message:'Invalid source.'));process.exitCode=1;}
+}
+module.exports={audit,same};
