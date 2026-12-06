@@ -6,7 +6,7 @@ A code change is not a device test. Check off each item only after its acceptanc
 
 | Priority | Workstream | Acceptance criteria | Status |
 |---|---|---|---|
-| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | In progress |
+| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | Playback coordination and voice ranking committed; automated and device checks pending |
 | 2 | Navigation/layout | Left-edge back in readers and modals; safe areas; large text; keyboard; no clipping on small iPhone and iPad | Code refinements; device test needed |
 | 3 | Fathers | New answers start at top; relevant Scripture; distinguish selected author's writings from related authors; accurate citations; offline and optional live AI | Code refinements; device and editorial review needed |
 | 4 | Journey | Offline completion survives relaunch; sync after reconnect; account isolation | Automated tests exist; device test needed |
@@ -23,3 +23,9 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Automated typechecking and bundle builds do not prove physical-device behavior.
 - Studio recordings and photorealistic environments require separate asset production; do not label device speech or illustrative models as those deliverables.
 - NASB offline use requires appropriate authorization; do not substitute another edition under the NASB label.
+
+## Listening implementation pass
+- Recorded playback and device speech now use the same playback owner. Cancel stale autoplay on blur, backgrounding or playback handoff.
+- Add slower recorded playback and more speed choices; prevent automatic advance when a sleep timer is active.
+- Prefer natural premium/enhanced voices, preserve a manual voice choice, and show recommended voices first.
+- Regression tests cover ownership handoff, language matching and voice ranking. Physical listening quality and studio-quality recordings remain unverified.
