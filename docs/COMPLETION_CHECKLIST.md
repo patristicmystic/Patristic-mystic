@@ -42,3 +42,8 @@ A code change is not a device test. Check off each item only after its acceptanc
 - PASS: device voice playback after correction.
 - PASS: Journey progress survives reopening.
 - OPEN: swipe-back across other pages. Expanded local/tab back handlers; native stack remains responsible for ordinary pushed pages. Protect unsaved TVT editor text from local back gesture; no blanket gesture captures on a root with no history.
+
+### Follow-up navigation pass
+- Shared edge recognition includes safe-area width and rejects vertical scrolling, taps and multi-touch. Added automated gesture threshold tests.
+- Added local back handling for Today Explore, device journal editor, expanded research results, teaching player and the stacked Bible reader. Local journal draft remains in memory when returning to the list. Ordinary pushed routes retain native stack gestures.
+- Device retest remains necessary, particularly scrollable pages and modal viewers.
