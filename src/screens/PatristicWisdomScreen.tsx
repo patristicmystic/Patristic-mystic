@@ -9,6 +9,7 @@ import {File,Paths} from 'expo-file-system';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import {dailyWords} from '../data/patristicMysticWord';
 import selections from '../data/ancient-selections.json';
+import reviewedWisdom from '../data/reviewedWisdom.json';
 import WitnessPortrait from '../components/WitnessPortrait';
 import SanctuaryCarousel from '../components/SanctuaryCarousel';
 import {verifiedBookWords} from '../data/dailyScripture';
@@ -29,6 +30,7 @@ function Wisdom({navigation,route,owner}:any){
  useFocusEffect(React.useCallback(()=>{let live=true;const candidate=privateDeviceBook||bundledBook;setBook(isCompleteBook(candidate)?candidate:null);if(!isCompleteBook(candidate))void(async()=>{try{const file=new File(Paths.document,'pm-complete-book-v2.json');if(file.exists){const parsed=parseAudiobook(await file.text());if(live&&isCompleteBook(parsed))setBook(parsed);}}catch{}})();return()=>{live=false};},[]));
  const rows=useMemo<Entry[]>(()=>{
  const fathers=new Map<string,Entry>();for(const w of dailyWords){const f=w.father,id='father:'+f.workId+':'+f.page+':'+dailyWords.findIndex(x=>x.father.workId===f.workId&&x.father.quote===f.quote);if(!fathers.has(id))fathers.set(id,{id,kind:'Fathers',text:f.quote,author:f.author,source:f.reference,context:w.why,open:()=>navigation.navigate('AncientLibrary',{workId:f.workId,readingPage:f.page,collection:'Christian'})});}
+ for(const w of reviewedWisdom){const id='reviewed:'+w.id;fathers.set(id,{id,kind:'Fathers',text:w.text,author:w.author,source:w.reference,context:w.reflection,open:()=>navigation.navigate('AncientLibrary',{workId:w.workId,readingPage:w.page,collection:'Christian'})});}
  for(const w of selections)w.pages.forEach((text,page)=>{const id='selection:'+w.id+':'+page;fathers.set(id,{id,kind:'Fathers',text,author:w.author,source:w.title+' · '+w.edition,context:w.note,open:()=>navigation.navigate('AncientLibrary',{workId:w.id,readingPage:page,collection:'Christian'})});});
  const apostles:Entry[]=apostolicRefs.flatMap(([code,chapter,verse,author,context])=>{const edition=scriptureCorpus[preferredNT],book=edition?resolveBook(edition,code):undefined,text=book?edition[book]?.[chapter]?.find(row=>String(row[0])===verse)?.[1]:undefined;if(!book||!text)return [];const source=bibleBookName(code)+' '+chapter+':'+verse+' · '+preferredNT;return [{id:'scripture:'+code+':'+chapter+':'+verse,kind:'Apostles' as const,text,author,source,context,open:()=>navigation.navigate('BibleLibrary',{studyReference:{book,chapter,verse,edition:preferredNT}})}];});
  const author:Entry[]=verifiedBookWords(book).map(w=>({id:'book:'+bookExcerpts.findIndex(q=>q.quote===w.text),kind:'From the book',text:w.text,author:'Alberto Carlesimo',source:w.label,context:'Read the complete passage in the installed manuscript.',open:()=>navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId:w.trackId}})}));
