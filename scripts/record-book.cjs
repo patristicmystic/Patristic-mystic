@@ -7,7 +7,8 @@ const voice=process.env.ELEVENLABS_VOICE_ID,key=process.env.ELEVENLABS_API_KEY;
 const model='eleven_multilingual_v2';
 const split=(text,max=4500)=>{const parts=[];let rest=text.trim();while(rest.length>max){let at=rest.lastIndexOf('\n\n',max);if(at<max/2)at=rest.lastIndexOf('. ',max);if(at<max/2)at=rest.lastIndexOf(' ',max);if(at<1)at=max-1;parts.push(rest.slice(0,at+1).trim());rest=rest.slice(at+1).trim();}if(rest)parts.push(rest);return parts;};
 let available;
-if(isTVT){
+if(selected==='sample'){available=[];}
+else if(isTVT){
  const tvt=JSON.parse(fs.readFileSync(path.join(root,'src/data/generated/tvt.json'),'utf8'));
  if(!tvt)throw Error('Install the private TVT export first.');
  available=Object.entries(tvt).flatMap(([book,chapters])=>Object.entries(chapters).map(([ch,rows])=>({id:book+'-'+ch,text:rows.map(r=>r[1]).join('\n')})));
