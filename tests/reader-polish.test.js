@@ -16,7 +16,7 @@ test('both readers use motion-aware transitions without replacing swipe handlers
  assert.ok(t.includes('isReduceMotionEnabled')&&t.includes('reduceMotionChanged')&&t.includes('useNativeDriver:true'));
  assert.ok(t.includes('if(previous.current===pageKey)return'));
  for(const s of [book,print])assert.ok(s.includes('<ChapterSwipeRow')&&s.includes('<ReadingPageTransition'));
- assert.ok(book.includes("link('Focus'")&&book.includes("link('Show controls'"));
+ assert.ok(book.includes("link('Focus'")&&book.includes("link('Tools'"));
  assert.ok(book.includes("link('Listen to section',listenToCurrentSection)")&&book.includes("link('Read this section',readListeningSection)"));
  assert.ok(book.includes("'pm.book.speech.v2.'+owner+'.'+audioIdentity")&&book.includes("'pm.book.recording.v3.'+owner+'.'+audioIdentity"));
 });
