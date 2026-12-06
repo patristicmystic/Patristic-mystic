@@ -19,7 +19,7 @@ function BookScreen({owner,request,needsTopInset,navigation}:{navigation:any;own
  const registerBack=React.useCallback((fn:(()=>void)|null)=>{backRef.current=fn;},[]);
 
  const [selected,setSelected]=useState<number|null>(null),[query,setQuery]=useState(''),[done,setDone]=useState<number[]>([]);
- const edge=useEdgeBack(()=>focused&&needsTopInset&&(selected!==null||!!backRef.current||navigation.canGoBack()),()=>{if(selected!==null){setSelected(null);scroll.current?.scrollTo({y:0,animated:false});}else if(backRef.current)backRef.current();else if(navigation.canGoBack())navigation.goBack();});
+ const edge=useEdgeBack(()=>focused&&needsTopInset&&(!!backRef.current||navigation.canGoBack()),()=>{if(backRef.current)backRef.current();else if(navigation.canGoBack())navigation.goBack();});
  const [loaded,setLoaded]=useState(false);const saving=useRef(false);const [notice,setNotice]=useState('');
  const key='pm.book.study.v1.'+owner;
  useEffect(()=>{let active=true;AsyncStorage.getItem(key).then(raw=>{if(!active)return;const v=raw?JSON.parse(raw):[];setDone(Array.isArray(v)?v.filter((n:unknown)=>chapters.some(c=>c.id===n)):[]);setLoaded(true);}).catch(()=>{if(active)setNotice('Unable to load study progress.');});return()=>{active=false}},[key]);
