@@ -1,11 +1,11 @@
 // Self-contained first-person sanctuary renderer. No network, CDN, paid assets or external libraries.
-export type SanctuaryEra='tabernacle'|'solomon'|'herodian';
-export function holyPlaceHtml(era:SanctuaryEra='tabernacle'):string{const variant=era==='solomon'?'solomon':era==='herodian'?'herodian':'tabernacle';return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><style>html,body,canvas{margin:0;width:100%;height:100%;display:block;background:#1e1812;overflow:hidden;touch-action:none}</style></head><body><canvas id="scene"></canvas><script>
+export type SanctuaryEra='eden'|'tabernacle'|'solomon'|'herodian'|'church';
+export function holyPlaceHtml(era:SanctuaryEra='tabernacle'):string{const variant=era==='eden'||era==='solomon'||era==='herodian'||era==='church'?era:'tabernacle';return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><style>html,body,canvas{margin:0;width:100%;height:100%;display:block;background:#1e1812;overflow:hidden;touch-action:none}</style></head><body><canvas id="scene"></canvas><script>
 (function(){
 const send=s=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(s);
 try{
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas');
-const era='${variant}',first=era==='solomon',temple=era!=='tabernacle',half=temple?5:2.5,length=temple?20:10,ceiling=first?15:temple?24:5,entry=length-1.8;
+const era='${variant}',first=era==='solomon',temple=first||era==='herodian',garden=era==='eden',church=era==='church',half=garden?9:church?6:temple?5:2.5,length=garden?24:church?18:temple?20:10,ceiling=church?8:first?15:temple?24:5,entry=length-1.8;
 let yaw=0,pitch=0,camera=[0,1.6,entry],zoom=1,frame=0,faces=[],reportedReady=false;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const add=(points,color,detail=0)=>faces.push({points,color,detail});
@@ -19,6 +19,19 @@ let q=[v[1]*u[2]-v[2]*u[1],v[2]*u[0]-v[0]*u[2],v[0]*u[1]-v[1]*u[0]];
 const pt=(p,t)=>p.map((n,i)=>n+r*(u[i]*Math.cos(t)+q[i]*Math.sin(t)));
 for(let i=0;i<steps;i++){let t=i*2*Math.PI/steps,k=(i+1)*2*Math.PI/steps;add([pt(a,t),pt(a,k),pt(b,k),pt(b,t)],color,.68+.43*(1+Math.cos(t))/2);}}
 const gold=[178,119,43],wood=[104,65,37];
+function ellipsoid(x,y,z,rx,ry,rz,color){for(let j=0;j<6;j++)for(let i=0;i<12;i++){const p=(a,b)=>[x+rx*Math.cos(a)*Math.cos(b),y+ry*Math.sin(a),z+rz*Math.cos(a)*Math.sin(b)];let a=-Math.PI/2+j*Math.PI/6,b=a+Math.PI/6,c=i*Math.PI/6,d=c+Math.PI/6;add([p(a,c),p(a,d),p(b,d),p(b,c)],color,.73+.36*(j/5)+.09*Math.cos(c));}}
+if(garden){
+// A contemplative landscape inspired by Genesis, not a geographical reconstruction.
+for(let z=-2;z<length+4;z++)for(let x=-half-2;x<half+2;x++){let n=Math.round(8*Math.sin(x*4+z*7)),path=Math.abs(x+.5)<1.4,river=x>=3&&x<6;add([[x,0,z],[x+1,0,z],[x+1,0,z+1],[x,0,z+1]],river?[42+n,105+n,112+n]:path?[139+n,113+n,69+n]:[61+n,93+n,45+n],.96);}
+for(let z=0;z<length;z+=3)for(let side of [-1,1]){let x=side*(side>0?7.3:4.7)+.45*Math.sin(z),h=3.2+.35*Math.sin(z*2);tube([x,0,z],[x,h,z],.23,wood,8);for(let k=0;k<3;k++){const a=k*Math.PI*2/3+z;ellipsoid(x+.8*Math.cos(a),h-.15,z+.8*Math.sin(a),1.4,1.3,1.25,[47+7*k,95+6*k,44]);}}
+tube([0,0,1.6],[0,4.7,1.6],.43,[102,69,39],12);for(let k=0;k<5;k++){let a=k*Math.PI*2/5;const p=[1.5*Math.cos(a),4.4,1.6+1.5*Math.sin(a)];tube([0,2.4,1.6],p,.13,wood,8);ellipsoid(p[0],p[1]+.4,p[2],2.0,1.8,1.9,[66+5*k,117+3*k,53]);}
+for(let z=1;z<length;z+=2)for(let side of [-1,1]){const x=side*2.15;ellipsoid(x,.3,z,.55,.44,.55,[74,108,52]);}
+}else if(church){
+// Representative iconostasis and nave; no named church or historic icon is reproduced.
+for(let z=0;z<length;z+=1){box(-half,4,z,.2,8,1,[162,139,106]);box(half,4,z,.2,8,1,[162,139,106]);for(let x=-half;x<half;x++)add([[x,0,z],[x+1,0,z],[x+1,0,z+1],[x,0,z+1]],Math.abs(x+.5)<1.4?[111,43,42]:((x+z)%2===0?[170,151,123]:[126,113,94]),.95);}
+for(let z=0;z<length;z+=3){for(let side of [-1,1]){let x=side*4.15;tube([x,0,z],[x,5.2,z],.25,[155,130,89],12);box(x,.17,z,.73,.34,.73,[181,151,90]);box(x,5.16,z,.7,.32,.7,gold);}for(let i=0;i<16;i++){let a=i*Math.PI/16,b=(i+1)*Math.PI/16;const p=(t,zz)=>[half*Math.cos(t),5.2+2.8*Math.sin(t),zz];add([p(a,z),p(b,z),p(b,Math.min(length,z+3)),p(a,Math.min(length,z+3))],[84,91,117],.83+.15*Math.sin(a));}}
+box(0,2.3,.6,11.8,4.6,.25,[109,69,40]);for(let x of [-4.7,-2.8,-.85,.85,2.8,4.7]){box(x,2.2,.82,1.5,2.75,.18,gold);box(x,2.2,.94,1.18,2.4,.08,[80,49,41]);box(x,2.48,1.01,.99,1.7,.04,[43,66,78]);ellipsoid(x,2.96,1.06,.29,.29,.04,[194,146,70]);}box(0,2.5,1.02,.035,3.2,.1,[61,37,22]);for(let x of [-1.7,1.7]){tube([x,0,3],[x,1.25,3],.09,gold);for(let k=-1;k<=1;k++){tube([x+k*.18,1.2,3],[x+k*.18,1.56,3],.045,[229,194,133]);ellipsoid(x+k*.18,1.62,3,.045,.1,.045,[255,194,76]);}}
+}else{
 // Visitor faces west; the room proportions and ornamental details are interpretive.
 const wall=first?[160,111,47]:temple?[168,132,73]:wood;
 for(let z=0;z<length;z+=.5){
@@ -48,18 +61,19 @@ if(first){
 // Keep the five lamps on each side; use a simple lamp silhouette without asserting a seven-branched design.
 for(let i=0;i<5;i++)for(let sign of [-1,1]){let z=4.2+i*2.7;lamp(sign*3.8,z,false);table(sign*2.1,z,false);}
 }else{lamp(temple?-3.5:-1.65,objectZ,true);table(temple?3.5:1.675,objectZ,true);}
+}
 function draw(){frame=0;let W=canvas.clientWidth,H=canvas.clientHeight;if(W<1||H<1)return;let d=Math.min(devicePixelRatio||1,1.6),w=Math.round(W*d),h=Math.round(H*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.setTransform(d,0,0,d,0,0);
-let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#211a14');bg.addColorStop(1,'#47321d');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,garden?'#86a8a0':church?'#242b39':'#211a14');bg.addColorStop(1,garden?'#d8d8a5':church?'#54412d':'#47321d');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
 let co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=Math.min(W,H)*.83*zoom;
 const trans=p=>{let x=p[0]-camera[0],y=p[1]-camera[1],z=camera[2]-p[2];let xx=x*co-z*si,zz=x*si+z*co;return [xx,y*cp-zz*sp,y*sp+zz*cp];};
 let polys=[];for(const face of faces){let pts=face.points.map(trans); // near-plane polygon clipping
 let clipped=[];for(let i=0;i<pts.length;i++){let a=pts[i],b=pts[(i+1)%pts.length],ai=a[2]>=.12,bi=b[2]>=.12;if(ai)clipped.push(a);if(ai!==bi){let t=(.12-a[2])/(b[2]-a[2]);clipped.push(a.map((n,j)=>n+t*(b[j]-n)));}}
 if(clipped.length<3)continue;let depth=clipped.reduce((sum,p)=>sum+p[2],0)/clipped.length;polys.push({pts:clipped.map(p=>[W/2+f*p[0]/p[2],H/2-f*p[1]/p[2]]),depth,face});}
-polys.sort((a,b)=>b.depth-a.depth);for(const {pts,depth,face} of polys){let k=(face.detail||1)*clamp(1.07-depth*.029,.68,1);ctx.fillStyle='rgb('+face.color.map(n=>Math.round(clamp(n*k,0,255))).join(',')+')';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.45;ctx.stroke();}
-let vignette=ctx.createRadialGradient(W/2,H*.46,Math.min(W,H)*.2,W/2,H*.5,Math.max(W,H)*.75);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.52)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);}
+polys.sort((a,b)=>b.depth-a.depth);for(const {pts,depth,face} of polys){let k=(face.detail||1)*clamp(1.07-depth*(garden?.013:.029),garden?.80:.68,1);ctx.fillStyle='rgb('+face.color.map(n=>Math.round(clamp(n*k,0,255))).join(',')+')';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.45;ctx.stroke();}
+let vignette=ctx.createRadialGradient(W/2,H*.46,Math.min(W,H)*.2,W/2,H*.5,Math.max(W,H)*.75);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,garden?'rgba(18,37,22,.18)':'rgba(0,0,0,.42)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);}
 function request(){if(!frame)frame=requestAnimationFrame(()=>{try{draw();if(!reportedReady&&canvas.width>0&&canvas.height>0){reportedReady=true;send('ready');}}catch{frame=0;send('error');}});}
 let pointer=null;canvas.addEventListener('pointerdown',e=>{if(pointer)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;yaw=clamp(yaw+(e.clientX-pointer.x)*.004,-1.12,1.12);pitch=clamp(pitch+(e.clientY-pointer.y)*.004,-.52,.52);pointer.x=e.clientX;pointer.y=e.clientY;request();});for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{pointer=null;});
-window.pmHolyPlace=function(action){switch(action){case 'forward':camera[2]=Math.max(temple?4.0:3.0,camera[2]-.6);break;case 'back':camera[2]=Math.min(length-1,camera[2]+.6);break;case 'lamp':camera=[-.35,1.6,temple?11.6:6];yaw=-.42;pitch=0;break;case 'bread':camera=[.35,1.6,temple?11.6:6];yaw=.42;pitch=0;break;case 'incense':camera=[0,1.6,temple?4.2:3];yaw=pitch=0;break;case 'reset':camera=[0,1.6,entry];yaw=pitch=0;zoom=1;break;case 'in':zoom=Math.min(1.7,zoom+.15);break;case 'out':zoom=Math.max(.8,zoom-.15);break;}request();};window.addEventListener('resize',request);request();
+window.pmHolyPlace=function(action){switch(action){case 'forward':camera[2]=Math.max(garden?4.2:church?3.2:temple?4.0:3.0,camera[2]-.6);break;case 'back':camera[2]=Math.min(length-1,camera[2]+.6);break;case 'river':if(garden){camera=[.6,1.6,12];yaw=.65;pitch=-.16;}break;case 'tree':if(garden){camera=[0,1.6,5.8];yaw=0;pitch=.17;}break;case 'garden':if(garden){camera=[0,1.6,16];yaw=-.48;pitch=0;}break;case 'nave':if(church){camera=[0,1.6,11];yaw=0;pitch=.14;}break;case 'doors':if(church){camera=[0,1.6,4.4];yaw=pitch=0;}break;case 'candles':if(church){camera=[.35,1.6,6.4];yaw=.4;pitch=-.1;}break;case 'lamp':camera=[-.35,1.6,temple?11.6:6];yaw=-.42;pitch=0;break;case 'bread':camera=[.35,1.6,temple?11.6:6];yaw=.42;pitch=0;break;case 'incense':camera=[0,1.6,temple?4.2:3];yaw=pitch=0;break;case 'reset':camera=[0,1.6,entry];yaw=pitch=0;zoom=1;break;case 'in':zoom=Math.min(1.7,zoom+.15);break;case 'out':zoom=Math.max(.8,zoom-.15);break;}request();};window.addEventListener('resize',request);request();
 }catch(e){send('error');}
 })();
 </script></body></html>`;}
