@@ -16,7 +16,7 @@ test('shelf, recent works, saved pages and browse list use the reusable offline 
  const s=read('src/components/UnifiedLibrary.tsx'),a=read('src/screens/AncientLibraryScreen.tsx'),c=read('src/components/LibraryBookCover.tsx'),e=read('src/components/EpubLibrary.tsx');
  assert.equal((s.match(/<LibraryBookCover /g)||[]).length,2);
  assert.equal((a.match(/<LibraryBookCover /g)||[]).length,2);
- assert.ok(c.includes('resolveFatherPortrait(spec.portrait,spec.portrait,null)')&&c.includes('onError={()=>setFailed(true)}')&&c.includes('spec.monogram'));
+ assert.ok(c.includes('resolveFatherPortrait(spec.portrait,spec.portrait,null)')&&c.includes('onError={()=>setFailedSource(source)}')&&c.includes('source&&failedSource!==source')&&c.includes('spec.monogram'));
  assert.ok(!c.includes('https://')&&!c.includes('fetch('));
  assert.ok(e.includes('source={{uri:installed.coverUri}}')&&s.includes("w.selection?'Selected passage':'Collected text'"));
 });
