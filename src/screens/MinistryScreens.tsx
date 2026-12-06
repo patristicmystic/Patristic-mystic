@@ -4,6 +4,7 @@ import TodayDashboard from './TodayDashboard';
 import TeachingPlayer from '../components/TeachingPlayer';
 import EarlyTeachings from '../components/EarlyTeachings';
 import {featuredTeachings} from '../data/featuredTeachings';
+import {teachingVideoId,teachingSavedKey,parseSavedTeachings,mergeTeachingCatalog,type Teaching} from '../data/teachingCatalog';
 import Svg,{Path} from 'react-native-svg';
 import {AppearancePicker,DashboardWidgets,useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import wisdom from '../data/dailyWisdom.json';
@@ -92,50 +93,6 @@ export function Shop({navigation}:any){
   <NativePressable accessibilityRole="link" onPress={()=>void visit()} style={{minHeight:44,alignItems:'center',justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Visit the official storefront ↗</NativeText></NativePressable>
  </Page>;
 }
-type Teaching={id:string;title:string;description:string;pillar:string;youtube_url:string;featured:boolean;minutes?:number};
-
-const ministryCollections=[
- {
- title:'Sonship',
- subtitle:'Identity, adoption and inheritance',
- query:'sonship',
- scripture:'Romans 8:14–17; Galatians 4:4–7',
- description:'Explore humanity’s calling to sonship through Christ and life in the Holy Spirit.'
- },
- {
- title:'Union with God',
- subtitle:'Participation in divine life',
- query:'union with God',
- scripture:'John 17:20–26; 2 Peter 1:4',
- description:'Study communion with the Father through the Son in the Holy Spirit.'
- },
- {
- title:'Church Fathers',
- subtitle:'The ancient Christian witnesses',
- query:'church fathers',
- scripture:'2 Thessalonians 2:15; Hebrews 12:1',
- description:'Explore the early Christian tradition and its relationship to apostolic theology.'
- },
- {
- title:'Living Temple',
- subtitle:'From Eden to the dwelling of God',
- query:'temple',
- scripture:'John 2:19–21; Ephesians 2:19–22',
- description:'Explore sacred space, priesthood and humanity as God’s dwelling.'
- },
- {
- title:'Living Spirit',
- subtitle:'Prayer, encounters and discernment',
- query:'hearing God',
- scripture:'1 Corinthians 12–14; 1 John 4:1',
- description:'Study spiritual gifts, prayer and discernment in the Christian life.'
- }
-];
-
-function teachingVideoId(url:string){
- const match=url.match(/^https:\/\/(?:www\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([\w-]{11})(?:&|$)/)||url.match(/^https:\/\/youtu\.be\/([\w-]{11})(?:[?&#]|$)/);
- return match?.[1]||null;
-}
 function TeachingVideo({item,onPlay,featured=false}:{item:Teaching;onPlay:()=>void;featured?:boolean}){
  const {colors:c}=useAppearance();
  const videoId=teachingVideoId(item.youtube_url);
@@ -157,10 +114,10 @@ function TeachingVideo({item,onPlay,featured=false}:{item:Teaching;onPlay:()=>vo
 export function Teachings({navigation,route}:any){const {session}=useAuth();const owner=session?.user.id||'guest';return <TeachingVault key={owner} owner={owner} navigation={navigation} route={route}/>;}
 function TeachingVault({navigation,owner,route}:{navigation:any;owner:string;route:any}){
  const {colors:c}=useAppearance();
- const key='pm.teachings.saved.v1.'+owner;
+ const key=teachingSavedKey(owner);
  const [saved,setSaved]=useState<string[]>([]),[savedReady,setSavedReady]=useState(false),[savedOnly,setSavedOnly]=useState(false),[savedNotice,setSavedNotice]=useState('');
  const savedLock=useRef(false);
- useEffect(()=>{let active=true;AsyncStorage.getItem(key).then(raw=>{if(!active)return;const parsed=raw?JSON.parse(raw):[];if(!Array.isArray(parsed))throw Error('Invalid watchlist');setSaved(parsed.filter(id=>typeof id==='string'&&/^[\\w-]{11}$/.test(id)));setSavedReady(true)}).catch(()=>{if(active)setSavedNotice('Unable to restore saved teachings. Your existing list is protected.');});return()=>{active=false}},[key]);
+ useEffect(()=>{let active=true;AsyncStorage.getItem(key).then(raw=>{if(!active)return;setSaved(parseSavedTeachings(raw));setSavedReady(true)}).catch(()=>{if(active)setSavedNotice('Unable to restore saved teachings. Your existing list is protected.');});return()=>{active=false}},[key]);
  async function toggleSaved(item:Teaching){const id=teachingVideoId(item.youtube_url);if(!id||!savedReady||savedLock.current)return;savedLock.current=true;const next=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];try{await AsyncStorage.setItem(key,JSON.stringify(next));setSaved(next);setSavedNotice('')}catch{setSavedNotice('Unable to update saved teachings.')}finally{savedLock.current=false}}
  const saveButton=(item:Teaching)=>{const id=teachingVideoId(item.youtube_url);const marked=!!id&&saved.includes(id);return <NativePressable accessibilityRole="button" accessibilityState={{selected:marked,disabled:!savedReady}} disabled={!savedReady} onPress={()=>void toggleSaved(item)} style={{minHeight:44,paddingHorizontal:4,justifyContent:'center'}}><NativeText style={{color:marked?c.gold:c.muted,fontWeight:'600'}}>{marked?'✓ Saved · Remove':'Save for later'}</NativeText></NativePressable>};
  const {width}=useWindowDimensions();
@@ -168,12 +125,13 @@ function TeachingVault({navigation,owner,route}:{navigation:any;owner:string;rou
  const [catalogNotice,setCatalogNotice]=useState('');
  useFocusEffect(useCallback(()=>{
   let live=true;
-  if(configured)api('/rest/v1/teachings?select=id,title,description,pillar,youtube_url,featured&published=eq.true&owner_confirmed=eq.true&order=featured.desc').then(rows=>{if(!live||!Array.isArray(rows))return;const approved=rows.filter(x=>typeof x.title==='string'&&typeof x.pillar==='string'&&typeof x.youtube_url==='string'&&teachingVideoId(x.youtube_url));const known=new Set(approved.map(x=>teachingVideoId(x.youtube_url)));setItems([...approved,...featuredTeachings.filter(x=>!known.has(teachingVideoId(x.youtube_url)))]);setCatalogNotice('');}).catch(()=>{if(live){setItems(featuredTeachings);setCatalogNotice('Showing the built-in ministry collection. Published additions are temporarily unavailable.');}});
+  if(configured)api('/rest/v1/teachings?select=id,title,description,pillar,youtube_url,featured&published=eq.true&owner_confirmed=eq.true&order=featured.desc').then(rows=>{if(!live||!Array.isArray(rows))return;setItems(mergeTeachingCatalog(rows,featuredTeachings));setCatalogNotice('');}).catch(()=>{if(live){setItems(featuredTeachings);setCatalogNotice('Showing the built-in ministry collection. Published additions are temporarily unavailable.');}});
   return()=>{live=false};
  },[]));
  const [filter,setFilter]=useState('All');
  const [search,setSearch]=useState('');
  const [playing,setPlaying]=useState<Teaching|null>(null);
+ useEffect(()=>{if(route?.params?.savedOnly){setSavedOnly(true);setFilter('All');setSearch('');navigation.setParams({savedOnly:undefined});}},[route?.params?.savedOnly,navigation]);
  useEffect(()=>{if(typeof route?.params?.search==='string'){setSearch(route.params.search);setFilter('All');setSavedOnly(false);}},[route?.params?.search]);
  // Only the explicitly reviewed owner-focused catalog is shown. No automatic imports.
  const videos=items.filter(x=>(!savedOnly||saved.includes(teachingVideoId(x.youtube_url)||''))&&(filter==='All'||x.pillar===filter)&&(!search.trim()||(x.title+' '+x.pillar+' '+x.description).toLowerCase().includes(search.trim().toLowerCase())));
