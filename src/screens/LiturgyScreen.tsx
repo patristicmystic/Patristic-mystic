@@ -35,6 +35,7 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
  const [selected,setSelected]=useState(currentIndex),[open,setOpen]=useState<string|null>(null),[size,setSize]=useState(21),[quiet,setQuiet]=useState(false),[seconds,setSeconds]=useState(60);
  const [traditional,setTraditional]=useState(false);
  const edgeBack=useEdgeBack(!!open,()=>setOpen(null));
+ const tabBack=useEdgeBack(()=>focused&&!open&&navigation.canGoBack(),()=>navigation.goBack());
  const current=hours[selected];
  const psalms=current.psalms.map(psalm=>({psalm,verses:psalmBook?brenton[psalmBook]?.[psalm]||[]:[]}));
  const scripturePrayer=psalmBook?brenton[psalmBook]?.['118']?.find(([n])=>String(n)==='18')?.[1]:undefined;
@@ -51,7 +52,7 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
  useEffect(()=>{if(!focused||!appActive)setQuiet(false)},[focused,appActive]);
  const button=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,borderRadius:22,paddingHorizontal:16,borderWidth:1,borderColor:c.border,overflow:'hidden',alignItems:'center',justifyContent:'center',opacity:pressed?.7:1})}><GlassBackdrop/><Text style={{color:c.gold,fontWeight:'600'}}>{label}</Text></Pressable>;
  const categories=[{name:'Daily prayer',ids:['morning','evening','opening','jesus','scripture','meals']},{name:'Holy Communion',ids:['communion-canon','communion','thanksgiving','canons']},{name:'Night prayer & intercession',ids:['compline','living']}];
- return <View style={{flex:1,backgroundColor:c.background}}>
+ return <View {...tabBack} style={{flex:1,backgroundColor:c.background}}>
  <SafeAreaView edges={[]} style={{flex:1}}>
  <ScrollView contentContainerStyle={{width:'100%',maxWidth:840,alignSelf:'center',paddingHorizontal:width>=760?30:d.space.edge,paddingTop:d.space.base,paddingBottom:32,gap:d.space.lg}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
  <View><Text style={[d.type.eyebrow,{color:c.gold}]}>DAILY COMMUNION</Text><Text accessibilityRole="header" style={[d.type.display,{color:c.text}]}>Prayer</Text><Text style={[d.type.body,{color:c.muted}]}>A life of communion with God</Text></View>
