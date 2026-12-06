@@ -37,6 +37,10 @@ export function PrivateLibraryProvider({children}:{children:React.ReactNode}){
    // iOS file providers may hide extensions or append .txt. Validate the actual bytes, not the filename.
    const raw=await readPickedJson(asset,15000000);
    let p:PrivateLibrary;try{p=parsePrivateLibrary(raw);}catch(e){throw Error('Selected '+(asset.name||'file')+': '+(e instanceof SyntaxError?'This is not readable JSON. Choose the complete library download, not an EPUB, PDF or ZIP.':e instanceof Error?e.message:'Invalid library content.'));}
+   if(isCompleteBook(privateDeviceBook||bundledBook)||hasTVT){
+    const approved=await new Promise<boolean>(resolve=>Alert.alert('Replace installed library?','Install '+p.book.edition+' and the TVT Bible from this file? Your existing reading and journal data will not be erased. The previous combined library remains in its recovery slot if present.',[{text:'Cancel',style:'cancel',onPress:()=>resolve(false)},{text:'Replace',onPress:()=>resolve(true)}],{cancelable:false}));
+    if(!approved)return;
+   }
    const slot=currentSlot.current==='a'?'b':'a',file=local(slot);
    file.create({overwrite:true});file.write(raw);
    if(await file.text()!==raw)throw Error('Unable to verify the saved library. Please try again.');
