@@ -31,7 +31,8 @@
     "prebuild:ios": "npm run security:check",
     "prebuild:android": "npm run security:check",
     "presubmit:ios": "npm run security:check",
-    "presubmit:android": "npm run security:check"
+    "presubmit:android": "npm run security:check",
+    "tvt:audit": "node scripts/audit-private-tvt.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.18",
