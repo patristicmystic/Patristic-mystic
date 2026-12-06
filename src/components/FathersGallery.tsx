@@ -68,14 +68,15 @@ export default function FathersGallery(props:any){
  const {session}=useAuth();const owner=session?.user.id||'guest';
  return <ScopedGallery key={owner} {...props} owner={owner}/>;
 }
-function ScopedGallery({profiles,portraits,onSelect,owner}:any){
+function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
 
  const {colors:c,dark}=useAppearance();
  const {width,fontScale}=useWindowDimensions();
 
  const [query,setQuery]=useState('');
  const [favorites,setFavorites]=useState<string[]>([]);
- const [filter,setFilter]=useState('All');
+ const [filter,setFilter]=useState(favoriteRequest?'Favorites':'All');
+ useEffect(()=>{if(favoriteRequest){setFilter('Favorites');setQuery('');}},[favoriteRequest]);
  const onlyFavorites=filter==='Favorites';
  const [loaded,setLoaded]=useState(false);
  const [saving,setSaving]=useState(false);
