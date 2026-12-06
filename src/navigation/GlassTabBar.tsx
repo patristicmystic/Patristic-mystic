@@ -48,14 +48,14 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const labelStyle=StyleSheet.flatten(options.tabBarLabelStyle)||{};
  return <Animated.View style={[style,{height:barHeight,overflow:'visible',paddingHorizontal:4,paddingVertical:4,position:'relative'}]}>
   <GlassBackdrop radius={30}/>
-  <View ref={row} onLayout={e=>{setWidth(e.nativeEvent.layout.width);row.current?.measureInWindow(x=>{origin.current=x;})}} {...pan.panHandlers} style={{flex:1,flexDirection:'row',position:'relative'}}>
+  <View ref={row} collapsable={false} onLayout={e=>{setWidth(e.nativeEvent.layout.width);row.current?.measureInWindow(x=>{origin.current=x;})}} {...pan.panHandlers} style={{flex:1,flexDirection:'row',position:'relative'}}>
    {current>=0&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:dark?'rgba(222,183,114,.16)':'rgba(171,124,53,.11)',borderWidth:StyleSheet.hairlineWidth,borderColor:dark?'rgba(246,220,167,.45)':'rgba(174,136,72,.37)',transform:[{translateX:Animated.multiply(lens,slot)}]}}><GlassBackdrop radius={26}/><View style={{...StyleSheet.absoluteFill,backgroundColor:dark?'rgba(218,180,108,.11)':'rgba(181,131,52,.10)'}}/></Animated.View>}
    {routes.map((route,index)=>{
     const selected=route.key===state.routes[state.index].key,highlight=(hover??current)===index;
     const color=highlight?c.gold:c.muted;
     return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{selected}} accessibilityLabel={labels[index]} onPress={()=>select(index)} onLongPress={()=>navigation.emit({type:'tabLongPress',target:route.key})} style={{flex:1,minWidth:0,justifyContent:'center',alignItems:'center',gap:2}}>
      {descriptors[route.key].options.tabBarIcon?.({focused:highlight,color,size})}
-     <Text numberOfLines={1} style={{color,fontWeight:highlight?'700':'500',fontSize:typeof labelStyle.fontSize==='number'?labelStyle.fontSize:10,textAlign:'center'}}>{labels[index]}</Text>
+     <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{color,fontWeight:highlight?'700':'500',fontSize:typeof labelStyle.fontSize==='number'?labelStyle.fontSize:10,textAlign:'center'}}>{labels[index]}</Text>
     </Pressable>;
    })}
   </View>
