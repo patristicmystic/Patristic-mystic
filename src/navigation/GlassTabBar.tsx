@@ -5,6 +5,9 @@ import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import {GlassBackdrop,useAppearance} from '../theme/Appearance';
 const names=['Home','BibleTab','BookTab','Liturgy','ChatWithFathers','AccountTab'];
 const labels=['Today','Bible','Book','Prayer','Fathers','Account'];
+// Illuminated-manuscript accents, kept local to icons rather than the app palette.
+const iconColors=['#F4CB70','#91C6E7','#F0AD8C','#B8D99C','#D6B4E8','#C4D0DB'];
+const iconWashes=['#48391D','#263D4C','#4B3027','#30462B','#42324B','#303D43'];
 const limit=(n:number,max:number)=>Math.min(max,Math.max(0,n));
 
 // A single glass lens tracks the finger across the six destinations.
@@ -58,7 +61,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
     const selected=route.key===state.routes[state.index].key,highlight=(hover??current)===index;
     const color=highlight?c.gold:c.muted;
     return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{selected}} accessibilityLabel={labels[index]} onPress={()=>select(index)} onLongPress={()=>navigation.emit({type:'tabLongPress',target:route.key})} style={{flex:1,minWidth:0,justifyContent:'center',alignItems:'center',gap:2}}>
-     {descriptors[route.key].options.tabBarIcon?.({focused:highlight,color,size})}
+     <View style={{width:size+7,height:size+7,borderRadius:10,alignItems:'center',justifyContent:'center',backgroundColor:highlight?iconWashes[index]:'transparent'}}>{descriptors[route.key].options.tabBarIcon?.({focused:highlight,color:highlight?iconColors[index]:color,size})}</View>
      <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{color,fontWeight:highlight?'700':'500',fontSize:typeof labelStyle.fontSize==='number'?labelStyle.fontSize:10,textAlign:'center'}}>{labels[index]}</Text>
     </Pressable>;
    })}
