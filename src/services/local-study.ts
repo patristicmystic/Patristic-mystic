@@ -59,7 +59,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const themeWords=topic?.label.toLowerCase().match(/[a-z]{4,}/g)||[];
   const terms=Array.from(new Set([...words,...themeWords,...(matches.some(t=>t.label.includes('participation'))?['partaker','deification','divine nature','likeness','participation']:[]),...(matches.some(t=>t.label.includes('Adoption'))?['adoption','inheritance','sons of god','children of god']:[])].filter(w=>!['christ','life','with','from','what','mean'].includes(w))));
   const jewishContext=/temple|priest|sanctuary|eden|tabernacle|josephus|philo|second temple/i.test(q);
-  const works=(require('../data/ancient-library.json') as Work[]).filter(w=>((w.collection||'Christian')==='Christian'||(jewishContext&&w.collection==='Jewish'))&&!['irenaeus-1','irenaeus-2'].includes(w.id));
+  const works=([...require('../data/ancient-library.json'), ...require('../data/ancient-selections.json')] as Work[]).filter(w=>((w.collection||'Christian')==='Christian'||(jewishContext&&w.collection==='Jewish'))&&!['irenaeus-1','irenaeus-2'].includes(w.id));
   type Hit={score:number;work:Work;page:number;excerpt:string};
   const bestByWork=new Map<string,Hit>();
   const patterns=terms.map(term=>({term,pattern:new RegExp('\\b'+term+'[a-z]*\\b','i')}));

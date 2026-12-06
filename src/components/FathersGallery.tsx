@@ -21,9 +21,9 @@ import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from
 
 const door=require('../../assets/images/original-door.webp');
 const themes:Record<string,string>={paul:'Sonship · Grace',john:'Abiding · Divine life',peter:'Hope · Holiness',mary:'Incarnation · Discipleship',ignatius:'Christ · Unity',irenaeus:'Adam · Restoration',athanasius:'Incarnation · Theosis',basil:'Life in the Spirit',gregory:'Divine likeness',cyril:'Union with Christ',isaac:'Prayer · Mercy',ephrem:'Paradise · Symbolism',maximus:'Logos · Participation',chrysostom:'Scripture · Pastoral life'};
-const library=require(
+const library=[...require(
  '../data/ancient-library.json'
-);
+), ...require('../data/ancient-selections.json')];
 
 function makeProfiles(profiles:any){
  const rows=Array.isArray(profiles)

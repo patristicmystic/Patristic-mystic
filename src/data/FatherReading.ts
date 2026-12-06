@@ -2,7 +2,7 @@
 import {Alert,Linking} from 'react-native';
 
 const works:any[]=
- require('./ancient-library.json');
+ [...require('./ancient-library.json'), ...require('./ancient-selections.json')];
 
 function normalize(value:string){
  return String(value).toLowerCase()

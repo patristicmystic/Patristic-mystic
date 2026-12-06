@@ -26,7 +26,7 @@ type Work={
 };
 
 const library:Work[]=
- require('../data/ancient-library.json');
+ [...require('../data/ancient-library.json'), ...require('../data/ancient-selections.json')];
 
 const authors=Array.from(new Set(
  library.map(w=>w.author)
