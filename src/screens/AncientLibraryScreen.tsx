@@ -33,13 +33,13 @@ const authors=Array.from(new Set(
 ));
 
 export default function AncientLibraryScreen(
- {route}:any
+ {route,navigation}:any
 ){
  const {session}=useAuth();
  const owner=session?.user.id||'guest';
- return <AncientLibrary key={owner} owner={owner} route={route}/>;
+ return <AncientLibrary key={owner} owner={owner} route={route} navigation={navigation}/>;
 }
-function AncientLibrary({owner,route}:{owner:string;route:any}){
+function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigation:any}){
  const {colors:c}=useAppearance();const focused=useIsFocused();
  const {width,fontScale}=useWindowDimensions();
 
@@ -63,6 +63,7 @@ function AncientLibrary({owner,route}:{owner:string;route:any}){
   useState('All');
  
  const [selected,setSelected]=useState<Work|null>(null);
+ React.useLayoutEffect(()=>{navigation.setOptions({gestureEnabled:!selected});return()=>navigation.setOptions({gestureEnabled:true});},[navigation,!!selected]);
  const edgeBack=useEdgeBack(focused&&!!selected,()=>setSelected(null));
  const [page,setPage]=useState(0);
  const [font,setFont]=useState(19);
