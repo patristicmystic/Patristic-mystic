@@ -20,3 +20,17 @@ test('bibliographic links use the catalog, preserve selections and avoid loading
  assert.ok(s.includes("'letter to the ephesians':'ignatius-eph'")&&s.includes('Selected passage available')&&s.includes('Open full source online'));
  assert.ok(s.includes("import catalog from './libraryCatalog.json'")&&!s.includes("require('./ancient-library.json')"));
 });
+
+test('explicit Pauline sonship lookup does not introduce unrelated topical synthesis',()=>{
+ const missing=study.localStudy('Explain sonship in Romans 8:999','paul',undefined,[]);
+ assert.ok(missing.text.includes('No requested verse was found'));
+ assert.ok(!missing.text.includes('Living as a child of God'));
+ assert.ok(!missing.text.includes('Galatians 4 connects'));
+ const found=study.localStudy('Explain sonship in Romans 8:15','paul',undefined,[]);
+ assert.ok(found.links.some(x=>x.kind==='scripture'&&x.verse==='15'));
+ assert.ok(!found.text.includes('Living as a child of God'));
+ const follow=study.localStudy('Tell me more','paul',undefined,['Explain sonship in Romans 8:15']);
+ assert.ok(follow.links.some(x=>x.kind==='scripture'&&x.verse==='15'));
+ assert.ok(!follow.text.includes('Living as a child of God'));
+ assert.ok(study.localStudy('Explain sonship','paul',undefined,[]).text.includes('Living as a child of God'));
+});
