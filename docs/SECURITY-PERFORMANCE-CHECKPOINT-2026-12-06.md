@@ -32,3 +32,9 @@ npm run test:server
 npm run preview:device
 ```
 If the local candidate branch already exists, switch to it and pull --ff-only rather than using --track again. To return, git switch feature/door-launch and git pull --ff-only, then npm ci. No paid simulator/build, live database changes, production release, OTA publish or Apple/Google submission. Full TVT/manuscript audit, backend staging security and physical hardware profiling remain open.
+
+## Owner-reported private device acceptance
+The exact-lock candidate workflow 47659992325 at 2126684 completed successfully: 139 tests passed, zero failed; iOS JavaScript/assets export and chronological router verification passed; audit reported 0 high, 0 critical, 3 moderate. Owner submitted first device checklist: 17/19 passed, 2 not yet verified, no reported failures. Device/OS and checked-out commit were not explicitly confirmed; results are owner observations, not instrumented measurements or security certification.
+- Passed: original door opening, no startup warnings or home flicker, Liquid Glass finger-glide, no clipping, smooth scrolling, Daily Bread correct verse, responsive Scripture search, timeline sources, book position restore, prayer flow, Secret Place timer, audio play/pause/resume, teaching links, login, retained notes/bookmarks, account-specific information.
+- Still to verify: actual chronological back-swipe through repeated tab visits, Bible chapter swiping in both directions.
+- Before integrating candidate: confirm tested commit/device, test both pending gestures and repeat the account isolation and native checks on other intended devices. No candidate merge or publication performed. Three moderate Expo-related dependency findings, complete private content audit and backend staging security remain open.
