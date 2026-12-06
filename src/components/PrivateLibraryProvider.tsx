@@ -18,9 +18,11 @@ export function PrivateLibraryProvider({children}:{children:React.ReactNode}){
   if(lock.current)return;lock.current=true;setBusy(true);setNotice('');
   try{
    const result=await DocumentPicker.getDocumentAsync({type:'*/*',copyToCacheDirectory:true});if(result.canceled)return;
-   const asset=result.assets?.[0];if(!asset||!asset.name.toLowerCase().endsWith('.json'))throw Error('Choose Patristic_Mystic_Private_Library.json from Files.');
+   const asset=result.assets?.[0];if(!asset?.uri)throw Error('No readable file was selected. Save the library to Files and select it again.');
    if(asset.size&&asset.size>15000000)throw Error('Private library file is too large.');
-   const raw=await new File(asset.uri).text(),p=parsePrivateLibrary(raw);
+   // iOS file providers may hide extensions or append .txt. Validate the actual bytes, not the filename.
+   let raw:string;try{raw=(await new File(asset.uri).text()).replace(/^\uFEFF/,'');}catch{throw Error('Could not read the selected file. Save it locally in Files, then select it again.');}
+   let p:PrivateLibrary;try{p=parsePrivateLibrary(raw);}catch(e){throw Error('Selected '+(asset.name||'file')+': '+(e instanceof SyntaxError?'This is not readable JSON. Choose the complete library download, not an EPUB, PDF or ZIP.':e instanceof Error?e.message:'Invalid library content.'));}
    const slot=currentSlot.current==='a'?'b':'a',file=local(slot);
    file.create({overwrite:true});file.write(raw);
    if(await file.text()!==raw)throw Error('Unable to verify the saved library. Please try again.');
@@ -35,7 +37,7 @@ export function PrivateLibraryImport({compact=false}:{compact?:boolean}){
  const {colors:c}=useAppearance();const {installed,busy,notice,install}=useContext(Context);
  return <View style={{gap:8,width:'100%'}}>
  <Pressable accessibilityRole="button" accessibilityState={{busy,disabled:busy}} disabled={busy} onPress={()=>void install()} style={{backgroundColor:c.gold,minHeight:48,borderRadius:24,paddingHorizontal:16,alignItems:'center',justifyContent:'center',opacity:busy?.6:1}}><Text style={{color:c.inverse,fontWeight:'700',textAlign:'center'}}>{busy?'Verifying private library…':installed?'Replace private library from Files':'Install Book & TVT from Files'}</Text></Pressable>
- {!compact&&<Text style={{color:c.muted,fontSize:13,lineHeight:19,textAlign:'center'}}>{installed?'Complete book and TVT are installed on this device.':'Choose the downloaded Patristic_Mystic_Private_Library.json in Files (usually Downloads or iCloud Drive). One file installs both texts.'}</Text>}
+ {!compact&&<Text style={{color:c.muted,fontSize:13,lineHeight:19,textAlign:'center'}}>{installed?'Complete book and TVT are installed on this device.':'Select the complete library download in Files. Renamed files and hidden extensions are accepted; the contents must contain both complete texts.'}</Text>}
  {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.text,fontSize:14,lineHeight:20}}>{notice}</Text>}
  </View>;
 }
