@@ -52,3 +52,11 @@ Prior Sacred Spaces workflow 47696847451: [{"id":146231667477,"status":"complete
 - ba085aa bounds carousel geometry against current window dimensions and ignores fractional layout jitter, preserving gesture behavior.
 - ac38cef reuses unchanged flattened theme style objects and stacks dashboard widgets when necessary. No palette or logo changes.
 - 3701cb2 adds four source regression checks; workflow [{"id":47697156063,"status":"in_progress","conclusion":null}]. Verify latest CI and device behavior at default and large Dynamic Type, portrait/landscape rotation, carousel selection, Daily Bread wrapping, and six-tab gestures. No measured FPS or device rendering claims. No build charges, merge or submission.
+
+## Premium reading and listening follow-up
+The prior visual workflow 47697156063 passed TypeScript and 250/251 tests; one obsolete source assertion required Daily Bread text truncation despite the intentional accessibility change. Last fully verified Sacred Spaces candidate fd53acb: workflow 47696847451, 247/247 tests, iOS JS/assets export, 3 moderate runtime dependency findings, 0 high/critical.
+- 8c231d3 revises the legacy home regression to require full verse text and no numberOfLines truncation in the hero, retaining other checks.
+- 805f033 guards Bible font restoration, orders preference writes, uses a current-size ref, shows current size and makes comparison/controls adaptive for narrow and large-text layouts.
+- 79fd98a enlarges and frames the original ebook or imported cover in the listening view, keeps voice type label explicit, adapts manuscript controls, and gates recorded audio by focus and mode. No source text or logo changes.
+- 28e44dd adds three regression tests. Repair and latest workflows: [[{"id":47697462304,"status":"in_progress","conclusion":null}],[{"id":47697609029,"status":"in_progress","conclusion":null}]]. Verify exact candidate before preview; no new device rendering measurements.
+- Outstanding: professional narration assets, realistic 3D scenes, full private-source and licensing review, staging account isolation, accessibility/performance and native device acceptance. No paid build, upload of private texts, merge or store submission.
