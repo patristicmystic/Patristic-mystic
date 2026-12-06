@@ -138,14 +138,14 @@ function explain(tag:string){
 // Keep ordinary reading free of per-verse navigation, context and modal state.
 export default function GreekStudyVerse(props:any){
  if(!String(props.edition).includes('Greek')){
-  const {TextComponent,text,edition,book,chapter,verseNumber,children,selectable,...textProps}=props;
+  const {TextComponent,text,edition,book,chapter,verseNumber,children,selectable,showVerseNumber,...textProps}=props;
   return <TextComponent {...textProps} selectable={selectable}>{children??text}</TextComponent>;
  }
  return <InteractiveGreekVerse {...props}/>;
 }
 function InteractiveGreekVerse({
  text,edition,book,chapter,verseNumber,
- TextComponent,children,selectable,...props
+ TextComponent,children,selectable,showVerseNumber=true,...props
 }:any){
 
  const {colors:c}=useAppearance();
@@ -189,7 +189,7 @@ function InteractiveGreekVerse({
    selectable={greek?false:selectable}>
 
    {greek?<>
-    {String(verseNumber)+'  '}
+    {showVerseNumber?String(verseNumber)+'  ':null}
 
     {parts.map((part,i)=>{
      if(!norm(part))return part;
