@@ -14,7 +14,7 @@ import {Platform as ReadingPlatform,Text as NativeText,Pressable as NativePressa
 import TVTStudio from './TVTStudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import React,{useState} from 'react';
+import React,{useState,useRef,useEffect,useMemo} from 'react';
 import {useIsFocused} from '@react-navigation/native';
 import {useEdgeBack} from '../components/EdgeBack';
 import {canPopTab,popTab} from '../navigation/tabBack';
@@ -209,6 +209,19 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  const recording=edition===TVT&&!usesImportedTVT?tvtAudio[canonicalBook(book)+'-'+chapter]:undefined;
  const index=chapters.indexOf(chapter);
  const chapterKey=edition+':'+book+':'+chapter;
+ const readerScroll=useRef<React.ComponentRef<typeof ScrollView>>(null);
+ const didPosition=useRef('');
+ const targetKey=chapterKey+':'+(focusVerse||'');
+ useEffect(()=>{didPosition.current='';},[targetKey]);
+ const locateVerse=(number:string,node:React.ComponentRef<typeof NativeView>|null)=>{
+  if(!node||number!==focusVerse||didPosition.current===targetKey)return;
+  const scroll=readerScroll.current;
+  const inner=scroll?.getInnerViewNode();
+  if(!inner)return;
+  node.measureLayout(inner,(_x,y)=>{if(didPosition.current===targetKey)return;didPosition.current=targetKey;scroll?.scrollTo({y:Math.max(0,y-16),animated:false});},()=>{});
+ };
+ const savedKeys=useMemo(()=>new Set(saved.map(refKey)),[saved]);
+
  function moveChapter(direction:number){const target=chapters[index+direction];if(!target||activeVerse||selecting||authorStudio||plansOpen)return;setAutoChapter(null);setFocusVerse(undefined);setChapter(target);setNotice('');}
  const swipeState=React.useRef({moveChapter,activeVerse,selecting,authorStudio,plansOpen});swipeState.current={moveChapter,activeVerse,selecting,authorStudio,plansOpen};
  const chapterPan=React.useRef(PanResponder.create({onMoveShouldSetPanResponderCapture:(_,g)=>{const a=swipeState.current;return !a.activeVerse&&!a.selecting&&!a.authorStudio&&!a.plansOpen&&g.numberActiveTouches===1&&g.x0>28&&Math.abs(g.dx)>16&&Math.abs(g.dx)>Math.abs(g.dy)*1.5;},onPanResponderTerminationRequest:()=>true,onPanResponderRelease:(_,g)=>{if(Math.abs(g.dx)>48&&Math.abs(g.dx)>Math.abs(g.dy)*1.5)swipeState.current.moveChapter(g.dx<0?1:-1);}})).current;
@@ -258,7 +271,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
   }))}
   onClose={()=>setAuthorStudio(false)}/>;
 
- return <NativeView {...readerEdge} style={{flex:1,minHeight:0,backgroundColor:c.background}}><Page key={[edition,book,chapter,focusVerse||''].join(':')}>
+ return <NativeView {...readerEdge} style={{flex:1,minHeight:0,backgroundColor:c.background}}><Page scrollRef={readerScroll} key={targetKey}>
   <View style={{gap:12}}>
    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text accessibilityRole="header" style={{...d.type.title,color:c.text,flex:1}}>Scripture</Text><Pressable accessibilityRole="button" accessibilityState={{expanded:readingSettings||!focusReading}} onPress={()=>{if(!focusReading){changeMode('Read');setReadingSettings(false);setShowSaved(false);setSearched(false);}else setReadingSettings(v=>!v);}} style={{minHeight:44,paddingHorizontal:12,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{readingSettings||!focusReading?'Close tools −':'Reading tools +'}</Text></Pressable></View>{!hasTVT&&toolsOpen&&<PrivateLibraryImport compact/>}
    <NativeView {...chapterPan.panHandlers} style={{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap',borderBottomWidth:1,borderColor:c.border,paddingVertical:4}}>
@@ -275,7 +288,6 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
   </View>
   {plansOpen?<ReadingPlans owner={owner} onRead={openVerse}/>:<>
   {parallel&&<View style={{gap:8}}><Text style={S.eyebrow}>COMPARE WITH</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{comparable.map(e=><Pressable key={e} accessibilityRole="button" accessibilityState={{selected:e===other}} onPress={()=>setComparisonEdition(e)} style={[S.chip,e===other&&{borderColor:c.gold,backgroundColor:c.raised}]}><Text style={S.body}>{e}</Text></Pressable>)}</View><Text style={S.muted}>Compare chapter text; verse numbering may differ between editions.</Text></View>}
-  {focusVerse&&verses.some(([n])=>String(n)===focusVerse)&&<View style={[S.card,{borderColor:c.border,padding:12,gap:6}]}><Text style={S.eyebrow}>{title(book)} {chapter}:{focusVerse} · {edition}</Text><Text selectable style={[S.body,{fontSize:size,lineHeight:size*1.55,color:c.text}]}>{verses.find(([n])=>String(n)===focusVerse)?.[1]}</Text><Pressable accessibilityRole="button" onPress={()=>{const row=verses.find(([n])=>String(n)===focusVerse);if(row)selectVerse({edition,book,chapter,number:String(row[0]),text:row[1]})}} style={S.chip}><Text style={S.body}>Explore verse</Text></Pressable></View>}
   {activeVerse&&<Modal transparent animationType={reduceMotion?'none':'slide'} visible onRequestClose={()=>closeVerse()}><KeyboardAvoidingView {...verseEdgeBack} behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1,backgroundColor:'rgba(0,0,0,.55)',justifyContent:'flex-end'}}>
  <NativePressable accessibilityRole="button" accessibilityLabel="Dismiss verse tools" onPress={()=>closeVerse()} style={{flex:1}}/>
  <NativeView accessibilityViewIsModal style={{maxHeight:'86%',flexShrink:1,backgroundColor:c.panel,borderTopLeftRadius:30,borderTopRightRadius:30,borderCurve:'continuous',overflow:'hidden',width:'100%',maxWidth:760,alignSelf:'center'}}>
@@ -365,12 +377,12 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
    <View style={[S.card,{flex:1,paddingHorizontal:width>=760?28:4,gap:11},!parallel&&{backgroundColor:c.background,borderWidth:0,paddingVertical:6}]}>
     <Text style={[d.type.eyebrow,{color:c.muted}]}>{edition==='KJV Reference'?'King James Version':edition}</Text>
     {parallel&&<Text style={S.heading}>{title(book)} {chapter}</Text>}
-    {focusReading&&<Text style={[d.type.supporting,{color:c.muted}]}>Tap a verse number to explore it.</Text>}
+    {focusReading&&readingSettings&&<Text style={[d.type.supporting,{color:c.muted}]}>Tap a verse number to explore it.</Text>}
     {verses.map(([number,text],i)=>{
      const r={edition,book,chapter,number,text};
-     const marked=saved.some(x=>refKey(x)===refKey(r));
+     const marked=savedKeys.has(refKey(r));
      const detail=edition===TVT?tvtDetail(book,chapter,String(number)):undefined;
-     return <React.Fragment key={String(number)+':'+i}>{detail?.heading&&<Text accessibilityRole="header" style={[S.heading,{color:c.gold,marginTop:12}]}>{detail.heading}</Text>}{detail?.passage_note&&<Text style={[S.muted,{lineHeight:20}]}>{detail.passage_note}</Text>}<View
+     return <React.Fragment key={String(number)+':'+i}>{detail?.heading&&<Text accessibilityRole="header" style={[S.heading,{color:c.gold,marginTop:12}]}>{detail.heading}</Text>}{detail?.passage_note&&<Text style={[S.muted,{lineHeight:20}]}>{detail.passage_note}</Text>}<NativeView collapsable={focusVerse!==String(number)} ref={focusVerse===String(number)?node=>{if(node)requestAnimationFrame(()=>locateVerse(String(number),node));}:undefined}
       style={{flexDirection:'row',gap:4,alignItems:'flex-start',borderRadius:10,paddingVertical:3,backgroundColor:annotations[refKey(r)]?.highlight?(highlightColors.find(h=>h.name===annotations[refKey(r)]?.highlightColor)?.[dark?'dark':'light']||c.raised):focusVerse===String(number)?c.raised:'transparent',borderLeftWidth:focusVerse===String(number)?2:0,borderLeftColor:c.gold}}>
       <GreekStudyVerse TextComponent={NativeText} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
        color:c.text,fontSize:size,lineHeight:size*1.65}}>
@@ -383,7 +395,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
        style={{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center',padding:5,opacity:focusReading&&!marked?.34:1}}>
        <Svg width={20} height={23} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke={c.gold} strokeWidth={1.5} strokeLinejoin="round" fill={marked?c.gold:'none'}/></Svg>
       </Pressable>}
-     </View></React.Fragment>
+     </NativeView></React.Fragment>
     })}
    </View>
    {parallel&&<View style={[S.card,{flex:1,paddingHorizontal:width>=760?32:18,gap:14}]}>
