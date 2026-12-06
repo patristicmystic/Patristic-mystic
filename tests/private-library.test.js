@@ -1,0 +1,15 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),Module=require('node:module');
+function load(file){const filename=path.resolve(__dirname,file),mod=new Module(filename,module);mod.filename=filename;mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=id=>{const p=id.startsWith('.')?path.resolve(path.dirname(filename),id+'.ts'):'';return p&&fs.existsSync(p)?load(p):original(id);};mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,filename);return mod.exports;}
+const {parsePrivateLibrary}=load('../src/data/privateLibrary.ts');
+function fixture(){
+ const ids=['title-page','section-1','section-2','section-3','section-4','part-1','part-2','part-3','part-4','part-5','section-10','section-11','section-12','section-13','section-14','section-15','section-16',...Array.from({length:19},(_,i)=>'chapter-'+(i+1))];
+ const book={format:'pm-audiobook-v1',title:'Synthetic test manuscript',edition:'test',cover:'data:image/jpeg;base64,AAAA',tracks:ids.map(id=>({id,title:id,text:'Test fixture. '.repeat(90)})),narrationTrackIds:ids.slice(0,29)};
+ const codes=require('../src/data/scriptureBooks.json').nt,counts=[28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
+ const books=codes.map((usfm,i)=>({usfm,osis:usfm,chapters:counts[i]}));
+ const verses=[];for(const b of books)for(let chapter=1;chapter<=b.chapters;chapter++){const n=verses.length<7830?30:31;for(let verse=1;verse<=n;verse++)verses.push({id:b.osis+'.'+chapter+'.'+verse,osis:b.osis,chapter,verse,text:'Synthetic test verse',segments:[{text:'Synthetic test verse'}]});}
+ // Exactly 260 chapters with 30 verses each, then add 153 unique rows.
+ for(const v of verses.filter(v=>v.verse===1).slice(0,153)){const verse=31;verses.push({...v,verse,id:v.osis+'.'+v.chapter+'.'+verse});}
+ return {format:'pm-private-library-v1',book,tvt:{meta:{abbreviation:'TVT'},books,verses}};
+}
+test('complete device library validates and preserves original text',()=>{const d=fixture();const p=parsePrivateLibrary(JSON.stringify(d));assert.equal(p.book.tracks.length,36);assert.equal(Object.keys(p.verses).length,27);assert.equal(Object.keys(p.details).length,7953);assert.equal(p.verses.MAT['1'][0][1],d.tvt.verses[0].text);});
+test('reject incomplete translation, duplicate IDs and changed formatting',()=>{for(const mutate of [d=>d.tvt.verses.pop(),d=>{d.tvt.verses[1]={...d.tvt.verses[0]}},d=>{d.tvt.verses[0].segments[0].text='Different'}]){const d=fixture();mutate(d);assert.throws(()=>parsePrivateLibrary(JSON.stringify(d)));}});
