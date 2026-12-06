@@ -111,11 +111,14 @@ const studyLibrary: Record<string,string[]> = {
 };
 
 
-export default function ChatWithFathersScreen({navigation}:any) {
+export default function ChatWithFathersScreen(props:any){const {session}=useAuth();return <FathersStudy key={session?.user.id||'guest'} {...props}/>;}
+function FathersStudy({navigation,route}:any) {
  const [showFatherGallery,setShowFatherGallery]=useGalleryState(true);
  const focused=useIsFocused();
  const {colors:c,dark}=useAppearance();
  const [details,setDetails]=useState(false);
+ const [favoriteRequest,setFavoriteRequest]=useState(0);
+ useEffect(()=>{if(route?.params?.favoritesOnly){setShowFatherGallery(true);setDetails(false);setFavoriteRequest(v=>v+1);navigation.setParams({favoritesOnly:undefined});}},[route?.params?.favoritesOnly,navigation]);
  const [readingSize,setReadingSize]=useState(17);
  const [showGreek,setShowGreek]=useState(false);
  const [expandedSources,setExpandedSources]=useState<Record<string,boolean>>({});
@@ -229,7 +232,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
 
   const action=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:12,opacity:pressed?.6:1})}><Text style={{color:c.gold,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
   return <>
-   <View {...galleryBack} style={{flex:1}}><FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{
+   <View {...galleryBack} style={{flex:1}}><FathersGallery profiles={profiles} portraits={portraits} favoriteRequest={favoriteRequest} onSelect={(id:string)=>{
     if(inFlight.current)return;
     setProfile(id);nextAnswer.current=null;setMenuOpen(false);setMode('library');setInputText('');setErrorText('');setDetails(false);setExpandedSources({});setShowFatherGallery(false);
    }}/></View>
@@ -265,7 +268,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
           <Text style={{...d.type.eyebrow,color:c.gold}}>PRIMARY SOURCES</Text>
           {author&&<Pressable accessibilityRole="button" onPress={()=>{suspend();navigation.navigate('Home',{screen:'AncientLibrary',params:{query:author,collection:'Christian',workId:null}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>Read original writings ›</Text></Pressable>}
           <Text style={{...d.type.body,color:c.text}}>{studyLibrary[profile]?.[1]}</Text>
-          {(readingLinks[profile]||[]).map(([title,url])=><Pressable key={url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center',borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.supporting,color:c.gold}}>{title} ↗</Text></Pressable>)}
+          {(readingLinks[profile]||[]).map(([title,url],i)=><Pressable key={i+':'+url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center',borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.supporting,color:c.gold}}>{title} ↗</Text></Pressable>)}
          </View>}
          {!messages.length&&!pending&&!details&&<View style={{gap:18,paddingTop:8}}>
           <View style={{alignItems:'center',gap:9,paddingVertical:12}}>
@@ -273,6 +276,9 @@ export default function ChatWithFathersScreen({navigation}:any) {
            <Text style={{...d.type.title,color:c.text,textAlign:'center'}}>{person?.name}</Text>
            <Text style={{...d.type.eyebrow,color:c.gold,textAlign:'center'}}>{historicalBackground[profile]?.[0]}</Text>
            <Text style={{...d.type.body,color:c.muted,textAlign:'center',maxWidth:500}}>{historicalBackground[profile]?.[1]}</Text>
+           <Text style={{...d.type.supporting,color:c.gold,textAlign:'center'}}>{studyLibrary[profile]?.[0]}</Text>
+           <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8}}><Pressable accessibilityRole="button" onPress={()=>setDetails(true)} style={{minHeight:44,paddingHorizontal:15,justifyContent:'center',borderRadius:22,backgroundColor:c.gold}}><Text style={{color:c.inverse,fontWeight:'600'}}>Life & primary sources</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>{setInputText((starters[profile]||['What should I study?'])[0]);composerRef.current?.focus();}} style={{minHeight:44,paddingHorizontal:15,justifyContent:'center',borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.panel}}><Text style={{color:c.gold,fontWeight:'600'}}>Begin study</Text></Pressable></View>
+           <Text style={{...d.type.supporting,color:c.muted,textAlign:'center'}}>Study the historical sources, not imagined messages from the person.</Text>
           </View>
           <Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='live'?'BEGIN A CONVERSATION':'ASK A STUDY QUESTION'}</Text>
           {(starters[profile]||['What is union with God?','What should I study?']).map(q=><Pressable key={q} accessibilityRole="button" disabled={loading||(mode==='live'&&(!session||!consent))} onPress={()=>{setInputText(q);setDetails(false);composerRef.current?.focus()}} style={({pressed})=>({padding:13,minHeight:52,borderWidth:1,borderColor:c.border,borderRadius:14,backgroundColor:c.panel,opacity:pressed?.7:1,flexDirection:'row',alignItems:'center',gap:12})}><Text style={{...d.type.body,fontSize:15,lineHeight:22,color:c.text,flex:1}}>{q}</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></Pressable>)}
@@ -288,7 +294,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
             {expandedSources[msg.id]&&<>
             {!!msg.links?.length&&msg.links.map((link,index)=><Pressable key={'source-'+index} accessibilityRole="link" onPress={()=>{suspend();if(link.kind==='scripture')navigation.navigate('BibleTab',{studyReference:{book:link.book,chapter:link.chapter,verse:link.verse,edition:link.edition}});else navigation.navigate('Home',{screen:'AncientLibrary',params:{workId:link.workId,readingPage:link.page,query:'',collection:link.collection||'All'}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{link.label} ›</Text></Pressable>)}
             {!msg.links?.length&&(msg.source||'').split('; ').map((label,index)=>{const m=label.match(/^(.+?) (\d+):(\d+) \((?:Greek NT|Brenton LXX)/);if(!m)return null;const code=findBook(m[1]);if(!code)return null;const ref=m[1]+' '+m[2]+':'+m[3];return <Pressable key={index} accessibilityRole="link" onPress={()=>{suspend();navigation.navigate('Home',{screen:'BibleLibrary',params:{studyReference:{book:code,chapter:m[2],verse:m[3],edition:isNewTestament(code)?'Greek NT':'Brenton'}}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{ref} ›</Text></Pressable>})}
-            {!msg.links?.some(link=>link.kind==='work')&&(readingLinks[profile]||[]).filter(([,url])=>!url.includes('biblegateway.com')).map(([title,url])=><Pressable key={url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{title} ↗</Text></Pressable>)}
+            {!msg.links?.some(link=>link.kind==='work')&&(readingLinks[profile]||[]).filter(([,url])=>!url.includes('biblegateway.com')).map(([title,url],i)=><Pressable key={i+':'+url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{title} ↗</Text></Pressable>)}
             </>}
             <Pressable accessibilityRole="button" onPress={()=>void Share.share({message:msg.content+(msg.source?'\n\nSources: '+msg.source:'')}).catch(()=>{})} style={{minHeight:44,alignSelf:'flex-start',justifyContent:'center'}}><Text style={{color:c.muted,fontWeight:'600'}}>Share study with sources</Text></Pressable>
            </View>}
