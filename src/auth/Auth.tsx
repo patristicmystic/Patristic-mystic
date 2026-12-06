@@ -142,7 +142,9 @@ export function AuthProvider({
   const refreshToken = useRef<string | null>(null);
 
   async function acceptSession(data: any, version: number) {
-    if (!data?.access_token || !data?.refresh_token || !data?.user?.id) {
+    if (typeof data?.access_token !== 'string' || !data.access_token.trim() ||
+        typeof data?.refresh_token !== 'string' || !data.refresh_token.trim() ||
+        typeof data?.user?.id !== 'string' || !data.user.id.trim()) {
       throw new Error('No valid session returned.');
     }
 
@@ -163,14 +165,25 @@ export function AuthProvider({
       return;
     }
 
-    refreshToken.current = next.refresh_token;
-    await saveToken(next.refresh_token);
+    try {
+      await saveToken(next.refresh_token);
+    } catch {
+      if (version === generation.current) {
+        refreshToken.current = null;
+        active = null;
+        setSession(null);
+        await saveToken(null).catch(() => {});
+      }
+      void revoke(next.access_token).catch(() => {});
+      throw new Error('Secure storage is unavailable. Please sign in again.');
+    }
 
     if (version !== generation.current) {
       void revoke(next.access_token).catch(() => {});
       return;
     }
 
+    refreshToken.current = next.refresh_token;
     active = next;
     setSession(next);
   }
@@ -210,8 +223,10 @@ export function AuthProvider({
 
         await storageQueue;
 
-        refreshToken.current =
-          await SecureStore.getItemAsync(STORAGE_KEY);
+        const version = generation.current;
+        const saved = await SecureStore.getItemAsync(STORAGE_KEY);
+        if (version !== generation.current) return;
+        refreshToken.current = saved;
 
         if (refreshToken.current) await refresh();
       } catch {
