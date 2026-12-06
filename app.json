@@ -65,7 +65,7 @@
           "widgets": [
             {
               "name": "DailyScriptureWidget",
-              "displayName": "Patristic Mystic Scripture",
+              "displayName": "Patristic Mystic Daily Bread",
               "description": "A daily Scripture reading from public historical editions.",
               "ios": {
                 "supportedFamilies": [
