@@ -202,6 +202,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
  }
 
  function open(work:Work,index?:number){
+  if(index===undefined&&!loaded){setNotice('Reading history is not available yet. Please try again.');return;}
   setSelected(work);
   setPage(index??positions[work.id]??0);setNotice('');
  }
@@ -279,6 +280,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
     they are not original chapter numbers.
    </Text>
 
+   {button('Share passage and citation',()=>void Share.share({message:selected.pages[page].trim()+'\n\n— '+selected.author+', '+selected.title+' · '+selected.edition+' · app reading page '+(page+1)+'\n'+selected.source}).catch(()=>{}))}
    {button('Edition information',()=>
     SourceAlert.alert('Edition source',selected.source)
    )}
@@ -302,7 +304,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
 
   <Text style={{color:c.muted,lineHeight:23}}>
    Explore ancient Christian and Jewish literature.
-   Authentic historical texts, available offline.
+   Historical texts available offline, with edition and source information.
   </Text>
 
   {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}

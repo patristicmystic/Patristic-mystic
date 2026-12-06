@@ -9,3 +9,7 @@ export const prayerSteps=[
 ] as const;
 export function validPsalterPosition(value:unknown){return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=psalterRanges.length?value:0;}
 export function nextPsalterPosition(value:number){return Math.min(psalterRanges.length,validPsalterPosition(value)+1);}
+
+import {parseEncounterDay,encounterDayKey} from './encounterPosition';
+export type GuidedPrayerPosition={day:string;step:number};
+export function restoreGuidedPrayer(raw:string|null,today:Date):GuidedPrayerPosition|null{try{const p=raw?JSON.parse(raw):null;if(!p||typeof p.day!=='string'||!parseEncounterDay(p.day)||p.day>encounterDayKey(today)||!Number.isInteger(p.step)||p.step<0||p.step>=prayerSteps.length)return null;return {day:p.day,step:p.step};}catch{return null;}}

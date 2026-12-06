@@ -1,5 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),Module=require('node:module');
 const filename=path.resolve(__dirname,'../src/data/prayerJourney.ts'),m=new Module(filename,module);m.filename=filename;m.paths=module.paths;
+const nativeRequire=m.require.bind(m);m.require=id=>{if(id==='./encounterPosition'){const f=path.resolve(path.dirname(filename),'encounterPosition.ts'),child=new Module(f,module);child.filename=f;child.paths=module.paths;child._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,f);return child.exports;}return nativeRequire(id);};
 m._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,filename);
 const {psalterRanges,prayerSteps,validPsalterPosition,nextPsalterPosition}=m.exports;
 test('twenty Psalter sessions cover every LXX Psalm 1–150 exactly once with bundled text',()=>{
@@ -17,3 +18,5 @@ test('guided prayer is a five-stage devotional rather than a purported canonical
  assert.ok(prayerSteps.every(p=>p.prompt.trim()));
  assert.ok(fs.readFileSync('src/components/PrayerJourney.tsx','utf8').includes('not a canonical prayer office'));
 });
+
+test('guided prayer restores original day and step, rejecting invalid state',()=>{const {restoreGuidedPrayer}=m.exports;const today=new Date(2026,11,6);assert.deepEqual(restoreGuidedPrayer('{"day":"2026-12-05","step":4}',today),{day:'2026-12-05',step:4});for(const raw of ['{','{"day":"2026-12-05","step":5}','{"day":"2026-12-07","step":1}','{"day":"2026-02-30","step":0}'])assert.equal(restoreGuidedPrayer(raw,today),null);});
