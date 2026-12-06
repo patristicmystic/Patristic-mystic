@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {useFocusEffect} from '@react-navigation/native';
-import {View,Text,Pressable,Linking,Alert} from 'react-native';
+import {View,Text,Pressable,Linking,Alert,Platform} from 'react-native';
 import {Page,Button,S} from './MinistryScreens';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import {useAuth} from '../auth/Auth';
@@ -47,9 +47,9 @@ function Journey({navigation,route}:any){
  const open=(nextId:string)=>navigation.push('Journey',{id:nextId});
  const label=(value:string)=><Text style={{...d.type.eyebrow,color:c.gold}}>{value}</Text>;
  const heading=(value:string)=><Text style={{...d.type.section,color:c.text}}>{value}</Text>;
- const body=(value:string)=><Text selectable style={{fontFamily:'Georgia',fontSize:18,lineHeight:29,color:c.text,flexShrink:1}}>{value}</Text>;
+ const body=(value:string)=><Text selectable style={{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:18,lineHeight:29,color:c.text,flexShrink:1}}>{value}</Text>;
  const small=(value:string)=><Text style={{...d.type.supporting,color:c.muted}}>{value}</Text>;
- const panel={backgroundColor:c.panel,borderColor:c.border,borderWidth:1,borderRadius:d.radius.panel,padding:18,gap:12} as const;
+ const panel={backgroundColor:c.panel,borderColor:c.border,borderWidth:1,borderRadius:d.radius.panel,padding:16,gap:12,minWidth:0} as const;
  const select=(value:'sonship'|'library',title:string)=><Pressable accessibilityRole="button" accessibilityState={{selected:collection===value}} onPress={()=>setCollection(value)} style={{flex:1,minHeight:44,padding:10,justifyContent:'center',alignItems:'center',borderRadius:20,backgroundColor:collection===value?c.gold:c.panel}}><Text style={{color:collection===value?c.inverse:c.text,fontWeight:'600',textAlign:'center'}}>{title}</Text></Pressable>;
  const sourceLink=(title:string,url:string)=> <Pressable accessibilityRole="link" onPress={()=>void Linking.openURL(url).catch(()=>Alert.alert('Unable to open reading','Check your connection.'))} style={{minHeight:44,justifyContent:'center'}}><Text style={{...d.type.supporting,color:c.gold}}>{title} ↗</Text></Pressable>;
  const stageIndex=stage?sonship.findIndex(x=>x.id===stage.id):-1;
