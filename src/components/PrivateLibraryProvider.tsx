@@ -1,0 +1,41 @@
+import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
+import {View,Text,Pressable,Alert,ActivityIndicator} from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import {File,Paths} from 'expo-file-system';
+import {parsePrivateLibrary,type PrivateLibrary} from '../data/privateLibrary';
+import {setPrivateDeviceBook} from '../data/bundledBook';
+import {installPrivateTVT} from '../data/scriptureCorpus';
+import {useAppearance} from '../theme/Appearance';
+const Context=createContext({installed:false,busy:false,notice:'',install:async()=>{}});
+const local=(name:string)=>new File(Paths.document,'pm-private-library-v1.'+name+'.json');
+function activate(p:PrivateLibrary){setPrivateDeviceBook(p.book);installPrivateTVT(p.verses,p.details);}
+export function PrivateLibraryProvider({children}:{children:React.ReactNode}){
+ const {colors:c}=useAppearance();
+ const [ready,setReady]=useState(false),[installed,setInstalled]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0);
+ const lock=useRef(false);const currentSlot=useRef('a');
+ useEffect(()=>{let alive=true;(async()=>{try{const files=['a','b'].map(slot=>({slot,file:local(slot)})).filter(x=>x.file.exists).sort((a,b)=>(b.file.modificationTime||0)-(a.file.modificationTime||0));for(const {slot,file} of files){try{const p=parsePrivateLibrary(await file.text());if(!alive)return;activate(p);currentSlot.current=slot;setInstalled(true);return;}catch{}}if(alive&&files.length)setNotice('Saved private library could not be restored. Import the complete library again.');}catch{if(alive)setNotice('Private library storage is unavailable.');}finally{if(alive)setReady(true)}})();return()=>{alive=false};},[]);
+ async function install(){
+  if(lock.current)return;lock.current=true;setBusy(true);setNotice('');
+  try{
+   const result=await DocumentPicker.getDocumentAsync({type:'*/*',copyToCacheDirectory:true});if(result.canceled)return;
+   const asset=result.assets?.[0];if(!asset||!asset.name.toLowerCase().endsWith('.json'))throw Error('Choose Patristic_Mystic_Private_Library.json from Files.');
+   if(asset.size&&asset.size>15000000)throw Error('Private library file is too large.');
+   const raw=await new File(asset.uri).text(),p=parsePrivateLibrary(raw);
+   const slot=currentSlot.current==='a'?'b':'a',file=local(slot);
+   file.create({overwrite:true});file.write(raw);
+   if(await file.text()!==raw)throw Error('Unable to verify the saved library. Please try again.');
+   currentSlot.current=slot;activate(p);setInstalled(true);setRevision(v=>v+1);
+   Alert.alert('Private library installed','Your complete book and all 7,953 TVT verses are ready. Open Book or Bible to read and listen offline.');
+  }catch(e){setNotice(e instanceof Error?e.message:'Unable to install the private library.');}
+  finally{lock.current=false;setBusy(false);}
+ }
+ return <Context.Provider value={{installed,busy,notice,install}}>{ready?<React.Fragment key={revision}>{children}</React.Fragment>:<View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:c.background,gap:10}}><ActivityIndicator color={c.gold}/><Text style={{color:c.muted}}>Opening private library…</Text></View>}</Context.Provider>;
+}
+export function PrivateLibraryImport({compact=false}:{compact?:boolean}){
+ const {colors:c}=useAppearance();const {installed,busy,notice,install}=useContext(Context);
+ return <View style={{gap:8,width:'100%'}}>
+ <Pressable accessibilityRole="button" accessibilityState={{busy,disabled:busy}} disabled={busy} onPress={()=>void install()} style={{backgroundColor:c.gold,minHeight:48,borderRadius:24,paddingHorizontal:16,alignItems:'center',justifyContent:'center',opacity:busy?.6:1}}><Text style={{color:c.inverse,fontWeight:'700',textAlign:'center'}}>{busy?'Verifying private library…':installed?'Replace private library from Files':'Install Book & TVT from Files'}</Text></Pressable>
+ {!compact&&<Text style={{color:c.muted,fontSize:13,lineHeight:19,textAlign:'center'}}>{installed?'Complete book and TVT are installed on this device.':'Choose Patristic_Mystic_Private_Library.json. One file installs both complete texts, without ZIP extraction.'}</Text>}
+ {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.text,fontSize:14,lineHeight:20}}>{notice}</Text>}
+ </View>;
+}
