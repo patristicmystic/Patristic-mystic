@@ -295,7 +295,7 @@ function Dashboard({navigation}:any){
     {heading('From the Teaching Vault')}
     <Pressable accessibilityRole="button" accessibilityLabel="Open featured ministry teaching" onPress={()=>navigation.navigate('Teachings')} style={({pressed})=>({backgroundColor:c.hero,borderColor:c.heroLine,borderWidth:1,borderRadius:d.radius.hero,overflow:'hidden',opacity:pressed?.8:1})}>
      <View style={{aspectRatio:16/9,backgroundColor:c.hero,justifyContent:'center',alignItems:'center'}}>
-      <Image source={{uri:'https://i.ytimg.com/vi/kenfvG38lcI/sddefault.jpg'}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>
+      <Image source={{uri:'https://i.ytimg.com/vi/kenfvG38lcI/hqdefault.jpg'}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>
       <View style={{width:52,height:52,borderRadius:26,backgroundColor:'rgba(21,19,16,0.85)',borderWidth:1,borderColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}>{icon('play',22,'#E5C78C')}</View>
      </View>
      <View style={{padding:d.space.edge,gap:8}}>
