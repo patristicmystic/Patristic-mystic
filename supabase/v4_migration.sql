@@ -1,7 +1,7 @@
 -- Apply after schema.sql. Progress is scoped to the signed-in account.
 create table if not exists public.study_progress (
  user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
- lesson_id text not null check(lesson_id in ('image','adoption','glory','participation','ignatius','irenaeus','discernment','prayer','temple','veil')),
+ lesson_id text not null check(lesson_id in ('image','adoption','glory','participation','ignatius','irenaeus','discernment','prayer','temple','veil','sonship:creation','sonship:temple','sonship:last-adam','sonship:adoption','sonship:union','sonship:participation','sonship:priesthood','sonship:glory')),
  completed_at timestamptz not null default now(),
  primary key(user_id,lesson_id)
 );
