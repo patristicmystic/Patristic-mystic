@@ -1,6 +1,6 @@
 # iPhone retest — redesign passes A–D
 
-Candidate code: 6db9cd4ae57f229f73bfd58bd615803f970a24b0. Workflow: 47705009896. Confirm successful CI before updating. The earlier Pass C baseline f2748a8 passed 275/275 tests and iOS JavaScript/assets export; that does not certify Pass D. No native build or store submission authorized.
+Candidate: 1d917557be8d8fd2e53810d44b252eb409b684e7 (same Pass D runtime code; corrected Account regression). Prior workflow 47705009896 passed TypeScript and 277/278 tests; only the old Appearance label assertion failed. New workflow: [{"id":47705186982,"status":"in_progress","conclusion":null}]. Confirm successful CI before updating. The earlier Pass C baseline f2748a8 passed 275/275 tests and iOS JavaScript/assets export; that does not certify Pass D. No native build or store submission authorized.
 
 ## Safe update from the existing Codespace
 Stop Expo with Ctrl+C. Check git status --short. Preserve uncommitted changes and all private files; do not reset or clean. If the working tree is clean:
