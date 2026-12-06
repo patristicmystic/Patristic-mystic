@@ -67,7 +67,7 @@ const collections:Record<string,Item[]>={
  {title:'Apostolic Timeline',detail:'The historical witnesses',icon:'fathers',route:'ApostolicTimeline'},
  {title:'Research',detail:'Study resources',icon:'search',route:'ResearchLibrary'},
 {title:'Ancient Library',detail:'Study resources',icon:'search',route:'AncientLibrary'},
- {title:'Saved Research',detail:'Your collection',icon:'bookmark',route:'Bookmarks'}
+ {title:'My Library',detail:'Your collection',icon:'bookmark',route:'Bookmarks'}
  ],
  Formation:[
  {title:'Sonship',detail:'Identity in Christ',icon:'person',route:'Academy',params:{pillar:'Sonship'}},
