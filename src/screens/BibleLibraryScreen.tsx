@@ -223,7 +223,9 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  }
  const canDismissReader=()=>selecting||editionsOpen||plansOpen||parallel||toolsOpen||showSaved||searched||!!activeVerse;
  function dismissReader(){if(activeVerse)setActiveVerse(null);else if(selecting)closePicker();else if(editionsOpen)setEditionsOpen(false);else if(plansOpen||parallel||toolsOpen)changeMode('Read');else if(showSaved)setShowSaved(false);else if(searched){setSearched(false);setResults([]);}}
- const readerEdge=useEdgeBack(()=>focused&&route?.name==='BibleTab'&&(canDismissReader()||navigation.canGoBack()),()=>{if(canDismissReader())dismissReader();else if(navigation.canGoBack())navigation.goBack();});
+ const localReaderBack=canDismissReader()||(authorStudio&&canAuthor);
+ React.useLayoutEffect(()=>{if(route?.name==='BibleTab')return;navigation.setOptions({gestureEnabled:!localReaderBack});return()=>navigation.setOptions({gestureEnabled:true});},[navigation,route?.name,localReaderBack]);
+ const readerEdge=useEdgeBack(()=>focused&&(canDismissReader()||(route?.name==='BibleTab'&&navigation.canGoBack())),()=>{if(canDismissReader())dismissReader();else if(navigation.canGoBack())navigation.goBack();});
  React.useEffect(()=>{if(!focused||route?.name!=='BibleTab')return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(!canDismissReader())return false;dismissReader();return true});return()=>sub.remove();},[focused,route?.name,selecting,editionsOpen,plansOpen,parallel,toolsOpen,showSaved,searched,activeVerse]);
  const passagePicker=selecting?<BiblePassagePicker edition={pickerEdition||edition} book={book} chapter={chapter} onClose={closePicker} onSelect={selectPassage}/>:null;
 
