@@ -24,7 +24,12 @@
     "preview:private": "npm run content:install && expo start --go --tunnel --clear",
     "tvt:narrate": "node scripts/record-book.cjs --tvt",
     "preview:device": "npm run postinstall && expo start --go --tunnel --clear",
-    "content:check": "node scripts/install-private-library.cjs --check"
+    "content:check": "node scripts/install-private-library.cjs --check",
+    "security:check": "npm audit --omit=dev --audit-level=high",
+    "prebuild:ios": "npm run security:check",
+    "prebuild:android": "npm run security:check",
+    "presubmit:ios": "npm run security:check",
+    "presubmit:android": "npm run security:check"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.18",
