@@ -24,18 +24,18 @@ const triangles=[[0,1,2],[0,2,3]].map((ids,i)=>{
  const source=ids.map(j=>corners[j]),target=ids.map(j=>aperture[j]);
  return {id:'closedLeaf'+i,d:'M'+target.map(p=>p.join(' ')).join(' L')+' Z',matrix:affine(source,target)};
 });
-function ArtworkLayer({part}:{part:'frame'|'leaf'}){
+const ArtworkLayer=React.memo(function ArtworkLayer({part}:{part:'frame'|'leaf'}){
  return <Svg width="100%" height="100%" viewBox="0 0 1254 1254" style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false}>
   <Defs><ClipPath id="framePixels"><Path d={frame} clipRule="evenodd" fillRule="evenodd"/></ClipPath>{triangles.map(t=><ClipPath key={t.id} id={t.id}><Path d={t.d}/></ClipPath>)}</Defs>
   {part==='frame'?<G clipPath="url(#framePixels)"><SvgImage href={logo} x={0} y={0} width={1254} height={1254}/></G>:triangles.map(t=><G key={t.id} clipPath={'url(#'+t.id+')'}><G transform={t.matrix}><SvgImage href={logo} x={0} y={0} width={1254} height={1254}/></G></G>)}
  </Svg>;
-}
-function PortalLight(){
+});
+const PortalLight=React.memo(function PortalLight(){
  return <Svg width="100%" height="100%" viewBox="0 0 1254 1254" style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false}>
   <Defs><LinearGradient id="portalLight" x1="0%" y1="50%" x2="100%" y2="50%"><Stop offset={0} stopColor="#302015"/><Stop offset={0.75} stopColor="#9B682D"/><Stop offset={1} stopColor="#E3B86A"/></LinearGradient></Defs>
   <Rect x={419} y={186} width={417} height={851} fill="url(#portalLight)"/>
  </Svg>;
-}
+});
 export function BrandedLoading(){
  return <View style={styles.loading} accessibilityLabel="Loading Patristic Mystic"><StatusBar barStyle="light-content"/></View>;
 }
@@ -90,7 +90,7 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
   <View pointerEvents="none" style={{position:'absolute',right:0,top:0,bottom:0,width:marginX,backgroundColor:background}}/>
   <View pointerEvents="none" style={{position:'absolute',left:0,right:0,top:0,height:marginY,backgroundColor:background}}/>
   <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:marginY,backgroundColor:background}}/>
-  <Animated.View pointerEvents="none" style={{position:'absolute',left:(width-size)/2,top:(height-size)/2,width:size,height:size,opacity:arrival.interpolate({inputRange:[0,1],outputRange:[.92,1]}),transform:[{scale:Animated.multiply(portalScale,arrival.interpolate({inputRange:[0,1],outputRange:[.99,1]}))}]}}>
+  <Animated.View pointerEvents="none" style={{position:'absolute',left:(width-size)/2,top:(height-size)/2,width:size,height:size,opacity:1,transform:[{scale:portalScale}]}}>
    <Image source={logo} resizeMode="contain" onLoadEnd={onArtworkReady} style={{position:'absolute',width:size,height:size,opacity:0}} accessible={false}/>
    <Animated.View style={[StyleSheet.absoluteFill,lightStyle]}><PortalLight/></Animated.View>
    <Animated.View style={[StyleSheet.absoluteFill,leafStyle]}>
