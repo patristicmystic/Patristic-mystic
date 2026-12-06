@@ -15,9 +15,11 @@ export default function FellowshipBeta({navigation}:any){
 function Fellowship({session}:{session:Session}){
  const {colors:c}=useAppearance(),owner=session.user.id;
  const [posts,setPosts]=useState<FellowshipPost[]>([]),[blocks,setBlocks]=useState<string[]>([]),[notice,setNotice]=useState(''),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[compose,setCompose]=useState(false),[kind,setKind]=useState<FellowshipKind>('prayer'),[body,setBody]=useState(''),[name,setName]=useState(''),[showBlocks,setShowBlocks]=useState(false),[reporting,setReporting]=useState<string|null>(null);
- const lock=useRef(false),generation=useRef(0);
+ const lock=useRef(false),generation=useRef(0),writeGeneration=useRef<number|null>(null);
+ const viewGeneration=writeGeneration.current;
  function ensure(){if(activeUserId()!==owner)throw Error('Account changed');}
  async function load(id:number){
+  writeGeneration.current=null;
   ensure();
   const membership=await api('/rest/v1/pm_fellowship_members?select=enabled&limit=1','GET',undefined,session.access_token);
   ensure();if(generation.current!==id)return;
@@ -26,14 +28,14 @@ function Fellowship({session}:{session:Session}){
   ensure();const parsed=parseFellowshipFeed(rows,owner);
   if(!Array.isArray(blocked)||blocked.length>100)throw Error('Invalid block list');
   const ids=[...new Set<string>(blocked.map(b=>fellowshipId(b.blocked_id)))];
-  if(generation.current===id){setPosts(parsed.filter(p=>!ids.includes(p.author_id)));setBlocks(ids);setReady(true);setNotice('');}
+  if(generation.current===id){setPosts(parsed.filter(p=>!ids.includes(p.author_id)));setBlocks(ids);writeGeneration.current=id;setReady(true);setNotice('');}
  }
- useFocusEffect(useCallback(()=>{const id=++generation.current;setReady(false);setPosts([]);setBlocks([]);setNotice('');void load(id).catch(()=>{if(generation.current===id)setNotice('Fellowship is unavailable. No private journal data was shared.');});return()=>{generation.current++;};},[owner,session.access_token]));
+ useFocusEffect(useCallback(()=>{const id=++generation.current;setReady(false);setPosts([]);setBlocks([]);setNotice('');void load(id).catch(()=>{if(generation.current===id)setNotice('Fellowship is unavailable. No private journal data was shared.');});return()=>{writeGeneration.current=null;generation.current++;};},[owner,session.access_token]));
  async function mutate(path:string,method:string,payload?:unknown,after?:()=>void){
-  if(lock.current||!ready)return;
+  if(lock.current||!ready||viewGeneration===null||writeGeneration.current!==viewGeneration||generation.current!==viewGeneration)return;
   const id=generation.current;lock.current=true;setBusy(true);
   try{ensure();await api(path,method,payload,session.access_token);ensure();if(generation.current!==id)return;after?.();try{await load(id);}catch{if(generation.current===id){setReady(false);setPosts([]);setNotice('Request completed, but the feed could not refresh. Reopen Fellowship.');}}}
-  catch{if(generation.current===id)setNotice('Unable to confirm this request. Refresh before trying again.');}
+  catch{if(generation.current===id){writeGeneration.current=null;setReady(false);setPosts([]);setBlocks([]);setNotice('Unable to confirm this request. Refresh before trying again.');}}
   finally{lock.current=false;setBusy(false);}
  }
  function submit(){let data;try{data=prepareFellowshipPost(kind,body,name);}catch(e){setNotice(e instanceof Error?e.message:'Enter a message.');return;}Alert.alert('Submit for moderation?','Your display name and message will be sent to moderators. If approved, signed-in members can read them. Do not include private information about yourself or others. Your journal is not included.',[{text:'Cancel',style:'cancel'},{text:'Submit',onPress:()=>void mutate('/rest/v1/pm_fellowship_posts','POST',data,()=>{setBody('');setCompose(false);})}]);}
@@ -47,8 +49,8 @@ function Fellowship({session}:{session:Session}){
  {button('Refresh fellowship',()=>{const id=++generation.current;setReady(false);setPosts([]);void load(id).catch(()=>{if(generation.current===id)setNotice('Fellowship is unavailable.');});})}
  {ready&&<>{button(compose?'Close composer':'Share with the community',()=>setCompose(v=>!v))}
  {compose&&<View style={panel}><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{fellowshipKinds.map(k=><Pressable key={k} accessibilityRole="button" accessibilityState={{selected:k===kind}} onPress={()=>setKind(k)} style={{minHeight:44,paddingHorizontal:10,justifyContent:'center',borderRadius:22,backgroundColor:k===kind?c.amberWash:c.background}}><Text style={{color:c.text}}>{labels[k]}</Text></Pressable>)}</View>
- <TextInput accessibilityLabel="Public display name" placeholder="Display name (public to members)" placeholderTextColor={c.muted} value={name} onChangeText={setName} maxLength={40} style={input}/>
- <TextInput accessibilityLabel="Community message" placeholder="Share an encouragement, request or reflection…" placeholderTextColor={c.muted} multiline value={body} onChangeText={setBody} maxLength={2000} style={[input,{minHeight:120,textAlignVertical:'top'}]}/>
+ <TextInput accessibilityLabel="Public display name" placeholder="Display name (public to members)" placeholderTextColor={c.muted} value={name} onChangeText={setName} editable={!busy} maxLength={40} style={input}/>
+ <TextInput accessibilityLabel="Community message" placeholder="Share an encouragement, request or reflection…" placeholderTextColor={c.muted} multiline value={body} onChangeText={setBody} editable={!busy} maxLength={2000} style={[input,{minHeight:120,textAlignVertical:'top'}]}/>
  <Text style={{...d.type.supporting,color:c.muted}}>Only share information you have permission to share. Prayer requests are not confidential.</Text>{button('Submit for review',submit,!body.trim()||!name.trim())}</View>}
  {posts.map(post=><View key={post.id} style={panel}><Text style={{...d.type.eyebrow,color:c.gold}}>{labels[post.kind]}{post.author_id===owner&&post.status!=='approved'?' · '+(post.status==='pending'?'Awaiting review':'Not approved'):''}</Text><Text style={{...d.type.headline,color:c.text}}>{post.display_name}</Text><Text selectable style={{...d.type.body,color:c.text}}>{post.body}</Text><Text style={{...d.type.supporting,color:c.muted}}>{new Date(post.created_at).toLocaleDateString()}</Text><View style={{flexDirection:'row',flexWrap:'wrap'}}>
  {post.author_id===owner?button('Withdraw',()=>Alert.alert('Withdraw your post?','It will be removed from the community.',[{text:'Cancel',style:'cancel'},{text:'Withdraw',style:'destructive',onPress:()=>void mutate('/rest/v1/pm_fellowship_posts?id=eq.'+post.id,'DELETE')}])):<>{button('Report',()=>setReporting(old=>old===post.id?null:post.id))}{button('Block author',()=>Alert.alert('Block this member?','Their posts will no longer appear in your feed.',[{text:'Cancel',style:'cancel'},{text:'Block',onPress:()=>void mutate('/rest/v1/pm_fellowship_blocks','POST',{blocked_id:post.author_id})}]))}</>}
