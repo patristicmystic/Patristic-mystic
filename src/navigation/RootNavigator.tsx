@@ -44,6 +44,7 @@ function SacredIcon({name,color,size}: {name:string;color:string;size:number}) {
 }
 
 import GlassTabBar from './GlassTabBar';
+import TabSwipeSurface from './TabSwipeSurface';
 import {createChronologicalTabNavigator} from './ChronologicalTabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -96,7 +97,7 @@ const HomeStackNavigator = () => {
         animation: reduceMotion?'none':Platform.OS==='ios'?'default':'fade_from_bottom',
       }}
     >
-      <Stack.Screen name="HomeTab" component={SanctuaryHome} options={{title:"Home"}} />
+      <Stack.Screen name="HomeTab" component={SanctuaryHome} layout={({children,navigation})=><TabSwipeSurface tab="Home" navigation={navigation.getParent()}>{children}</TabSwipeSurface>} options={{title:"Home"}} />
       <Stack.Screen name="BibleLibrary" component={BibleLibraryScreen} options={{headerShown:true,title:"Scripture Library"}} />
       <Stack.Screen name="PatristicWisdom" component={PatristicWisdomScreen} options={{headerShown:true,title:"Patristic Wisdom"}} />
       <Stack.Screen name="Community" component={CommunityScreen} options={{headerShown:true,title:"Community"}} />
@@ -162,6 +163,8 @@ export const RootNavigator = () => {
   const {colors:palette}=useAppearance();
   const {width,height,fontScale}=useWindowDimensions();
   const insets=useSafeAreaInsets();
+  const [reduceMotion,setReduceMotion]=React.useState(true);
+  React.useEffect(()=>{let live=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(live)setReduceMotion(v);}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{live=false;sub.remove();};},[]);
   const availableWidth=Math.max(0,width-insets.left-insets.right);
   const wide=availableWidth>=760;
   const compact=availableWidth<375;
@@ -175,6 +178,7 @@ export const RootNavigator = () => {
       screenOptions={{
         headerShown: false,
         sceneStyle:{backgroundColor:palette.background,overflow:'hidden'},
+        animation:reduceMotion?'none':'shift',
         tabBarActiveTintColor: palette.gold,
         tabBarInactiveTintColor: palette.muted,
         tabBarHideOnKeyboard: true,
@@ -223,7 +227,7 @@ export const RootNavigator = () => {
       {/* Bible Tab */}
       <Tab.Screen
        name="BibleTab"
-       component={BibleLibraryScreen}
+       component={BibleLibraryScreen} layout={({children,navigation})=><TabSwipeSurface tab="BibleTab" navigation={navigation}>{children}</TabSwipeSurface>}
        options={{
         title:'Bible',
         tabBarLabel:'Bible',
@@ -244,12 +248,12 @@ export const RootNavigator = () => {
        }}
       />
 
-      <Tab.Screen name="BookTab" component={BookCompanionScreen} options={{title:'Book',tabBarLabel:'Book',tabBarIcon:({color,size})=><SacredIcon name="BookTab" color={color} size={size}/>}}/>
+      <Tab.Screen name="BookTab" component={BookCompanionScreen} layout={({children,navigation})=><TabSwipeSurface tab="BookTab" navigation={navigation}>{children}</TabSwipeSurface>} options={{title:'Book',tabBarLabel:'Book',tabBarIcon:({color,size})=><SacredIcon name="BookTab" color={color} size={size}/>}}/>
 
       {/* Liturgy Tab */}
       <Tab.Screen
         name="Liturgy"
-        component={LiturgyScreen}
+        component={LiturgyScreen} layout={({children,navigation})=><TabSwipeSurface tab="Liturgy" navigation={navigation}>{children}</TabSwipeSurface>}
         options={{
           tabBarLabel: 'Prayer',
           tabBarIcon: ({ color, size }) => (
@@ -261,7 +265,7 @@ export const RootNavigator = () => {
       {/* Chat with the Fathers Tab */}
       <Tab.Screen
         name="ChatWithFathers"
-        component={ChatWithFathersScreen}
+        component={ChatWithFathersScreen} layout={({children,navigation})=><TabSwipeSurface tab="ChatWithFathers" navigation={navigation}>{children}</TabSwipeSurface>}
         options={{
           tabBarLabel: 'Fathers',
           tabBarIcon: ({ color, size }) => (
@@ -273,7 +277,7 @@ export const RootNavigator = () => {
       {/* More Tab */}
       <Tab.Screen
         name="AccountTab"
-        component={Account}
+        component={Account} layout={({children,navigation})=><TabSwipeSurface tab="AccountTab" navigation={navigation}>{children}</TabSwipeSurface>}
         options={{
           tabBarLabel: 'Account',
           tabBarIcon: ({ color, size }) => (
