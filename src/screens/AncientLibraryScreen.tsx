@@ -1,3 +1,4 @@
+import {annotateHistoricalWork,historicalCitation,type HistoricalWork} from '../data/historicalCitation';
 import {BrandSignature} from '../components/BrandIdentity';
 import NarrationControl from '../components/NarrationControl';
 import {Alert as SourceAlert} from 'react-native';
@@ -14,19 +15,9 @@ import {
 } from 'react-native';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 
-type Work={
- collection?:string;
- id:string;
- author:string;
- title:string;
- edition:string;
- source:string;
- note:string;
- pages:string[];
-};
-
+type Work=HistoricalWork;
 const library:Work[]=
- [...require('../data/ancient-library.json'), ...require('../data/ancient-selections.json')];
+ ([...require('../data/ancient-library.json'), ...require('../data/ancient-selections.json')] as Work[]).map(annotateHistoricalWork);
 
 const authors=Array.from(new Set(
  library.map(w=>w.author)
@@ -242,6 +233,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
    <Text style={{
     color:c.muted,fontSize:12,lineHeight:18
    }}>{selected.note}</Text>
+   {!!selected.pageReferences?.[page]&&<Text selectable style={{color:c.gold,fontSize:14,lineHeight:20}}>{selected.pageReferences[page]}</Text>}
 
    <View style={{
     flexDirection:'row',
@@ -257,7 +249,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
    </View>
 
    <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:selected.pages.length,now:page+1}} style={{height:3,borderRadius:2,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:3,backgroundColor:c.gold,width:((page+1)/selected.pages.length*100)+'%'}}/></View>
-   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{button(saved.some(x=>x.id===selected.id&&x.page===page)?'Remove bookmark':'Bookmark page',()=>void toggleSaved())}{button('Share citation',()=>void Share.share({message:selected.author+', '+selected.title+' · '+selected.edition+' · app reading page '+(page+1)+'\n'+selected.source}).catch(()=>{}))}</View>
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{button(saved.some(x=>x.id===selected.id&&x.page===page)?'Remove bookmark':'Bookmark page',()=>void toggleSaved())}{button('Share citation',()=>void Share.share({message:historicalCitation(selected,page)}).catch(()=>{}))}</View>
    {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
    <Pressable accessibilityRole="switch" accessibilityState={{checked:continuous}} onPress={()=>{setContinuous(v=>!v);setAutoPage(null)}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{continuous?'Continuous listening · On':'Continuous listening · Off'}</Text><Text style={{color:c.muted}}>Continue through this work while the reader is open.</Text></Pressable>
    <NarrationControl key={selected.id+':'+page} text={selected.pages[page]} label="Listen to this reading" voiceProfile="study" active={focused} autoPlay={continuous&&autoPage===selected.id+':'+page} onComplete={()=>{if(continuous&&focused&&page+1<selected.pages.length){setAutoPage(selected.id+':'+(page+1));setPage(page+1);}else setAutoPage(null);}}/>
@@ -285,7 +277,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
     they are not original chapter numbers.
    </Text>
 
-   {button('Share passage and citation',()=>void Share.share({message:selected.pages[page].trim()+'\n\n— '+selected.author+', '+selected.title+' · '+selected.edition+' · app reading page '+(page+1)+'\n'+selected.source}).catch(()=>{}))}
+   {button('Share passage and citation',()=>void Share.share({message:selected.pages[page].trim()+'\n\n— '+historicalCitation(selected,page)}).catch(()=>{}))}
    {button('Edition information',()=>
     SourceAlert.alert('Edition source',selected.source)
    )}
