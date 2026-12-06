@@ -3,16 +3,17 @@ import {View,type ViewProps} from 'react-native';
 import {GestureDetector,usePanGesture} from 'react-native-gesture-handler';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {chapterSwipeDirection} from '../services/chapterSwipe';
+import {useMainTabGesture} from '../navigation/TabSwipeSurface';
 
 // Native horizontal recognition is restricted to the existing chapter controls.
 // Do not cover selectable Bible text, and let the left-edge back gesture win.
 export default function ChapterSwipeRow({enabled,onChapter,chapterKey,children,...props}:ViewProps&{enabled:boolean;onChapter:(direction:-1|1)=>void;chapterKey:string}){
- const {left}=useSafeAreaInsets();
+ const {left}=useSafeAreaInsets();const parent=useMainTabGesture();
  const current=useRef({enabled,onChapter,chapterKey,left});
  current.current={enabled,onChapter,chapterKey,left};
  const session=useRef({key:'',multiTouch:false,startX:0});
  const pan=usePanGesture({
-  enabled,runOnJS:true,activeOffsetX:[-12,12],failOffsetY:[-10,10],minPointers:1,maxPointers:1,
+  enabled,block:parent??undefined,runOnJS:true,activeOffsetX:[-12,12],failOffsetY:[-10,10],minPointers:1,maxPointers:1,
   hitSlop:{left:-32},cancelsTouchesInView:true,
   onBegin:e=>{session.current={key:current.current.chapterKey,multiTouch:e.numberOfPointers>1,startX:e.absoluteX};},
   onTouchesDown:e=>{if(e.allTouches.length>1)session.current.multiTouch=true;},
