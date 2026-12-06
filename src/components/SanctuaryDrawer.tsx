@@ -11,7 +11,7 @@ import {stageId} from '../data/journeyProgress';
 import sonship from '../data/sonshipPath.json';
 type Destination={title:string;route:string;tab?:boolean;params?:any};
 const groups:{title:string;items:Destination[]}[]=[
- {title:'MY SANCTUARY',items:[{title:'My account',route:'AccountTab',tab:true},{title:'Saved research',route:'Bookmarks'},{title:'Encounter journal',route:'PersonalSanctuary'},{title:'Settings',route:'Settings'}]},
+ {title:'MY SANCTUARY',items:[{title:'My account',route:'AccountTab',tab:true},{title:'My Library',route:'Bookmarks'},{title:'Encounter journal',route:'PersonalSanctuary'},{title:'Settings',route:'Settings'}]},
  {title:'DEVOTION',items:[{title:'Prayer life',route:'Liturgy',tab:true},{title:'The Secret Place',route:'SecretPlace'},{title:'Calendar & commemorations',route:'Calendar',tab:true},{title:'The Psalter',route:'Psalter'}]},
  {title:'STUDY & FORMATION',items:[{title:'Patristic Wisdom',route:'PatristicWisdom'},{title:'School of Sonship',route:'Journey'},{title:'Mystic Academy',route:'Academy'},{title:'Ancient Library',route:'AncientLibrary'},{title:'Greek studies',route:'Lexicon',tab:true},{title:'Apostolic Timeline',route:'ApostolicTimeline'},{title:'Sacred Spaces',route:'SacredSpaces'},{title:'Research library',route:'ResearchLibrary'}]},
  {title:'MINISTRY',items:[{title:'Community',route:'Community'},{title:'Teaching Vault',route:'Teachings'},{title:'The Book',route:'BookTab',tab:true},{title:'Patristic Mystic Shop',route:'Shop'},{title:'Ministry Studio',route:'Admin'}]}
