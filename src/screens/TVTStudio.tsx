@@ -1,5 +1,7 @@
 
 import React,{useState} from 'react';
+import {useEdgeBack} from '../components/EdgeBack';
+import {useIsFocused} from '@react-navigation/native';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Page,S} from './MinistryScreens';
@@ -76,7 +78,9 @@ export default function TVTStudio({books,onClose,ownerId}:{
   finally{setBusy(false);}
  }
 
- return <Page>
+ const focused=useIsFocused();
+ const edge=useEdgeBack(focused,()=>{if(picker){setPicker(false);return;}if(revisions){setRevisions(false);return;}if(preview){setPreview(false);return;}if(dirty||busy){setNotice('Save or discard changes before leaving this chapter.');return;}onClose();});
+ return <Page edgeHandlers={edge}>
   <Pressable disabled={dirty||busy}
    onPress={onClose} style={S.card}>
    <Text style={S.body}>‹ Scripture Library</Text>
