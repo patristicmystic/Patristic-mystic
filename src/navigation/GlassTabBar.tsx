@@ -17,7 +17,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const [width,setWidth]=useState(0),[hover,setHover]=useState<number|null>(null),[hidden,setHidden]=useState(false);
  const [reduced,setReduced]=useState(true);
  const lens=useRef(new Animated.Value(Math.max(0,current))).current;
- const row=useRef<View>(null),origin=useRef(0),drag=useRef(false),latest=useRef({state,descriptors,navigation,routes,width,current,reduced});
+ const row=useRef<React.ComponentRef<typeof View>>(null),origin=useRef(0),drag=useRef(false),latest=useRef({state,descriptors,navigation,routes,width,current,reduced});
  latest.current={state,descriptors,navigation,routes,width,current,reduced};
  useEffect(()=>{let live=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(live)setReduced(v)}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduced);return()=>{live=false;sub.remove()}},[]);
  const options=descriptors[state.routes[state.index].key].options;
@@ -46,10 +46,10 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const barHeight=typeof style.height==='number'?style.height:64;
  const size=slot<58?21:23;
  const labelStyle=StyleSheet.flatten(options.tabBarLabelStyle)||{};
- return <View style={[style,{height:barHeight,overflow:'visible',paddingHorizontal:4,paddingVertical:4,position:'relative'}]}>
+ return <Animated.View style={[style,{height:barHeight,overflow:'visible',paddingHorizontal:4,paddingVertical:4,position:'relative'}]}>
   <GlassBackdrop radius={30}/>
   <View ref={row} onLayout={e=>{setWidth(e.nativeEvent.layout.width);row.current?.measureInWindow(x=>{origin.current=x;})}} {...pan.panHandlers} style={{flex:1,flexDirection:'row',position:'relative'}}>
-   {current>=0&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:dark?'rgba(222,183,114,.16)':'rgba(171,124,53,.11)',borderWidth:StyleSheet.hairlineWidth,borderColor:dark?'rgba(246,220,167,.45)':'rgba(174,136,72,.37)',transform:[{translateX:Animated.multiply(lens,slot)}]}}><GlassBackdrop radius={26}/><View style={{...StyleSheet.absoluteFillObject,backgroundColor:dark?'rgba(218,180,108,.11)':'rgba(181,131,52,.10)'}}/></Animated.View>}
+   {current>=0&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:dark?'rgba(222,183,114,.16)':'rgba(171,124,53,.11)',borderWidth:StyleSheet.hairlineWidth,borderColor:dark?'rgba(246,220,167,.45)':'rgba(174,136,72,.37)',transform:[{translateX:Animated.multiply(lens,slot)}]}}><GlassBackdrop radius={26}/><View style={{...StyleSheet.absoluteFill,backgroundColor:dark?'rgba(218,180,108,.11)':'rgba(181,131,52,.10)'}}/></Animated.View>}
    {routes.map((route,index)=>{
     const selected=route.key===state.routes[state.index].key,highlight=(hover??current)===index;
     const color=highlight?c.gold:c.muted;
@@ -59,5 +59,5 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
     </Pressable>;
    })}
   </View>
- </View>;
+ </Animated.View>;
 }
