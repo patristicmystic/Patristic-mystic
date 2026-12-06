@@ -17,6 +17,7 @@ import AppErrorBoundary from './components/AppErrorBoundary';
 import {PrivateLibraryProvider} from './components/PrivateLibraryProvider';
 import {LaunchReadyContext,useLaunchReady} from './components/LaunchReady';
 import DoorLaunch,{BrandedLoading} from './components/DoorLaunch';
+import {launchTiming} from './services/launchTiming';
 
 void SplashScreen.preventAutoHideAsync().catch(()=>{});
 
@@ -48,9 +49,9 @@ function AppRoot(){
  const onLayout=useCallback(()=>{
   if(laidOut.current)return;
   laidOut.current=true;
-  setLayoutReady(true);
+  launchTiming.mark('rootLayout');setLayoutReady(true);
  },[]);
- const artworkReady=useCallback(()=>setArtReady(true),[]);
+ const artworkReady=useCallback(()=>{launchTiming.mark('artwork');setArtReady(true);},[]);
  useEffect(()=>{
   if(!layoutReady)return;
   // If local artwork fails to load, never trap the user at launch.
@@ -58,16 +59,16 @@ function AppRoot(){
   return ()=>clearTimeout(timeout);
  },[layoutReady]);
  useEffect(()=>{
-  if(!layoutReady||!artReady||!hydrated||!authReady||splashHiding.current)return;
+  if(!layoutReady||!artReady||!hydrated||!authReady||!libraryReady||splashHiding.current)return;
   splashHiding.current=true;
   // The opening starts immediately after the native splash; never show a
-  // stationary app-owned door while account restoration is in progress.
-  void SplashScreen.hideAsync().catch(()=>{}).finally(()=>setNativeReady(true));
- },[layoutReady,artReady,hydrated,authReady]);
- const onHydrated=useCallback(()=>setHydrated(true),[]);
- const accountReady=useCallback(()=>setAuthReady(true),[]);
- const contentReady=useCallback(()=>setLibraryReady(true),[]);
- const dismiss=useCallback(()=>setIntro(false),[]);
+  // stationary app-owned door while account or private library restoration is in progress.
+  void SplashScreen.hideAsync().catch(()=>{}).finally(()=>{launchTiming.mark('splashHidden');setNativeReady(true);});
+ },[layoutReady,artReady,hydrated,authReady,libraryReady]);
+ const onHydrated=useCallback(()=>{launchTiming.mark('redux');setHydrated(true);},[]);
+ const accountReady=useCallback(()=>{launchTiming.mark('account');setAuthReady(true);},[]);
+ const contentReady=useCallback(()=>{launchTiming.mark('library');setLibraryReady(true);},[]);
+ const dismiss=useCallback(()=>{launchTiming.mark('interactive');setIntro(false);},[]);
  return <View style={styles.root} onLayout={onLayout}>
   <View style={{flex:1}} accessibilityElementsHidden={intro} importantForAccessibility={intro?'no-hide-descendants':'auto'}>
    <ReduxProvider store={store}>
