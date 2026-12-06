@@ -57,3 +57,25 @@ test('separate private content check rejects missing and malformed sources witho
   fs.writeFileSync(tvt,JSON.stringify(fixture().tvt));d.book.tracks.pop();fs.writeFileSync(book,JSON.stringify(d.book));assert.throws(()=>checkSeparate(root));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('TVT book identity must agree across OSIS and USFM',()=>{
+ const {parseTVTExport}=load('../src/data/privateLibrary.ts');
+ const {ntOsisBook}=load('../src/data/scriptureBooks.ts');
+ assert.equal(ntOsisBook('Matt'),'MAT');assert.equal(ntOsisBook('1John'),'1JO');assert.equal(ntOsisBook('JHN'),'JOH');assert.equal(ntOsisBook('Unknown'),undefined);
+ const d=fixture();d.tvt.books[0].osis='John';assert.throws(()=>parseTVTExport(d.tvt),/Invalid TVT book/);
+ const correct=fixture();const b=correct.tvt.books[0];b.osis='Matt';for(const v of correct.tvt.verses.filter(v=>v.osis==='MAT')){v.osis='Matt';v.id='Matt.'+v.chapter+'.'+v.verse;}
+ assert.equal(Object.keys(parseTVTExport(correct.tvt).details).length,7953);
+});
+test('book preparation excludes stale recordings and clears derived manuscript when source is removed',()=>{
+ const os=require('node:os'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process');const root=fs.mkdtempSync(path.join(os.tmpdir(),'pm-book-build-'));
+ try{
+  const script=path.join(root,'scripts','prepare-book.cjs'),source=path.join(root,'Patristic_Mystic_Complete_Book.json'),dir=path.join(root,'private-book-audio'),generated=path.join(root,'src','data','generated');
+  fs.mkdirSync(path.dirname(script),{recursive:true});fs.copyFileSync(path.resolve(__dirname,'../scripts/prepare-book.cjs'),script);fs.mkdirSync(dir);
+  const b=fixture().book;fs.writeFileSync(source,JSON.stringify(b));const id=b.narrationTrackIds[0],track=b.tracks.find(t=>t.id===id),audio=path.join(dir,id+'.mp3'),stamp=audio+'.text.sha256';fs.writeFileSync(audio,Buffer.alloc(2048));
+  const run=()=>execFileSync(process.execPath,[script],{encoding:'utf8'}),manifest=()=>fs.readFileSync(path.join(generated,'bookAudio.ts'),'utf8');
+  run();assert.ok(!manifest().includes(id+'.mp3'));
+  fs.writeFileSync(stamp,crypto.createHash('sha256').update(track.text).digest('hex'));run();assert.ok(manifest().includes(id+'.mp3'));
+  track.text+=' Revised.';fs.writeFileSync(source,JSON.stringify(b));run();assert.ok(!manifest().includes(id+'.mp3'));
+  fs.unlinkSync(source);run();assert.equal(JSON.parse(fs.readFileSync(path.join(generated,'book.json'),'utf8')),null);assert.throws(()=>execFileSync(process.execPath,[script,'--require-book'],{stdio:'pipe'}));
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
