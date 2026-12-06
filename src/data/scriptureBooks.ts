@@ -19,8 +19,10 @@ export function ntOsisBook(id:string):string|undefined{const code=Object.prototy
 // Old Testament OSIS verse as a Brenton Septuagint verse with the same number.
 export function ntCrossReference(reference:string){
  const match=/^([1-3]?[A-Za-z]+)\.(\d+)\.(\d+)(?:-([1-3]?[A-Za-z]+)\.(\d+)\.(\d+))?$/.exec(reference);
- if(!match||!ntOsis[match[1]])return null;
+ if(!match||!Object.prototype.hasOwnProperty.call(ntOsis,match[1]))return null;
  const [,osis,chapter,verse,endBook,endChapter,endVerse]=match,book=ntOsis[osis];
+ if(Number(chapter)<1||Number(chapter)>ntChapterCount(book)||Number(verse)<1)return null;
+ if(endBook){if(!Object.prototype.hasOwnProperty.call(ntOsis,endBook)||Number(endChapter)<1||Number(endChapter)>ntChapterCount(ntOsis[endBook])||Number(endVerse)<1)return null;const firstIndex=books.nt.indexOf(book),lastIndex=books.nt.indexOf(ntOsis[endBook]);if(lastIndex<firstIndex||(lastIndex===firstIndex&&(Number(endChapter)<Number(chapter)||(Number(endChapter)===Number(chapter)&&Number(endVerse)<Number(verse)))))return null;}
  const label=bibleBookName(book)+' '+chapter+':'+verse+(endBook?endBook===osis&&endChapter===chapter?'–'+endVerse:' – '+bibleBookName(ntOsis[endBook]||endBook)+' '+endChapter+':'+endVerse:'');
  return {book,chapter,verse,label};
 }
