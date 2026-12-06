@@ -23,9 +23,9 @@ export function dailyScripture(date=new Date(),publicOnly=false){
 const dayIndex=(date:Date)=>Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);
 const mod=(n:number,d:number)=>((n%d)+d)%d;
 const norm=(s:string)=>s.replace(/\s+/g,' ').trim();
-export function verifiedBookWords(book:Audiobook|null){if(!isCompleteBook(book))return [];return wisdom.flatMap(q=>{
- const track=book.tracks.find(t=>norm(t.text).includes(norm(q.quote)));
- return track?[{kind:'book' as const,text:q.quote,label:q.chapter+' · A House Not Made With Hands',trackId:track.id,source:'A House Not Made With Hands'}]:[];
+export function verifiedBookWords(book:Audiobook|null){if(!isCompleteBook(book))return [];const tracks=book.tracks.map(track=>({track,text:norm(track.text)}));return wisdom.flatMap(q=>{
+ const match=tracks.find(t=>t.text.includes(norm(q.quote)));
+ return match?[{kind:'book' as const,text:q.quote,label:match.track.title+' · A House Not Made With Hands',trackId:match.track.id,source:'A House Not Made With Hands'}]:[];
 });}
 const bundledWords=verifiedBookWords(bundledBook);
 function selectScripture(edition:string,choices:string[][],index:number){
