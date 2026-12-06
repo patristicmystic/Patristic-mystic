@@ -5,7 +5,7 @@ import {BrandMark} from './BrandIdentity';
 import {useAppearance} from '../theme/Appearance';
 import Svg,{Path} from 'react-native-svg';
 // Only use a named, bundled icon when it belongs to this witness.
-export default function WitnessPortrait({name,id='',size=60,book=false}:{name:string;id?:string;size?:number;book?:boolean}){
+function WitnessPortrait({name,id='',size=60,book=false}:{name:string;id?:string;size?:number;book?:boolean}){
  const {colors:c}=useAppearance();
  const ambiguous=/Cyril of Jerusalem|Anonymous|Diognetus|Didache|First Clement|Polycarp|Justin Martyr|Jesus/i.test(name);
  const source=ambiguous?undefined:resolveFatherPortrait(id,name,null);
@@ -13,3 +13,6 @@ export default function WitnessPortrait({name,id='',size=60,book=false}:{name:st
  {book?<BrandMark size={size-2}/>:source?<Image source={source} resizeMode="contain" style={{width:'100%',height:'100%'}} accessibilityLabel={'Traditional icon of '+name}/>:<Svg width={size*.6} height={size*.6} viewBox="0 0 24 24" accessible={false}><Path d="M4 4H10Q12 4 12 7V21Q12 18 9 18H4Z M20 4H14Q12 4 12 7V21Q12 18 15 18H20Z" stroke={c.gold} strokeWidth={1.5} fill="none" strokeLinejoin="round"/></Svg>}
  </View>;
 }
+
+// Timeline expansion and carousel selection do not change portrait props.
+export default React.memo(WitnessPortrait);
