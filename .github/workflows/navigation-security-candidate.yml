@@ -2,7 +2,7 @@ name: Navigation security candidate
 on:
   push:
     branches: ['feature/navigation-security-candidate']
-    paths: ['.github/workflows/navigation-security-candidate.yml', 'package.json', 'package-lock.json', 'src/**', 'tests/**']
+    paths: ['.github/workflows/navigation-security-candidate.yml', 'package.json', 'package-lock.json', 'src/**', 'tests/**', 'scripts/**', '.gitignore', 'app.json', 'eas.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check tracked private content filenames
+        run: node scripts/check-private-tracked.cjs
       - name: Verify pinned navigation versions
         run: |
           node - <<'JS'
