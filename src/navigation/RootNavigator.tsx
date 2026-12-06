@@ -145,7 +145,7 @@ export const RootNavigator = () => {
   const availableWidth=Math.max(0,width-insets.left-insets.right);
   const wide=availableWidth>=760;
   const compact=availableWidth<375;
-  const barHeight=64+Math.min(16,Math.max(0,(fontScale-1)*20));
+  const barHeight=64+Math.min(24,Math.max(0,(fontScale-1)*24));
   const horizontalMargin=wide?Math.max(24,(availableWidth-660)/2):compact?6:12;
   return (
     <Tab.Navigator
@@ -178,9 +178,9 @@ export const RootNavigator = () => {
         },
         tabBarItemStyle:{minWidth:0,borderRadius:22,marginHorizontal:compact?0:2,marginVertical:2},
         tabBarActiveBackgroundColor:palette.raised,
-        tabBarAllowFontScaling:false,
+        tabBarAllowFontScaling:true,
         tabBarLabelStyle: {
-          fontSize:wide?12:compact?9:10,
+          fontSize:Math.max(8,(wide?12:compact?9:10)/Math.max(1,fontScale/1.3)),
           fontWeight:'600',
           marginBottom: 2,
         },
