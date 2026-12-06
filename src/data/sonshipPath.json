@@ -28,7 +28,11 @@
     "summary": "Humanity is created by God, in his image, for life with him. Irenaeus insists that salvation concerns the whole human being, including the body. The image is a gift and vocation, not an assertion of equality with the Creator.",
     "question": "How would seeing your body and daily work as part of God's good creation change your life?",
     "practice": "Thank God for your created life and offer one ordinary task to him.",
-    "prayer": "Father, teach me to bear your image in love, humility and faithfulness."
+    "prayer": "Father, teach me to bear your image in love, humility and faithfulness.",
+    "context": "Genesis presents humanity as created in God's image and commissioned to tend and steward creation. Colossians identifies Christ as the image of the invisible God and the one through whom creation holds together. Read the relationship between creation and redemption without treating humanity as uncreated.",
+    "related": [
+      "image"
+    ]
   },
   {
     "id": "temple",
@@ -65,7 +69,12 @@
     "summary": "The sanctuary is a place of God's presence. John identifies the temple with Jesus' body; Paul applies temple language both to the gathered church and to bodily holiness. Keep these contexts distinct while considering how Christ forms a people in whom the Spirit dwells.",
     "question": "What does honoring God's presence in yourself and in the gathered church require?",
     "practice": "Read the passages slowly, then visit the Sacred Spaces study and consider the difference between sanctuary imagery and its Christian fulfillment.",
-    "prayer": "Lord Jesus, make my life a place of faithful worship and love."
+    "prayer": "Lord Jesus, make my life a place of faithful worship and love.",
+    "context": "Exodus describes the sanctuary where God will dwell among Israel. In John 2, the temple of Jesus' body is interpreted in light of his resurrection. In 1 Corinthians 3 the temple is the community; in chapter 6 the body's relation to the Spirit grounds bodily holiness. These are related images, not interchangeable claims.",
+    "related": [
+      "temple",
+      "veil"
+    ]
   },
   {
     "id": "last-adam",
@@ -97,7 +106,11 @@
     "question": "What does it mean to live from Christ's victory rather than the old pattern of Adam?",
     "practice": "Read Romans 6 and identify one concrete way to yield yourself to God today.",
     "prayer": "Lord Jesus, renew my life through your death and resurrection.",
-    "teaching": "curated-XAXiPjgSlgE"
+    "teaching": "curated-XAXiPjgSlgE",
+    "context": "Romans 5 sets the disobedience of Adam alongside Christ's obedience. Romans 6 then connects union with Christ's death and resurrection to a new manner of life. In 1 Corinthians 15, the last Adam belongs to Paul's argument about bodily resurrection, not merely present spiritual experience.",
+    "related": [
+      "irenaeus"
+    ]
   },
   {
     "id": "adoption",
@@ -129,7 +142,11 @@
     "question": "How does the Spirit's witness of adoption differ from striving to earn the Father's love?",
     "practice": "Pray the Lord's Prayer slowly, attending especially to the words Our Father.",
     "prayer": "Abba, Father, teach me to receive your love and walk in the Spirit of your Son.",
-    "teaching": "curated-s4IIAD2kcEA"
+    "teaching": "curated-s4IIAD2kcEA",
+    "context": "In Galatians 4, the sending of the Son and the sending of the Spirit belong together: adoption and inheritance are received through God's action. Romans 8 joins filial confidence with suffering, hope and the future redemption of the body. Sonship is not a claim to independent divine power.",
+    "related": [
+      "adoption"
+    ]
   },
   {
     "id": "union",
@@ -161,7 +178,13 @@
     "question": "What does abiding look like in a relationship, a difficult decision or a moment of prayer?",
     "practice": "Set aside ten minutes for quiet prayer and read John 15. Test impressions against Scripture and wise counsel.",
     "prayer": "Lord Jesus, keep me abiding in you, and let your love bear fruit in me.",
-    "teaching": "curated-9OlVzKmIr-k"
+    "teaching": "curated-9OlVzKmIr-k",
+    "context": "John 15 connects abiding with love, obedience and fruitfulness. John 17 places the disciples' unity within Jesus' prayer to the Father. In prayer, welcome communion with God without treating every inward impression as divine speech. Test impressions by Scripture, the confession of Christ, their fruit and wise counsel.",
+    "related": [
+      "discernment",
+      "prayer",
+      "glory"
+    ]
   },
   {
     "id": "participation",
@@ -192,7 +215,12 @@
     "summary": "The incarnation opens the way to participation in God's life. Athanasius describes the saving purpose of the Word's becoming human in the context of incorruption and knowledge of God. Participation is a gift of grace: the creature remains a creature, transformed into Christlikeness.",
     "question": "How does participation in divine life become visible in character and love?",
     "practice": "Reflect on the virtues in 2 Peter 1 and practice one of them deliberately today.",
-    "prayer": "Holy Spirit, transform me into the likeness of Christ and keep me humble."
+    "prayer": "Holy Spirit, transform me into the likeness of Christ and keep me humble.",
+    "context": "Second Peter connects participation in divine nature with escape from corruption and a life of virtue. In 2 Corinthians 3, transformation is associated with the Lord and the Spirit. Ephesians 3 frames spiritual fullness in a prayer for strength, Christ's dwelling and love. Grace is received, not an achievement of autonomous human nature.",
+    "related": [
+      "participation",
+      "glory"
+    ]
   },
   {
     "id": "priesthood",
@@ -223,7 +251,12 @@
     "summary": "Through Christ believers are called to spiritual sacrifice and holy service. Cyril compares the anointing of Christians with biblical priestly and royal anointing. The common priesthood does not make us Christ, replace his unique mediation, or settle every question of ordained ministry.",
     "question": "What would it mean to offer your ordinary life as worship rather than merely seek spiritual experiences?",
     "practice": "Pray for someone else and serve them in a practical way.",
-    "prayer": "Father, receive my life as an offering through Jesus Christ."
+    "prayer": "Father, receive my life as an offering through Jesus Christ.",
+    "context": "First Peter describes believers collectively as living stones and a holy priesthood offering spiritual sacrifices through Christ. Romans 12 connects bodily worship with renewed discernment, and Hebrews 10 grounds access to God in Jesus' work while calling believers to mutual encouragement.",
+    "related": [
+      "veil",
+      "temple"
+    ]
   },
   {
     "id": "glory",
@@ -254,6 +287,10 @@
     "summary": "Christian hope concerns the resurrection of the body and the redemption of creation. Irenaeus argues that God's power can sustain and raise created human beings. The Spirit's present work is a foretaste, not a reason to deny suffering, bodily mortality or the promised future resurrection.",
     "question": "How does resurrection hope shape the way you respond to suffering and care for your body?",
     "practice": "Read 1 Corinthians 15:58 and choose one faithful act of love in light of resurrection hope.",
-    "prayer": "Lord Jesus, sustain me in hope until the fullness of resurrection and glory."
+    "prayer": "Lord Jesus, sustain me in hope until the fullness of resurrection and glory.",
+    "context": "Romans 8 holds together present suffering, the firstfruits of the Spirit and future bodily redemption. First Corinthians 15 distinguishes the present mortal body from resurrection life. Philippians 3 locates the transformation of our bodies in Christ's power. Hope encourages care, perseverance and love in the present.",
+    "related": [
+      "glory"
+    ]
   }
 ]
