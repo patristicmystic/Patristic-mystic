@@ -25,3 +25,14 @@ test('formation, accessibility, local evidence and book-source gates are connect
  assert.ok(read('src/data/dailyScripture.ts').includes('if(!isCompleteBook(book))return []'));
  assert.ok(read('src/data/patristicMysticWord.ts').includes('if(!isCompleteBook(book)||!quote)'));
 });
+
+test('every formation verse range exists in the installed public reference editions',()=>{
+ const corpus=require('../src/data/scriptureLibrary.json'),{resolveBook,isNewTestament}=parsed.exports;
+ const refs=[...require('../src/data/studyPaths.json').flatMap(x=>studyReferences(x.reading)),...require('../src/data/sonshipPath.json').flatMap(x=>x.refs.flatMap(r=>studyReferences(r[0])))];
+ assert.equal(refs.length,47);
+ for(const r of refs){
+  const edition=isNewTestament(r.book)?'KJV Reference':'Brenton',books=corpus[edition],book=resolveBook(books,r.book),rows=book?books[book]?.[r.chapter]:null;
+  assert.ok(rows?.length,edition+' '+r.book+' '+r.chapter);
+  for(let v=Number(r.verse);v<=Number(r.endVerse);v++)assert.ok(rows.some(row=>String(row[0])===String(v)&&typeof row[1]==='string'&&row[1].trim()),edition+' '+r.book+' '+r.chapter+':'+v);
+ }
+});
