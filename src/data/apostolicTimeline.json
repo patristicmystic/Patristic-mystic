@@ -42,6 +42,17 @@
     "certainty": "Canonical testimony; authorship discussed"
   },
   {
+    "id": "clement",
+    "period": "Late first century (traditional dating)",
+    "title": "First Clement",
+    "theme": "Faith and active love",
+    "summary": "The Roman church's letter addresses conflict at Corinth. Chapters 32–33 distinguish God's initiative in justification from the necessity of a faithful life expressed in good works. The letter is traditionally associated with Clement, rather than signed by him.",
+    "source": "1 Clement 32–33",
+    "workId": "clement",
+    "page": 5,
+    "certainty": "Anonymous primary letter; traditional attribution"
+  },
+  {
     "id": "ignatius",
     "period": "Early second century (approximate)",
     "title": "Ignatius of Antioch",
@@ -64,6 +75,17 @@
     "certainty": "Primary letter and later testimony"
   },
   {
+    "id": "justin",
+    "period": "Mid-second century",
+    "title": "Justin Martyr",
+    "theme": "Baptism, Eucharist and worship",
+    "summary": "Justin's apology explains Christian initiation and communal worship to an outside audience. Chapters 65–67 describe the Eucharist and Sunday gathering, offering a valuable witness to second-century practice without implying that every community used an identical liturgy.",
+    "source": "First Apology 65–67",
+    "workId": "justin-apology",
+    "page": 14,
+    "certainty": "Extant primary work"
+  },
+  {
     "id": "irenaeus",
     "period": "Late second century",
     "title": "Irenaeus of Lyons",
@@ -73,6 +95,17 @@
     "workId": "irenaeus-4",
     "page": 18,
     "certainty": "Extant primary work"
+  },
+  {
+    "id": "diognetus",
+    "period": "Early Christian era · date disputed",
+    "title": "Epistle to Diognetus",
+    "theme": "Life in the world",
+    "summary": "This anonymous apologetic work compares the Christian presence in the world to the soul's presence in the body. It describes Christian conduct and belonging without supplying a biography of its author.",
+    "source": "Epistle to Diognetus 5–6",
+    "workId": "diognetus",
+    "page": 1,
+    "certainty": "Extant anonymous text; chronology uncertain"
   },
   {
     "id": "athanasius",

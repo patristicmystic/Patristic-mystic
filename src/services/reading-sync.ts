@@ -25,14 +25,17 @@ async function readRemote(session:Session){
  const revision=Number(rows[0].revision);if(!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid account revision.');
  return {revision,payload:parseReadingSnapshot(rows[0].payload)};
 }
-export async function synchronizeReading(session:Session,preference?:SyncPreference):Promise<{conflicts:string[];applied:boolean}>{
+export async function synchronizeReading(session:Session,preference?:SyncPreference,expectedConflict?:string):Promise<{conflicts:string[];applied:boolean;conflictToken?:string}>{
  const owner=session.user.id;if(queue.has(owner))throw Error('A reading sync is already running.');queue.add(owner);
  try{
   ensure(owner);const raw=await AsyncStorage.multiGet(keys(owner));const local=localSnapshot(raw);
   const previous=await AsyncStorage.getItem(baseline(owner));const base=previous===null?null:parseReadingSnapshot(JSON.parse(previous));
   const remote=await readRemote(session);ensure(owner);
   const merged=mergeReadingSnapshots(base,local,remote.payload,preference);
-  if(merged.conflicts.length&&!preference)return {conflicts:merged.conflicts,applied:false};
+  // A choice applies only to the exact snapshots shown when consent was requested.
+  // Never reuse a choice if the other device or local notes have changed.
+  const conflictToken=JSON.stringify([owner,base,local,remote.revision,remote.payload]);
+  if(merged.conflicts.length&&(!preference||expectedConflict!==conflictToken))return {conflicts:merged.conflicts,applied:false,conflictToken};
   const device=prepareDeviceValues(merged.snapshot,owner);const payload=merged.snapshot;
   if(JSON.stringify(raw)!==JSON.stringify(await AsyncStorage.multiGet(keys(owner))))throw Error('Device reading data changed. Retry the sync.');
   ensure(owner);await AsyncStorage.setItem(recovery(owner),JSON.stringify(raw));ensure(owner);
