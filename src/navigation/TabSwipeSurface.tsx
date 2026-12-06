@@ -33,12 +33,12 @@ export default function TabSwipeSurface({navigation,tab,children}:{navigation:Ta
  const start=useRef({key:'',time:0,x:0,multi:false,slow:false,active:false});
  useEffect(()=>{if(!enabled)start.current.active=false;},[enabled]);
  const pan=usePanGesture({
-  enabled,runOnJS:true,hitSlop:{left:-48},activeOffsetX:[-24,24],failOffsetY:[-12,12],minPointers:1,maxPointers:1,
+  enabled,runOnJS:true,hitSlop:{left:-48},activeOffsetX:[-36,36],failOffsetY:[-10,10],minPointers:1,maxPointers:1,
   cancelsTouchesInView:true,
   onBegin:e=>{const a=latest.current,s=a.navigation?.getState();start.current={key:s?.routes[s.index]?.key||'',time:Date.now(),x:e.absoluteX,multi:e.numberOfPointers>1,slow:false,active:false};},
   onTouchesDown:e=>{if(e.allTouches.length>1)start.current.multi=true;},
-  onTouchesMove:e=>{const g=start.current;if(!g.active&&Date.now()-g.time>350){g.slow=true;GestureStateManager.fail(e.handlerTag);}},
-  onActivate:e=>{const g=start.current;if(Date.now()-g.time>350||g.multi){g.slow=true;GestureStateManager.fail(e.handlerTag);return;}g.active=true;},
+  onTouchesMove:e=>{const g=start.current;if(!g.active&&Date.now()-g.time>650){g.slow=true;GestureStateManager.fail(e.handlerTag);}},
+  onActivate:e=>{const g=start.current;if(Date.now()-g.time>650||g.multi){g.slow=true;GestureStateManager.fail(e.handlerTag);return;}g.active=true;},
   onUpdate:e=>{if(e.numberOfPointers>1)start.current.multi=true;},
   onDeactivate:e=>{
    const a=latest.current,g=start.current,n=a.navigation;
