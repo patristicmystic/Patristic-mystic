@@ -22,3 +22,11 @@ export function splitNarration(text:string,max=1200):string[]{
 export function isCompleteBook(book:Audiobook|null):book is Audiobook{
  return !!book&&book.tracks.length===36&&Array.from({length:19},(_,i)=>'chapter-'+(i+1)).every(id=>book.tracks.some(t=>t.id===id&&t.text.length>1000))&&['title-page','section-1','section-2','section-3','section-4','part-1','part-2','part-3','part-4','part-5','section-10','section-11','section-12','section-13','section-14','section-15','section-16'].every(id=>book.tracks.some(t=>t.id===id&&t.text.trim()))&&book.narrationTrackIds?.length===29;
 }
+
+// Distinguish edited text even when an author reuses an edition label.
+// Non-cryptographic storage identity only; not an authenticity or security hash.
+export function narrationStorageIdentity(edition:string,track:Track):string{
+ let a=2166136261,b=5381;
+ for(let i=0;i<track.text.length;i++){const n=track.text.charCodeAt(i);a=Math.imul(a^n,16777619);b=(Math.imul(b,33)^n)>>>0;}
+ return encodeURIComponent(edition)+'.'+encodeURIComponent(track.id)+'.'+track.text.length+'.'+(a>>>0).toString(16)+'.'+b.toString(16);
+}
