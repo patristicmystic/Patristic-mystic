@@ -9,12 +9,17 @@ export default function SanctuaryCarousel<T>({items,renderItem,keyFor,label,sele
  const viewport=measured||Math.max(1,width-40),cardWidth=Math.max(1,Math.min(viewport-(fontScale>1.3?0:24),440)),stride=cardWidth+12;
  const clamp=(i:number)=>Math.max(0,Math.min(items.length-1,i));
  const current=clamp(index);
- const report=(i:number)=>{const next=clamp(i);setIndex(next);if(lastReported.current!==next){lastReported.current=next;onIndexChange?.(next);}};
- useEffect(()=>{if(!measured)return;const next=clamp(selectedIndex??lastReported.current);lastReported.current=next;setIndex(next);scroll.current?.scrollTo({x:next*stride,animated:false});},[measured,stride,items.length,selectedIndex]);
+ const geometry=useRef({stride:0,length:0});
+ const report=(i:number)=>{const next=clamp(i);setIndex(old=>old===next?old:next);if(lastReported.current!==next){lastReported.current=next;onIndexChange?.(next);}};
+ useEffect(()=>{if(!measured)return;const next=clamp(selectedIndex??lastReported.current);const changed=geometry.current.stride!==stride||geometry.current.length!==items.length;geometry.current={stride,length:items.length};
+  // A native swipe already moved the list. Do not scroll it a second time.
+  if(!changed&&next===lastReported.current)return;
+  lastReported.current=next;setIndex(next);scroll.current?.scrollTo({x:next*stride,animated:false});
+ },[measured,stride,items.length,selectedIndex]);
  function go(next:number){const i=clamp(next);scroll.current?.scrollTo({x:i*stride,animated:false});report(i);}
  if(!items.length)return null;
  return <View onLayout={e=>setMeasured(e.nativeEvent.layout.width)} style={{gap:6}}>
- <ScrollView ref={scroll} horizontal directionalLockEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={stride} snapToAlignment="start" disableIntervalMomentum contentContainerStyle={{gap:12,paddingRight:Math.max(0,viewport-cardWidth)}} onScrollEndDrag={e=>{if(Math.abs(e.nativeEvent.velocity?.x??0)<.05)report(Math.round(e.nativeEvent.contentOffset.x/stride));}} onMomentumScrollEnd={e=>report(Math.round(e.nativeEvent.contentOffset.x/stride))}>
+ <ScrollView ref={scroll} horizontal directionalLockEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={stride} snapToAlignment="start" disableIntervalMomentum contentContainerStyle={{gap:12,paddingRight:Math.max(0,viewport-cardWidth)}} onScrollEndDrag={e=>{const target=e.nativeEvent.targetContentOffset?.x;if(typeof target==='number')report(Math.round(target/stride));else if(Math.abs(e.nativeEvent.velocity?.x??1)<.05)report(Math.round(e.nativeEvent.contentOffset.x/stride));}} onMomentumScrollEnd={e=>report(Math.round(e.nativeEvent.contentOffset.x/stride))}>
  {items.map((item,i)=><View key={keyFor(item,i)} style={{width:cardWidth}}>{renderItem(item,i)}</View>)}
  </ScrollView>
  {items.length>1&&<View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Pressable accessibilityRole="button" accessibilityLabel={'Previous '+label} disabled={current===0} onPress={()=>go(current-1)} style={{minHeight:44,minWidth:44,justifyContent:'center',alignItems:'center',opacity:current===0?.35:1}}><Text style={{color:c.gold,fontSize:23}}>‹</Text></Pressable><Text accessibilityLiveRegion="polite" style={{color:c.muted,fontSize:12}}>{current+1} / {items.length} · Swipe to explore</Text><Pressable accessibilityRole="button" accessibilityLabel={'Next '+label} disabled={current===items.length-1} onPress={()=>go(current+1)} style={{minHeight:44,minWidth:44,justifyContent:'center',alignItems:'center',opacity:current===items.length-1?.35:1}}><Text style={{color:c.gold,fontSize:23}}>›</Text></Pressable></View>}
