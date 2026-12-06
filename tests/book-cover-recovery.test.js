@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
 test('book shelf always uses actual artwork component, including when imported book has no embedded cover',()=>{
  const s=read('src/components/BookAudiobook.tsx');
- assert.ok(s.includes('<ActualBookCover cover={book.cover} width={Math.min(230,width*.52)}/>'));
+ assert.ok(s.includes('<EpubFeaturedBook library={epub} owner={owner} legacyCover={book.cover}'));assert.ok(read('src/components/EpubLibrary.tsx').includes('source={{uri:installed.coverUri}}'));
  assert.ok(!s.includes('{book.cover?<ActualBookCover'));
  assert.equal((s.match(/<BookCoverImport\/>/g)||[]).length,2);
 });
