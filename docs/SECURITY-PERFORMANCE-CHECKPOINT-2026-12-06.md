@@ -1,0 +1,34 @@
+# Security and performance checkpoint — December 6, 2026
+
+Resumed from 08b73c2. Working branch remains feature/door-launch. Approved sanctuary layout, original Torn Veil door/logo, six tabs, Liquid Glass styling, Daily Bread artwork, Bible reader, and chronological timeline preserved.
+
+## Working branch changes
+- a681622: stable gesture responder, Animated.Value and animated tab translation.
+- 2bd32be: lazy Daily Word manuscript matching only when panel opens; stable drawer gesture responder.
+- fbf4738: memoized witness portraits; theme changes still propagate.
+- 9846aa1, 2d925b1, 3c1751d: offline Bible text search yields every 256 rows, cancels superseded requests and retains the first 60 exact matches and installed edition. Recognized references use existing reference search. Unrecognized reference-like phrases search the selected edition. Added three focused tests.
+- 70a3c8f: npm run security:check and prebuild/presubmit lifecycle gates refuse high/critical audit findings or unavailable audit. Direct EAS commands are not automatically protected by these npm hooks; owner approval remains mandatory.
+
+Working branch source commit 70a3c8f passed readiness workflow 47659428775; performance source commit 3c1751d passed 139/139 tests, typecheck, brand checks and iOS JS/assets export in workflow 47659215770. No physical-device performance metrics measured. Working branch still has 7 high and 3 moderate runtime dependency findings pending adoption of verified candidate.
+
+## Isolated navigation security candidate
+Branch feature/navigation-security-candidate; based on 3c1751d. First resolution workflow 47659376726 failed peer resolution; no force or legacy-peer-deps used. Second run 47659478156 resolved dependencies by removing old navigation subtree first; 137/139 tests passed; 2 source-string tests required migration to v7 options, not evidence of a runtime failure. Fresh audit reported 0 high, 3 moderate, 0 critical. Reworked tests to exercise real v7 TabRouter with fullHistory (repeated visits, actual back order, targeted back, route focus), preserve six visible destinations and scene containment. Candidate workflow 47659742189 completed successfully: 139/139 tests, TypeScript, chronological router checks, iOS JS/assets export, 0 high/critical, 3 moderate.
+
+Candidate exact lockfile matches audited artifact git blob a9aaf11394917d70e0bd5a90bb410d9749d2ab40 (c5d3a9e). Package versions: native 7.5.2, bottom-tabs 7.22.0, native-stack 7.21.1; existing Expo/React Native SDK unchanged. 6550065 retains production npm security gate. 2126684 changes isolated CI to install exact checked-in lockfile without re-resolving; current verification workflow 47659992325. Do not consider this candidate integrated into working branch. Verify final exact-lock workflow, then test candidate on physical iPhone/iPad before merging to feature/door-launch. Do not merge to main.
+
+Three remaining moderate findings are Expo/@expo/fingerprint/minimatch dependency chain. Audit advisories: GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Do not force a major minimatch override into Expo without proving fingerprint, tooling and native build compatibility. Review maintained upstream Expo patch or a separate scoped compatibility experiment. Audit counts are package findings, not confirmed exploitable application flaws.
+
+## Device acceptance before adopting candidate
+Record exact candidate commit, device and OS. Test repeated sequence Today > Bible > Prayer > Bible > Fathers > Bible then back through actual history, no jump to Today. Test glass tab drag, edge swipes, current-tab repeated press, nested source navigation and stack return (v7 navigate semantics differ), Daily Bread jump, scripture/book restore, large text, VoiceOver, reduced motion, both themes, no clipping/warnings. Verify offline text search cancellation by changing query, edition, tab or closing tools while search is running. Measure cold launch five times, frame timing and memory on same hardware and repeatable navigation sequence, no claim of smoothness without measurement.
+
+## Preview
+Regular feature/door-launch remains the safe existing development baseline; candidate requires exact-lock CI green and device acceptance. Stop Expo before switching. Back up private/local files; never commit them. Check git status and do not overwrite local edits. For the candidate in the existing Codespace:
+```sh
+git fetch origin
+git switch --track origin/feature/navigation-security-candidate
+npm ci
+npm run typecheck
+npm run test:server
+npm run preview:device
+```
+If the local candidate branch already exists, switch to it and pull --ff-only rather than using --track again. To return, git switch feature/door-launch and git pull --ff-only, then npm ci. No paid simulator/build, live database changes, production release, OTA publish or Apple/Google submission. Full TVT/manuscript audit, backend staging security and physical hardware profiling remain open.
