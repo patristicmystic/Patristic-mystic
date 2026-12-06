@@ -39,6 +39,7 @@ function SacredIcon({name,color,size}: {name:string;color:string;size:number}) {
   );
 }
 
+import GlassTabBar from './GlassTabBar';
 import {createChronologicalTabNavigator} from './ChronologicalTabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -151,6 +152,7 @@ export const RootNavigator = () => {
     <Tab.Navigator
       safeAreaInsets={{bottom:0}}
       backBehavior="history"
+      tabBar={props=><GlassTabBar {...props}/>}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.gold,
