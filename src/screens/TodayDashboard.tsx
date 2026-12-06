@@ -17,6 +17,7 @@ import {canPopTab,popTab} from '../navigation/tabBack';
 import {sectionColor} from '../theme/earlyChurchPalette';
 import PatristicWordModal from '../components/PatristicWordModal';
 import DailyEncounter from '../components/DailyEncounter';
+import {useLaunchReady} from '../components/LaunchReady';
 import SanctuaryDrawer from '../components/SanctuaryDrawer';
 import {readProgress} from '../services/journey-progress';
 import {stageId} from '../data/journeyProgress';
@@ -110,7 +111,7 @@ function Dashboard({navigation}:any){
  const tablet=width>=760;const stackedControls=fontScale>=1.4||width<360;
  const [page,setPage]=useState('Today');
  const [drawerOpen,setDrawerOpen]=useState(false);
- const focused=useIsFocused();
+ const focused=useIsFocused(),launchReady=useLaunchReady();
  const dashboardBack=useEdgeBack(()=>focused&&page!=='Today',()=>switchPage('Today'));
 
  const scrollRef=useRef<React.ComponentRef<typeof Animated.ScrollView>>(null);
@@ -170,7 +171,7 @@ function Dashboard({navigation}:any){
  const activeWord=dailyPrompt||tip;
  const [verifiedWords,setVerifiedWords]=useState<ReadonlySet<DailyWord>|null>(null);
  // Load historical text after the initial screen render; never show an unchecked excerpt.
- useEffect(()=>{if(!focused||verifiedWords!==null)return;const timer=setTimeout(()=>{try{setVerifiedWords(verifiedDailyFatherWords(dailyWords,require('../data/ancient-library.json') as HistoricalWork[]));}catch{setVerifiedWords(new Set<DailyWord>());}},300);return()=>clearTimeout(timer);},[focused,verifiedWords]);
+ useEffect(()=>{if(!focused||!launchReady||verifiedWords!==null)return;const timer=setTimeout(()=>{try{setVerifiedWords(verifiedDailyFatherWords(dailyWords,require('../data/ancient-library.json') as HistoricalWork[]));}catch{setVerifiedWords(new Set<DailyWord>());}},300);return()=>clearTimeout(timer);},[focused,launchReady,verifiedWords]);
  const tipVerified=verifiedWords?.has(tip)===true;
  const activeWordVerified=verifiedWords?.has(activeWord)===true;
  const verifiedTipTrack=React.useMemo(()=>wordOpen?findDailyWordTrack(activeBook,activeWord):undefined,[wordOpen,activeBook,activeWord]);
