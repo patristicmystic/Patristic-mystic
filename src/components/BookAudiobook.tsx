@@ -9,7 +9,8 @@ import {useAudioPlayer,useAudioPlayerStatus,setAudioModeAsync} from 'expo-audio'
 import {useAuth} from '../auth/Auth';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import ActualBookCover,{deviceBookCoverKey} from './ActualBookCover';
-import {bundledBook,bookAudio,isCompleteBook,narrativeIds} from '../data/bundledBook';
+import {PrivateLibraryImport} from './PrivateLibraryProvider';
+import {bundledBook,bookAudio,isCompleteBook,narrativeIds,privateDeviceBook} from '../data/bundledBook';
 import {parseAudiobook,type Audiobook} from '../data/audiobook';
 import NarrationControl from './NarrationControl';
 import {findBookSections} from '../data/bookSearch';
@@ -24,7 +25,7 @@ export default function BookAudiobook({study,request,onReaderJump,registerBack}:
 }
 function BookShelf({owner,study,request,onReaderJump,registerBack}:{owner:string;study:React.ReactNode;request?:Request;onReaderJump?:()=>void;registerBack?:RegisterBack}){
  const {colors:c}=useAppearance();
- const [book,setBook]=useState<Audiobook|null>(isCompleteBook(bundledBook)?bundledBook:null);
+ const [book,setBook]=useState<Audiobook|null>(privateDeviceBook||(isCompleteBook(bundledBook)?bundledBook:null));
  const [ready,setReady]=useState(!!book),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[showStudy,setShowStudy]=useState(false);
  const installing=useRef(false);
  const focused=useIsFocused();const back=useEdgeBack(!registerBack&&focused&&!book&&showStudy,()=>setShowStudy(false));
@@ -55,7 +56,7 @@ function BookShelf({owner,study,request,onReaderJump,registerBack}:{owner:string
   finally{installing.current=false;setBusy(false);}
  }
  if(!book&&showStudy)return <View {...back} style={{gap:16}}><Pressable accessibilityRole="button" onPress={()=>setShowStudy(false)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>‹ Back to book library</Text></Pressable>{study}</View>;
- if(!book)return <View style={{gap:16,padding:18,alignItems:'center',maxWidth:540,width:'100%',alignSelf:'center',borderRadius:d.radius.hero,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}><Text style={[d.type.eyebrow,{color:c.gold}]}>PRIVATE PREVIEW · BOOK LIBRARY</Text><Text style={[d.type.title,{color:c.text,textAlign:'center'}]}>A House Not Made With Hands</Text><Text style={[d.type.supporting,{color:c.muted,textAlign:'center'}]}>From Adam to Christ · Alberto Carlesimo</Text><Text style={[d.type.body,{color:c.muted,textAlign:'center'}]}>Choose the complete manuscript JSON from your Files app. No ZIP extraction or website is needed on this device.</Text><Pressable disabled={busy} accessibilityRole="button" onPress={()=>void install()} style={{minHeight:48,paddingHorizontal:24,justifyContent:'center',backgroundColor:c.gold,borderRadius:24}}><Text style={{color:c.inverse,fontWeight:'600'}}>{busy?'Opening book…':'Add complete book from Files'}</Text></Pressable>{!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}<Pressable accessibilityRole="button" onPress={()=>setShowStudy(true)} style={{minHeight:48,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>Open chapter study guide ›</Text></Pressable><Text style={[d.type.supporting,{color:c.muted,textAlign:'center'}]}>The study guide is separate from the full manuscript. Import the JSON to unlock Read and Listen.</Text></View>;
+ if(!book)return <View style={{gap:16,padding:18,alignItems:'center',maxWidth:540,width:'100%',alignSelf:'center',borderRadius:d.radius.hero,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}><Text style={[d.type.eyebrow,{color:c.gold}]}>PRIVATE PREVIEW · BOOK LIBRARY</Text><Text style={[d.type.title,{color:c.text,textAlign:'center'}]}>A House Not Made With Hands</Text><Text style={[d.type.supporting,{color:c.muted,textAlign:'center'}]}>From Adam to Christ · Alberto Carlesimo</Text><Text style={[d.type.body,{color:c.muted,textAlign:'center'}]}>Install your complete book and Bible together from Files.</Text><PrivateLibraryImport/><Pressable disabled={busy} accessibilityRole="button" onPress={()=>void install()} style={{minHeight:48,paddingHorizontal:24,justifyContent:'center',backgroundColor:c.gold,borderRadius:24}}><Text style={{color:c.inverse,fontWeight:'600'}}>{busy?'Opening book…':'Import book only'}</Text></Pressable>{!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}<Pressable accessibilityRole="button" onPress={()=>setShowStudy(true)} style={{minHeight:48,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>Open chapter study guide ›</Text></Pressable><Text style={[d.type.supporting,{color:c.muted,textAlign:'center'}]}>The study guide is separate from the full manuscript. Import the JSON to unlock Read and Listen.</Text></View>;
  return <CompleteBook book={book} owner={owner} study={study} request={request} onReaderJump={onReaderJump} registerBack={registerBack}/>;
 }
 function CompleteBook({book,owner,study,request,onReaderJump,registerBack}:{book:Audiobook;owner:string;study:React.ReactNode;request?:Request;onReaderJump?:()=>void;registerBack?:RegisterBack}){
