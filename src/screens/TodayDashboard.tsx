@@ -270,13 +270,13 @@ function Dashboard({navigation}:any){
 
  return <GestureDetector gesture={drawerEdge}><View collapsable={false} style={{flex:1}}><Animated.ScrollView {...(page==='Today'?{}:dashboardBack)} ref={scrollRef} style={{flex:1,backgroundColor:c.background}} directionalLockEnabled
   contentContainerStyle={{width:'100%',maxWidth:960,alignSelf:'center',paddingHorizontal:tablet?d.space.xl:width<360?14:d.space.edge,
-   paddingTop:12,paddingBottom:Math.max(48,insets.bottom+32),gap:tablet?22:14}} keyboardShouldPersistTaps="handled">
+   paddingTop:16,paddingBottom:Math.max(48,insets.bottom+32),gap:tablet?24:18}} keyboardShouldPersistTaps="handled">
 
   {page!=='Today'&&<Pressable accessibilityRole="button" onPress={()=>switchPage('Today')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>‹ Back to Today</Text></Pressable>}
   {page==='Today'?<>
      <View style={{flexDirection:'row',alignItems:'center',gap:9,flexWrap:'wrap'}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Open sanctuary menu" accessibilityHint="You can also swipe right from the left edge of Today." onPress={()=>setDrawerOpen(true)} style={{minWidth:44,minHeight:44,justifyContent:'center'}}><BrandMark size={44}/></Pressable>
-      <View style={{flex:1,minWidth:90}}><Text style={{fontFamily:serif,color:c.text,fontSize:27}}>{greeting}</Text><Text style={{fontSize:11,color:c.muted}}>{date}</Text></View>
+      <View style={{flex:1,minWidth:90}}><Text style={{fontFamily:serif,color:c.text,fontSize:tablet?32:27,lineHeight:tablet?40:34}}>{greeting}</Text><Text style={{fontSize:12,lineHeight:17,color:c.muted}}>{date}</Text></View>
       {([{label:'Search',icon:'search',action:()=>navigation.navigate('ResearchLibrary')}]).map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={item.action} style={{width:44,height:44,borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,alignItems:'center',justifyContent:'center'}}>{icon(item.icon,21,c.gold)}</Pressable>)}
      </View>
    <View style={{backgroundColor:'#171710',borderRadius:28,borderCurve:'continuous',overflow:'hidden',borderWidth:0,minHeight:tablet?270:220}}>
@@ -284,8 +284,8 @@ function Dashboard({navigation}:any){
     <View style={{padding:22,gap:8}}>
      <Pressable accessibilityRole="button" accessibilityLabel={'Daily Bread: '+verse.label+(verse.text?'. '+verse.text:'')} accessibilityHint="Open the full Scripture passage" onPress={()=>open(actions[0])} style={{gap:10,paddingVertical:12}}>
       <Text style={{...d.type.eyebrow,color:'#F4CB70'}}>WORD OF THE DAY · DAILY BREAD</Text>
-      <Text style={{fontFamily:serif,fontSize:tablet?32:24,lineHeight:tablet?44:34,color:'#FFF5DF'}}>{verse.text||verse.label}</Text>
-      <Text style={{fontFamily:serif,fontSize:20,color:'#F4CB70',fontStyle:'italic'}}>{verse.label}</Text><Text style={{color:'#E8D9B9',fontSize:12}}>{verse.edition} · Read full passage ›</Text>
+      <Text style={{fontFamily:serif,fontSize:tablet?32:24,lineHeight:tablet?46:35,color:'#FFF5DF',maxWidth:680}}>{verse.text||verse.label}</Text>
+      <Text style={{fontFamily:serif,fontSize:19,lineHeight:26,color:'#F4CB70',fontStyle:'italic'}}>{verse.label}</Text><Text style={{color:'#E8D9B9',fontSize:12}}>{verse.edition} · Read full passage ›</Text>
      </Pressable>
      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Open your streak and sanctuary menu" onPress={()=>setDrawerOpen(true)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:'#F4CB70',fontWeight:'700'}}>{checkinReady?streak.count+' day streak':'Streak —'} ›</Text></Pressable>
