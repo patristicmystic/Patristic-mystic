@@ -12,16 +12,16 @@ type Mode='light'|'dark'|'system';
 
 const palettes={
  dark:{
-  background:'#1B1612',panel:'#282119',
-  gold:'#F0CD8B',text:'#FFF5E5',
-  muted:'#CEBEA8',border:'#51412E',
-  inverse:'#241A10',raised:'#3C3022',quiet:'#201A15',onHero:'#FFF0D7',hero:'#211913',heroLine:'#9D7945'
+  background:'#171411',panel:'#28221C',
+  gold:'#EDC67D',text:'#FFF3DF',
+  muted:'#C9B69A',border:'#634F35',
+  inverse:'#241A10',raised:'#403020',quiet:'#211A14',onHero:'#FFF0D7',hero:'#211913',heroLine:'#9D7945'
  },
  light:{
-  background:'#FAF5EB',panel:'#FFFCF5',
-  gold:'#79521C',text:'#30251B',
-  muted:'#6D5944',border:'#DED0B8',
-  inverse:'#FFFFFF',raised:'#F0E3CB',quiet:'#F5EBD9',onHero:'#FFF0D7',hero:'#211913',heroLine:'#9D7945'
+  background:'#F2E9D9',panel:'#FFF9ED',
+  gold:'#80531C',text:'#2B2118',
+  muted:'#68513A',border:'#D1BD98',
+  inverse:'#FFFFFF',raised:'#E8D6B5',quiet:'#EDE1CA',onHero:'#FFF0D7',hero:'#211913',heroLine:'#9D7945'
  }
 };
 
