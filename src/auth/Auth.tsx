@@ -29,6 +29,7 @@ let active: FullSession | null = null;
 let storageQueue = Promise.resolve();
 
 export const accessToken = () => active?.access_token;
+export const activeUserId = () => active?.user.id;
 
 function saveToken(token: string | null) {
   const operation = storageQueue.then(async () => {

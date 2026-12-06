@@ -11,6 +11,7 @@ import {store,persistor} from '@store/index';
 import {AppearanceProvider,NavigationAppearance,useAppearance} from './theme/Appearance';
 import {AuthProvider} from './auth/Auth';
 import RootNavigator from '@navigation/RootNavigator';
+import {ReadingSyncReload} from './components/ReadingSyncPanel';
 import AppErrorBoundary from './components/AppErrorBoundary';
 import {PrivateLibraryProvider} from './components/PrivateLibraryProvider';
 import {LaunchReadyContext} from './components/LaunchReady';
@@ -19,9 +20,9 @@ import DoorLaunch,{BrandedLoading} from './components/DoorLaunch';
 void SplashScreen.preventAutoHideAsync().catch(()=>{});
 
 function AppSurface(){
- const {colors:c}=useAppearance();
+ const {colors:c}=useAppearance();const [readerRevision,setReaderRevision]=useState(0);const reloadReaders=useCallback(()=>setReaderRevision(v=>v+1),[]);
  useEffect(()=>{void refreshScriptureWidget();const sub=AppState.addEventListener('change',s=>{if(s==='active')void refreshScriptureWidget()});return()=>sub.remove();},[]);
- return <SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:c.background}}><RootNavigator/></SafeAreaView>;
+ return <SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:c.background}}><ReadingSyncReload.Provider value={reloadReaders}><RootNavigator key={readerRevision}/></ReadingSyncReload.Provider></SafeAreaView>;
 }
 
 export default function App(){return <AppErrorBoundary><AppRoot/></AppErrorBoundary>;}
