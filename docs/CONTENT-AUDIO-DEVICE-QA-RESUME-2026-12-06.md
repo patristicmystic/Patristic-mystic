@@ -75,3 +75,10 @@ Prior Account candidate 5f65ac3 workflow 47697914177 failed at TypeScript (Minis
 - f19d2e5 preserves full artwork aspect ratio on designed historical book covers and scopes failed-image state to source identity. No new artwork assets or licensing claims.
 - 91f4c5c adds two regression tests. Repair and latest workflows: [[{"id":47698150757,"status":"in_progress","conclusion":null}],[{"id":47698217431,"status":"in_progress","conclusion":null}]]. Verify CI, including existing artwork assertions, prior to device preview. Retest official EPUB and legacy book cover in portrait and landscape, historical icons, and Account journal pagination.
 - Realistic 3D assets, studio audio, full private-source verification, physical-device profiling and staging two-account security remain open. No production changes, paid builds, merge or store submission.
+
+## Private manuscript package audit
+Prior artwork workflow 47698217431: [{"id":146235989856,"status":"completed","conclusion":"failure"}]. Log evidence: [].
+- 5eb84e9 adds a read-only exact parsed manuscript comparison against generated book.json. Validates complete package, 36 sections, 19 chapters, 29 narration IDs, optional cover and full ordered text. Missing, invalid or different generated package fails closed; report counts, source hash and match status only, never private text.
+- eea7b49 adds two synthetic tests, including a CLI privacy check; 30a12f0 adds npm run book:audit. Latest workflow: [{"id":47698395187,"status":"in_progress","conclusion":null}].
+- Owner checkout instructions: after approved source files are present and derived content is prepared, run npm run book:audit and npm run tvt:audit. These are read-only, require local private files, and do not verify the original EPUB/PDF or Greek translation against external sources. Do not commit or upload private content.
+- Still pending: original manuscript/EPUB and TVT fidelity, rights and theological review, professional recorded audio, realistic 3D assets, actual device QA, staging authentication/isolation. No submission, paid recording, paid build, production change or merge.
