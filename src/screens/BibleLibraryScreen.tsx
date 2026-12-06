@@ -240,16 +240,16 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
 
  return <NativeView {...readerEdge} style={{flex:1,minHeight:0,backgroundColor:c.background}}><Page key={[edition,book,chapter,focusVerse||''].join(':')}>
   <View style={{gap:12}}>
-   <View style={{gap:4,alignItems:'center',paddingTop:4}}><Text style={[d.type.eyebrow,{color:c.gold}]}>PATRISTIC MYSTIC</Text><Text accessibilityRole="header" style={[d.type.section,{color:c.text}]}>Scripture</Text></View>{!hasTVT&&<PrivateLibraryImport compact/>}
-   <View style={{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-    <Pressable accessibilityRole="button" onPress={()=>setSelecting(v=>!v)} style={{flexGrow:1,flexShrink:1,minWidth:120,minHeight:48,justifyContent:'center'}}><Text style={[d.type.title,{color:c.gold}]}>{title(book)} {chapter} ▾</Text></Pressable>
+   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><View style={{flex:1}}><Text style={[d.type.eyebrow,{color:c.gold}]}>PATRISTIC MYSTIC</Text><Text accessibilityRole="header" style={[d.type.title,{color:c.text}]}>Scripture</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Search Scripture and study tools" onPress={()=>changeMode('Study')} style={{width:46,height:46,borderRadius:23,backgroundColor:c.panel,borderWidth:1,borderColor:c.border,alignItems:'center',justifyContent:'center'}}><Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M10 3A7 7 0 1 0 10 17A7 7 0 1 0 10 3 M15 15L22 22" fill="none" stroke={c.gold} strokeWidth={1.8} strokeLinecap="round"/></Svg></Pressable></View>{!hasTVT&&toolsOpen&&<PrivateLibraryImport compact/>}
+   <View style={{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap',borderRadius:20,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,padding:8}}>
+    <Pressable accessibilityRole="button" accessibilityLabel={'Choose passage, '+title(book)+' '+chapter} onPress={()=>setSelecting(v=>!v)} style={{flexGrow:1,flexShrink:1,minWidth:120,minHeight:48,justifyContent:'center',paddingHorizontal:8}}><Text style={[d.type.section,{color:c.text}]}>{title(book)} {chapter} <Text style={{color:c.gold}}>⌄</Text></Text></Pressable>
     <Pressable accessibilityRole="button" onPress={()=>setEditionsOpen(v=>!v)} style={[S.chip,{overflow:'hidden',borderColor:c.heroLine}]}><GlassBackdrop radius={24}/><Text style={[S.body,{color:c.gold}]}>{edition==='KJV Reference'?'KJV':edition} ▾</Text></Pressable>
    </View>
    {editionsOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{publicEditions.map(e=><Pressable key={e} accessibilityRole="button" onPress={()=>{changeEdition(e);setEditionsOpen(false)}} style={S.chip}><Text style={S.body}>{e}</Text></Pressable>)}</View>}
-   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,alignItems:'center'}}>{[['Read',()=>changeMode('Read'),focusReading&&!plansOpen],['Study',()=>changeMode('Study'),!focusReading&&toolsOpen&&!parallel&&!plansOpen],['Compare',()=>changeMode('Compare'),parallel],['Plans',()=>changeMode('Plans'),plansOpen]].map(([label,fn,selected])=><Pressable key={String(label)} accessibilityRole="button" accessibilityState={{selected:!!selected}} onPress={fn as ()=>void} style={[S.chip,{flexGrow:1},selected?{borderColor:c.gold,backgroundColor:c.raised}:null]}><Text style={[S.body,{fontSize:14,color:selected?c.gold:c.text,fontWeight:selected?'600':'400'}]}>{String(label)}</Text></Pressable>)}</View>
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,alignItems:'center',padding:4,borderRadius:22,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}>{[['Read',()=>changeMode('Read'),focusReading&&!plansOpen],['Study',()=>changeMode('Study'),!focusReading&&toolsOpen&&!parallel&&!plansOpen],['Compare',()=>changeMode('Compare'),parallel],['Plans',()=>changeMode('Plans'),plansOpen]].map(([label,fn,selected])=><Pressable key={String(label)} accessibilityRole="button" accessibilityState={{selected:!!selected}} onPress={fn as ()=>void} style={{flexGrow:1,minHeight:44,paddingHorizontal:10,borderRadius:18,alignItems:'center',justifyContent:'center',backgroundColor:selected?c.raised:'transparent'}}><Text style={[S.body,{fontSize:14,color:selected?c.gold:c.text,fontWeight:selected?'600':'400'}]}>{String(label)}</Text></Pressable>)}</View>
    {!plansOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>‹</Text></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={size<=16} style={[S.chip,{opacity:size<=16?.4:1}]} onPress={()=>adjustSize(-2)}><Text style={S.body}>A−</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={size>=32} style={[S.chip,{opacity:size>=32?.4:1}]} onPress={()=>adjustSize(2)}><Text style={S.body}>A+</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>{setChapter(chapters[index+1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>›</Text></Pressable></View>}
    {passagePicker}
-   <SacredDivider/>
+   <View style={{height:1,backgroundColor:c.border,opacity:.65}}/>
   </View>
   {plansOpen?<ReadingPlans owner={owner} onRead={openVerse}/>:<>
   {parallel&&<View style={{gap:8}}><Text style={S.eyebrow}>COMPARE WITH</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{comparable.map(e=><Pressable key={e} accessibilityRole="button" accessibilityState={{selected:e===other}} onPress={()=>setComparisonEdition(e)} style={[S.chip,e===other&&{borderColor:c.gold,backgroundColor:c.raised}]}><Text style={S.body}>{e}</Text></Pressable>)}</View><Text style={S.muted}>Compare chapter text; verse numbering may differ between editions.</Text></View>}
@@ -318,24 +318,25 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
    divisions may differ between editions.
   </Text>}
   <View style={{flexDirection:parallel&&width>=760?'row':'column',gap:16,width:'100%',maxWidth:parallel?1100:760,alignSelf:'center'}}>
-   <View style={[S.card,{flex:1,paddingHorizontal:width>=760?24:8,gap:15},!parallel&&{backgroundColor:c.background,borderWidth:0,paddingVertical:6}]}>
-    <Text style={S.eyebrow}>{edition}</Text>
+   <View style={[S.card,{flex:1,paddingHorizontal:width>=760?28:4,gap:11},!parallel&&{backgroundColor:c.background,borderWidth:0,paddingVertical:6}]}>
+    <Text style={[d.type.eyebrow,{color:c.muted}]}>{edition==='KJV Reference'?'King James Version':edition}</Text>
     {parallel&&<Text style={S.heading}>{title(book)} {chapter}</Text>}
+    {focusReading&&<Text style={[d.type.supporting,{color:c.muted}]}>Tap a verse number or its bookmark icon for notes, sharing and study.</Text>}
     {verses.map(([number,text],i)=>{
      const r={edition,book,chapter,number,text};
      const marked=saved.some(x=>refKey(x)===refKey(r));
      const detail=edition===TVT?tvtDetail(book,chapter,String(number)):undefined;
      return <React.Fragment key={number+i}>{detail?.heading&&<Text accessibilityRole="header" style={[S.heading,{color:c.gold,marginTop:12}]}>{detail.heading}</Text>}{detail?.passage_note&&<Text style={[S.muted,{lineHeight:20}]}>{detail.passage_note}</Text>}<View
-      style={{flexDirection:'row',gap:10,alignItems:'flex-start',borderRadius:10,paddingVertical:3,backgroundColor:annotations[refKey(r)]?.highlight||focusVerse===String(number)?c.raised:'transparent',borderLeftWidth:focusVerse===String(number)?2:0,borderLeftColor:c.gold}}>
+      style={{flexDirection:'row',gap:4,alignItems:'flex-start',borderRadius:10,paddingVertical:3,backgroundColor:annotations[refKey(r)]?.highlight||focusVerse===String(number)?c.raised:'transparent',borderLeftWidth:focusVerse===String(number)?2:0,borderLeftColor:c.gold}}>
       <GreekStudyVerse TextComponent={NativeText} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
        color:c.text,fontSize:size,lineHeight:size*1.65}}>
-       <NativeText style={{color:c.gold,fontSize:13}}>{number}  </NativeText>
+       <NativeText accessibilityRole="button" accessibilityLabel={'Open verse '+number} onPress={()=>selectVerse(r)} style={{color:c.gold,fontSize:14,fontWeight:'600'}}>{number}  </NativeText>
        {detail?.segments?.length?detail.segments.map((seg,j)=>seg.note?<NativeText key={j} style={{fontSize:12,color:c.gold}}> [{seg.note}]</NativeText>:<NativeText key={j} style={{color:seg.red?(dark?'#FF8A80':'#B3261E'):c.text,fontStyle:seg.italic?'italic':'normal',fontWeight:seg.ot_quote?'600':'normal'}}>{seg.text}</NativeText>):text}
       </GreekStudyVerse>
       <Pressable accessibilityRole="button"
        accessibilityLabel={'Verse actions for '+number}
        onPress={()=>selectVerse(r)}
-       style={{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center',padding:8,opacity:focusReading&&!marked?.45:1}}>
+       style={{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center',padding:5,opacity:focusReading&&!marked?.34:1}}>
        <Svg width={20} height={23} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke={c.gold} strokeWidth={1.5} strokeLinejoin="round" fill={marked?c.gold:'none'}/></Svg>
       </Pressable>
      </View></React.Fragment>
