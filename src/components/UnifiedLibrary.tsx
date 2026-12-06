@@ -10,7 +10,7 @@ export default function UnifiedLibrary(){
  const [filter,setFilter]=useState<Filter>('All'),[query,setQuery]=useState(''),[expanded,setExpanded]=useState(false);
  const deferred=useDeferredValue(query);
  const rows=useMemo(()=>catalog.filter(w=>(filter==='All'||(filter==='Selections'?w.selection:w.collection===filter&&!w.selection))&&(!deferred.trim()||(w.title+' '+w.author).toLocaleLowerCase().includes(deferred.trim().toLocaleLowerCase()))),[filter,deferred]);
- const open=(work:typeof catalog[number])=>{const params={workId:work.id,collection:work.collection,resume:true};if(navigation.getState()?.routeNames.includes('AncientLibrary'))navigation.navigate('AncientLibrary',params);else navigation.navigate('Home',{screen:'AncientLibrary',params});};
+ const open=(work:typeof catalog[number])=>{const params={workId:work.id,collection:work.collection,resume:true,openRequest:Date.now()};if(navigation.getState()?.routeNames.includes('AncientLibrary'))navigation.navigate('AncientLibrary',params);else navigation.navigate('Home',{screen:'AncientLibrary',params});};
  const visible=expanded||!!query.trim()||filter!=='All'?rows:rows.slice(0,6);
  return <View style={{gap:14,width:'100%',paddingTop:18,borderTopWidth:1,borderColor:c.border}}>
   <Text style={[d.type.eyebrow,{color:c.gold}]}>THE PATRISTIC LIBRARY</Text>
