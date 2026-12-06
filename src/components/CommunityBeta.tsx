@@ -10,21 +10,22 @@ export default function CommunityBeta({session}:{session:Session}){
  const {colors:c}=useAppearance(),owner=session.user.id,token=session.access_token;
  const [memberships,setMemberships]=useState<CircleId[]>([]),[circle,setCircle]=useState<CircleId|null>(null),[posts,setPosts]=useState<CommunityPost[]>([]);
  const [kind,setKind]=useState<PostKind>('discussion'),[body,setBody]=useState(''),[compose,setCompose]=useState(false),[ready,setReady]=useState(false),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
- const lock=useRef(false),mounted=useRef(true);
+ const lock=useRef(false),mounted=useRef(true),writeContext=useRef<object|null>(null);
+ const viewContext=writeContext.current;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
- useFocusEffect(useCallback(()=>{let live=true;setReady(false);setPosts([]);
+ useFocusEffect(useCallback(()=>{let live=true;writeContext.current=null;setReady(false);setPosts([]);
   void(async()=>{try{
    const rows=await api('/rest/v1/pm_circle_memberships?select=circle_id,user_id,active&user_id=eq.'+encodeURIComponent(owner),'GET',undefined,token);
    const allowed=parseMemberships(rows,owner);if(!live||activeUserId()!==owner)return;setMemberships(allowed);
    if(circle&&!allowed.includes(circle)){setCircle(null);return;}
-   if(circle){const result=await api('/rest/v1/pm_circle_posts?select=id,circle_id,author_id,kind,body,status,created_at&circle_id=eq.'+circle+'&order=created_at.desc&limit=50','GET',undefined,token);if(live&&activeUserId()===owner)setPosts(parseFeed(result,circle,owner));}
+   if(circle){const result=await api('/rest/v1/pm_circle_posts?select=id,circle_id,author_id,kind,body,status,created_at&circle_id=eq.'+circle+'&order=created_at.desc&limit=50','GET',undefined,token);if(live&&activeUserId()===owner){const feed=parseFeed(result,circle,owner);writeContext.current={};setPosts(feed);}}
   }catch{if(live){setMemberships([]);setNotice('Community is unavailable. Please refresh.');}}finally{if(live)setReady(true);}})();
-  return()=>{live=false};
+  return()=>{live=false;writeContext.current=null;};
  },[owner,token,circle,revision]));
  async function action(operation:()=>Promise<unknown>,success:string,after?:()=>void){
-  if(lock.current||activeUserId()!==owner)return;lock.current=true;setBusy(true);setNotice('');
-  try{await operation();if(mounted.current&&activeUserId()===owner){after?.();setNotice(success);setRevision(v=>v+1);}}
-  catch{if(mounted.current)setNotice('Unable to confirm the action. Refresh before trying again.');}
+  if(lock.current||!ready||!circle||!memberships.includes(circle)||viewContext===null||writeContext.current!==viewContext||activeUserId()!==owner)return;lock.current=true;setBusy(true);setNotice('');
+  try{await operation();if(mounted.current&&activeUserId()===owner&&writeContext.current===viewContext){writeContext.current=null;after?.();setNotice(success);setRevision(v=>v+1);}}
+  catch{if(mounted.current&&writeContext.current===viewContext){writeContext.current=null;setReady(false);setPosts([]);setMemberships([]);setNotice('Unable to confirm the action. Refresh before trying again.');}}
   finally{lock.current=false;if(mounted.current)setBusy(false);}
  }
  function submit(){
@@ -39,7 +40,7 @@ export default function CommunityBeta({session}:{session:Session}){
  <Text style={{...d.type.supporting,color:c.muted}}>Only approved members can participate. Every post is reviewed before it appears to other members. Your private journal is separate.</Text>
  <View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>{button('Refresh',()=>{setNotice('');setRevision(v=>v+1)})}{memberships.map(id=><React.Fragment key={id}>{button(titles[id],()=>{if(body.trim()){Alert.alert('Keep your draft?','Finish or discard your message before changing circles.');return;}setCircle(id);setCompose(false);},circle===id)}</React.Fragment>)}</View>
  {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
- {!ready?<Text style={{color:c.muted}}>Opening fellowship…</Text>:!memberships.length?<Text style={{color:c.muted}}>No approved circle memberships are available for this account.</Text>:!circle?<Text style={{color:c.muted}}>Choose a circle to read its discussions.</Text>:<>
+ {!ready?<Text style={{color:c.muted}}>{notice?'Refresh to reconnect.':'Opening fellowship…'}</Text>:!memberships.length?<Text style={{color:c.muted}}>No approved circle memberships are available for this account.</Text>:!circle?<Text style={{color:c.muted}}>Choose a circle to read its discussions.</Text>:<>
  {button('Restore hidden members',()=>Alert.alert('Restore all hidden members?','Their approved posts may appear in your feed again.',[{text:'Cancel',style:'cancel'},{text:'Restore',onPress:()=>void action(()=>api('/rest/v1/pm_circle_blocks?user_id=eq.'+encodeURIComponent(owner),'DELETE',undefined,token),'Hidden members restored.')}]))}
  {button(compose?'Close composer':'Share with the circle',()=>{if(compose&&body.trim()){Alert.alert('Discard draft?','Your message has not been submitted.',[{text:'Keep editing',style:'cancel'},{text:'Discard',style:'destructive',onPress:()=>{setBody('');setCompose(false)}}]);}else setCompose(v=>!v);})}
  {compose&&<View style={{gap:8,padding:12,backgroundColor:c.panel,borderRadius:18}}><View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>{postKinds.map(k=><React.Fragment key={k}>{button(kinds[k],()=>setKind(k),kind===k)}</React.Fragment>)}</View><TextInput accessibilityLabel="Community message" multiline editable={!busy} value={body} onChangeText={setBody} maxLength={1500} placeholder="Write something to share…" placeholderTextColor={c.muted} style={{color:c.text,fontSize:16,minHeight:96,textAlignVertical:'top'}}/>{button('Submit for review',submit,false,busy||!body.trim())}</View>}
