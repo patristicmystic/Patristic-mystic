@@ -21,7 +21,8 @@ import {api,useAuth} from '../auth/Auth';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
 import {useWindowDimensions,Linking,Alert,Share,Modal,ScrollView,KeyboardAvoidingView,Platform,AccessibilityInfo,BackHandler} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
-import {useAppearance} from '../theme/Appearance';
+import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
+import SacredDivider from '../components/SacredDivider';
 import {Page,S} from './MinistryScreens';
 import {scriptureCorpus as library,preferredNT,hasTVT,TVT,tvtDetail,nasbCredit,usesImportedTVT} from '../data/scriptureCorpus';
 const metadata=(ed:string)=>library[ed]||{};
@@ -239,15 +240,16 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
 
  return <NativeView {...readerEdge} style={{flex:1,minHeight:0,backgroundColor:c.background}}><Page key={[edition,book,chapter,focusVerse||''].join(':')}>
   <View style={{gap:12}}>
-   <Text style={S.eyebrow}>SCRIPTURE</Text>{!hasTVT&&<PrivateLibraryImport compact/>}
+   <View style={{gap:4,alignItems:'center',paddingTop:4}}><Text style={[d.type.eyebrow,{color:c.gold}]}>PATRISTIC MYSTIC</Text><Text accessibilityRole="header" style={[d.type.section,{color:c.text}]}>Scripture</Text></View>{!hasTVT&&<PrivateLibraryImport compact/>}
    <View style={{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-    <Pressable accessibilityRole="button" onPress={()=>setSelecting(v=>!v)} style={{flexGrow:1,flexShrink:1,minWidth:120,minHeight:48,justifyContent:'center'}}><Text style={S.title}>{title(book)} {chapter} ▾</Text></Pressable>
-    <Pressable accessibilityRole="button" onPress={()=>setEditionsOpen(v=>!v)} style={S.chip}><Text style={S.body}>{edition==='KJV Reference'?'KJV':edition} ▾</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={()=>setSelecting(v=>!v)} style={{flexGrow:1,flexShrink:1,minWidth:120,minHeight:48,justifyContent:'center'}}><Text style={[d.type.title,{color:c.gold}]}>{title(book)} {chapter} ▾</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={()=>setEditionsOpen(v=>!v)} style={[S.chip,{overflow:'hidden',borderColor:c.heroLine}]}><GlassBackdrop radius={24}/><Text style={[S.body,{color:c.gold}]}>{edition==='KJV Reference'?'KJV':edition} ▾</Text></Pressable>
    </View>
    {editionsOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{publicEditions.map(e=><Pressable key={e} accessibilityRole="button" onPress={()=>{changeEdition(e);setEditionsOpen(false)}} style={S.chip}><Text style={S.body}>{e}</Text></Pressable>)}</View>}
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,alignItems:'center'}}>{[['Read',()=>changeMode('Read'),focusReading&&!plansOpen],['Study',()=>changeMode('Study'),!focusReading&&toolsOpen&&!parallel&&!plansOpen],['Compare',()=>changeMode('Compare'),parallel],['Plans',()=>changeMode('Plans'),plansOpen]].map(([label,fn,selected])=><Pressable key={String(label)} accessibilityRole="button" accessibilityState={{selected:!!selected}} onPress={fn as ()=>void} style={[S.chip,{flexGrow:1},selected?{borderColor:c.gold,backgroundColor:c.raised}:null]}><Text style={[S.body,{fontSize:14,color:selected?c.gold:c.text,fontWeight:selected?'600':'400'}]}>{String(label)}</Text></Pressable>)}</View>
    {!plansOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>‹</Text></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={size<=16} style={[S.chip,{opacity:size<=16?.4:1}]} onPress={()=>adjustSize(-2)}><Text style={S.body}>A−</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={size>=32} style={[S.chip,{opacity:size>=32?.4:1}]} onPress={()=>adjustSize(2)}><Text style={S.body}>A+</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>{setChapter(chapters[index+1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>›</Text></Pressable></View>}
    {passagePicker}
+   <SacredDivider/>
   </View>
   {plansOpen?<ReadingPlans owner={owner} onRead={openVerse}/>:<>
   {parallel&&<View style={{gap:8}}><Text style={S.eyebrow}>COMPARE WITH</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{comparable.map(e=><Pressable key={e} accessibilityRole="button" accessibilityState={{selected:e===other}} onPress={()=>setComparisonEdition(e)} style={[S.chip,e===other&&{borderColor:c.gold,backgroundColor:c.raised}]}><Text style={S.body}>{e}</Text></Pressable>)}</View><Text style={S.muted}>Compare chapter text; verse numbering may differ between editions.</Text></View>}
@@ -348,7 +350,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
     {comparison.map(([number,text],i)=>
      <Text key={number+i} selectable style={{fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
       color:c.text,fontSize:size,lineHeight:size*1.72}}>
-      <Text style={{color:'#dbb578',fontSize:13}}>{number}  </Text>
+      <Text style={{color:c.gold,fontSize:13}}>{number}  </Text>
       {text}
      </Text>)}
    </View>}
