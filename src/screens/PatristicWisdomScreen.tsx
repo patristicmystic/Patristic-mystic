@@ -4,6 +4,7 @@ import {useFocusEffect} from '@react-navigation/native';
 import {File,Paths} from 'expo-file-system';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import {dailyWords} from '../data/patristicMysticWord';
+import selections from '../data/ancient-selections.json';
 import {verifiedBookWords} from '../data/dailyScripture';
 import {bundledBook,privateDeviceBook,isCompleteBook} from '../data/bundledBook';
 import {parseAudiobook,type Audiobook} from '../data/audiobook';
@@ -17,6 +18,7 @@ export default function PatristicWisdomScreen({navigation}:any){
  useFocusEffect(React.useCallback(()=>{let live=true;const candidate=privateDeviceBook||bundledBook;setBook(isCompleteBook(candidate)?candidate:null);if(!isCompleteBook(candidate))void(async()=>{try{const file=new File(Paths.document,'pm-complete-book-v2.json');if(file.exists){const parsed=parseAudiobook(await file.text());if(live&&isCompleteBook(parsed))setBook(parsed);}}catch{}})();return()=>{live=false};},[]));
  const rows=useMemo<Entry[]>(()=>{
  const fathers=new Map<string,Entry>();for(const w of dailyWords){const f=w.father,id=f.workId+':'+f.quote;if(!fathers.has(id))fathers.set(id,{id,kind:'Fathers',text:f.quote,author:f.author,source:f.reference,context:w.why,open:()=>navigation.navigate('AncientLibrary',{workId:f.workId,readingPage:f.page,collection:'Christian'})});}
+ for(const w of selections)w.pages.forEach((text,page)=>{const id=w.id+':'+page;fathers.set(id,{id,kind:'Fathers',text,author:w.author,source:w.title+' · '+w.edition,context:w.note,open:()=>navigation.navigate('AncientLibrary',{workId:w.id,readingPage:page,collection:'Christian'})});});
  const apostles:Entry[]=apostolicRefs.flatMap(([code,chapter,verse,author,context])=>{const edition=scriptureCorpus[preferredNT],book=edition?resolveBook(edition,code):undefined,text=book?edition[book]?.[chapter]?.find(row=>String(row[0])===verse)?.[1]:undefined;if(!book||!text)return [];const source=bibleBookName(code)+' '+chapter+':'+verse+' · '+preferredNT;return [{id:code+chapter+':'+verse,kind:'Apostles' as const,text,author,source,context,open:()=>navigation.navigate('BibleLibrary',{studyReference:{book,chapter,verse,edition:preferredNT}})}];});
  const author:Entry[]=verifiedBookWords(book).map(w=>({id:w.trackId+':'+w.text,kind:'From the book',text:w.text,author:'Alberto Carlesimo',source:w.label,context:'Read the complete passage in the installed manuscript.',open:()=>navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId:w.trackId}})}));
  return [...fathers.values(),...apostles,...author];
