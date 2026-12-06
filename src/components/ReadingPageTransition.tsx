@@ -19,10 +19,10 @@ export default function ReadingPageTransition({pageKey,direction,children}:{page
   previous.current=pageKey;running.current?.stop();
   const turn=directionRef.current;
   if(!motion.current||turn===0){offset.setValue(0);opacity.setValue(1);return;}
-  offset.setValue(turn*14);opacity.setValue(.86);
+  offset.setValue(turn*22);opacity.setValue(.94);
   const animation=Animated.parallel([
-   Animated.timing(offset,{toValue:0,duration:160,easing:Easing.out(Easing.cubic),useNativeDriver:true}),
-   Animated.timing(opacity,{toValue:1,duration:140,useNativeDriver:true})
+   Animated.timing(offset,{toValue:0,duration:190,easing:Easing.out(Easing.cubic),useNativeDriver:true}),
+   Animated.timing(opacity,{toValue:1,duration:150,easing:Easing.out(Easing.quad),useNativeDriver:true})
   ]);
   running.current=animation;animation.start();
   return()=>animation.stop();
