@@ -8,6 +8,7 @@ import {modernMorning,modernMorningCredit} from '../data/modernMorning';
 import {useEdgeBack} from '../components/EdgeBack';
 import {canPopTab,popTab} from '../navigation/tabBack';
 import NarrationControl from '../components/NarrationControl';
+import PrayerJourney from '../components/PrayerJourney';
 import {useIsFocused} from '@react-navigation/native';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import corpus from '../data/scriptureLibrary.json';
@@ -35,8 +36,9 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
  useEffect(()=>{const sub=AppState.addEventListener('change',state=>setAppActive(state==='active'));return()=>sub.remove()},[]);
  const [selected,setSelected]=useState(currentIndex),[open,setOpen]=useState<string|null>(null),[size,setSize]=useState(21),[quiet,setQuiet]=useState(false),[seconds,setSeconds]=useState(60);
  const [traditional,setTraditional]=useState(false);
+ const [journeyOpen,setJourneyOpen]=useState(false);
  const edgeBack=useEdgeBack(!!open,()=>setOpen(null));
- const tabBack=useEdgeBack(()=>focused&&!open&&canPopTab(navigation),()=>{popTab(navigation);});
+ const tabBack=useEdgeBack(()=>focused&&!open&&!journeyOpen&&canPopTab(navigation),()=>{popTab(navigation);});
  const current=hours[selected];
  const psalms=current.psalms.map(psalm=>({psalm,verses:psalmBook?brenton[psalmBook]?.[psalm]||[]:[]}));
  const scripturePrayer=psalmBook?brenton[psalmBook]?.['118']?.find(([n])=>String(n)==='18')?.[1]:undefined;
@@ -49,14 +51,15 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
  const title=open==='hour'?current.name:entry?.title||'Prayer';
  const spoken=paragraphs.map(x=>x.replace(/_[^_]+_/g,' ').trim()).filter(Boolean).join('\n\n');
  function changeSize(delta:number){if(!sizeReady)return;const next=Math.min(32,Math.max(16,size+delta));setSize(next);void AsyncStorage.setItem('pm.prayer.font.v1',String(next)).catch(()=>{});}
- useEffect(()=>{if(!focused||!appActive||!quiet||seconds===0)return;const t=setTimeout(()=>setSeconds(v=>Math.max(0,v-1)),1000);return()=>clearTimeout(t)},[quiet,seconds,focused,appActive]);
- useEffect(()=>{if(!focused||!appActive)setQuiet(false)},[focused,appActive]);
+ useEffect(()=>{if(!focused||!appActive||journeyOpen||!quiet||seconds===0)return;const t=setTimeout(()=>setSeconds(v=>Math.max(0,v-1)),1000);return()=>clearTimeout(t)},[quiet,seconds,focused,appActive,journeyOpen]);
+ useEffect(()=>{if(!focused||!appActive||journeyOpen)setQuiet(false)},[focused,appActive,journeyOpen]);
  const button=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,borderRadius:22,paddingHorizontal:16,borderWidth:1,borderColor:c.border,overflow:'hidden',alignItems:'center',justifyContent:'center',opacity:pressed?.7:1})}><GlassBackdrop/><Text style={{color:c.emerald,fontWeight:'600'}}>{label}</Text></Pressable>;
  const categories=[{name:'Daily prayer',ids:['morning','evening','opening','jesus','scripture','meals']},{name:'Holy Communion',ids:['communion-canon','communion','thanksgiving','canons']},{name:'Night prayer & intercession',ids:['compline','living']}];
  return <View {...tabBack} style={{flex:1,backgroundColor:c.background}}>
  <SafeAreaView edges={[]} style={{flex:1}}>
  <ScrollView contentContainerStyle={{width:'100%',maxWidth:840,alignSelf:'center',paddingHorizontal:width>=760?30:d.space.edge,paddingTop:d.space.base,paddingBottom:32,gap:d.space.lg}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
  <View><Text style={[d.type.eyebrow,{color:c.emerald}]}>DAILY COMMUNION</Text><Text accessibilityRole="header" style={[d.type.display,{color:c.text}]}>Prayer</Text><Text style={[d.type.body,{color:c.muted}]}>A life of communion with God</Text></View>
+ <PrayerJourney active={focused&&!open} onOpenChange={setJourneyOpen}/>
  <Pressable accessibilityRole="button" onPress={()=>{setTraditional(false);setOpen('morning')}} style={({pressed})=>({minHeight:76,padding:16,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,flexDirection:'row',alignItems:'center',gap:12,opacity:pressed?.75:1})}><View style={{flex:1,gap:4}}><Text style={[d.type.eyebrow,{color:c.emerald}]}>BEGIN THE DAY</Text><Text style={[d.type.section,{color:c.text}]}>Morning prayers</Text><Text style={[d.type.supporting,{color:c.muted}]}>Modern English · offline</Text></View><Text style={{color:c.emerald,fontSize:25}}>›</Text></Pressable>
  <ImageBackground source={require('../../assets/images/fathers/john.jpg')} imageStyle={{opacity:.32,borderRadius:24}} style={{backgroundColor:c.hero,borderColor:c.heroLine,borderWidth:1,borderRadius:24,overflow:'hidden'}}>
  <View style={{padding:25,gap:16,backgroundColor:'rgba(21,23,14,.45)'}}><Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>SELECTED PRAYERS OF THE HOURS · {current.time}</Text><Text style={[d.type.title,{color:'#FFF4DF'}]}>{current.name}</Text><Text style={[d.type.body,{color:'#E8DAC0'}]}>{current.focus}</Text><Pressable accessibilityRole="button" onPress={()=>setOpen('hour')} style={{alignSelf:'flex-start',minHeight:48,justifyContent:'center',paddingHorizontal:24,borderRadius:24,backgroundColor:'#E5C78C'}}><Text style={{color:'#211913',fontWeight:'700'}}>Pray the selected texts ›</Text></Pressable></View>
