@@ -27,7 +27,7 @@ export default function BiblePassagePicker({edition,book,chapter,onSelect,onClos
  const back=()=>stage==='Chapters'?setStage('Books'):onClose();
  const backSwipe=useEdgeBack(true,back);
  const chip=(label:string,active:boolean,fn:()=>void)=><Pressable accessibilityRole="button" accessibilityState={{selected:active}} onPress={fn} style={{flex:1,minHeight:44,paddingHorizontal:9,paddingVertical:10,borderRadius:12,justifyContent:'center',alignItems:'center',backgroundColor:active?c.gold:c.panel,borderWidth:1,borderColor:active?c.gold:c.border}}><Text style={{color:active?c.inverse:c.text,fontSize:14,fontWeight:'600',textAlign:'center'}}>{label}</Text></Pressable>;
- return <Modal visible animationType="slide" presentationStyle={Platform.OS==='ios'?'pageSheet':'fullScreen'} onRequestClose={onClose}>
+ return <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={back}>
   <SafeAreaView edges={['top','bottom','left','right']} style={{flex:1,backgroundColor:c.background}} {...backSwipe}>
    <View style={{flex:1,width:'100%',maxWidth:900,alignSelf:'center'}}>
     <View style={{padding:16,gap:12,borderBottomWidth:1,borderColor:c.border}}>
