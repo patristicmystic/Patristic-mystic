@@ -1,316 +1,34 @@
-// src/screens/CalendarScreen.tsx
+import React,{useState} from 'react';
+import {View,Text,Pressable,ScrollView} from 'react-native';
+import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
+import {useEdgeBack} from '../components/EdgeBack';
+import {canPopTab,popTab} from '../navigation/tabBack';
+import {useIsFocused} from '@react-navigation/native';
+import SaintService from '../services/SaintService';
+import {dailyScripture} from '../data/dailyScripture';
 
-import React, { useState } from 'react';
-import {View,Text,TouchableOpacity,ScrollView} from '@theme/Appearance';
-import {StyleSheet,FlatList} from 'react-native';
-import { useSelector } from 'react-redux';
-import { lightTheme } from '@theme/theme';
-import { RootState } from '@store/index';
-import CalendarService from '@services/CalendarService';
-import SaintService from '@services/SaintService';
-import Header from '@components/Shared/Header';
-
-interface CalendarScreenProps {
-  navigation: any;
+type Mode='new'|'old'|'both';
+function key(date:Date){return [String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');}
+function oldDate(date:Date){const y=date.getFullYear()-(date.getMonth()<2?1:0);const offset=Math.floor(y/100)-Math.floor(y/400)-2;return new Date(date.getFullYear(),date.getMonth(),date.getDate()-offset);}
+export default function CalendarScreen({navigation}:any){
+ const {colors:c}=useAppearance();const focused=useIsFocused();const [selected,setSelected]=useState(()=>new Date()),[month,setMonth]=useState(()=>new Date()),[mode,setMode]=useState<Mode>('new');
+ const back=useEdgeBack(()=>focused&&canPopTab(navigation.getParent()),()=>popTab(navigation.getParent()));
+ const saints=SaintService.getAllSaints();
+ function commemorations(date:Date){const modern=key(date),old=key(oldDate(date));return saints.filter(s=>(mode!=='old'&&s.julianDate===modern)||(mode!=='new'&&s.julianDate===old));}
+ const start=new Date(month.getFullYear(),month.getMonth(),1);const count=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();const startWeek=(start.getDay()+6)%7;const days=Array.from({length:Math.ceil((startWeek+count)/7)*7},(_,i)=>new Date(start.getFullYear(),start.getMonth(),i-startWeek+1));
+ const dateString=(date:Date)=>date.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+ const verse=dailyScripture(selected);
+ const button=(title:string,fn:()=>void,selected=false)=><Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,borderRadius:20,justifyContent:'center',alignItems:'center',paddingHorizontal:14,paddingVertical:8,backgroundColor:selected?c.gold:c.panel,borderColor:c.border,borderWidth:1,opacity:pressed?.75:1})}><Text style={{color:selected?c.inverse:c.text,fontWeight:'600'}}>{title}</Text></Pressable>;
+ function navigateMonth(delta:number){setMonth(m=>new Date(m.getFullYear(),m.getMonth()+delta,1));}
+ return <ScrollView {...back} style={{flex:1,backgroundColor:c.background}} contentContainerStyle={{width:'100%',maxWidth:760,alignSelf:'center',padding:20,gap:18,paddingBottom:40}}>
+ <View style={{gap:8}}><Text style={{...d.type.eyebrow,color:c.gold}}>THE CHRISTIAN YEAR</Text><Text style={{...d.type.display,color:c.text}}>Calendar</Text><Text style={{color:c.muted,lineHeight:23}}>Selected fixed commemorations from the bundled library. Not a complete jurisdictional feast or fasting calendar.</Text></View>
+ <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{button('New calendar',()=>setMode('new'),mode==='new')}{button('Old calendar',()=>setMode('old'),mode==='old')}{button('Both',()=>setMode('both'),mode==='both')}</View>
+ <View style={{borderRadius:26,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,padding:14,gap:12}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>{button('‹',()=>navigateMonth(-1))}<Text style={{...d.type.section,color:c.gold,textAlign:'center',flex:1}}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>{button('›',()=>navigateMonth(1))}</View>
+ <View style={{flexDirection:'row'}}>{['M','T','W','T','F','S','S'].map((n,i)=><Text key={i} style={{flex:1,textAlign:'center',fontWeight:'700',color:c.muted}}>{n}</Text>)}</View>
+ {Array.from({length:days.length/7},(_,w)=><View key={w} style={{flexDirection:'row'}}>{days.slice(w*7,w*7+7).map(date=>{const chosen=date.toDateString()===selected.toDateString(),today=date.toDateString()===new Date().toDateString(),items=commemorations(date);return <Pressable key={date.toDateString()} accessibilityRole="button" accessibilityLabel={dateString(date)+', '+items.length+' selected commemorations'} accessibilityState={{selected:chosen}} onPress={()=>{setSelected(date);setMonth(date)}} style={{flex:1,minHeight:58,borderRadius:15,alignItems:'center',justifyContent:'center',backgroundColor:chosen?c.gold:'transparent',borderWidth:today&&!chosen?1:0,borderColor:c.gold,opacity:date.getMonth()===month.getMonth()?1:.45,gap:4}}><Text style={{fontSize:17,fontWeight:chosen||today?'700':'400',color:chosen?c.inverse:c.text}}>{date.getDate()}</Text>{mode!=='new'&&<Text style={{fontSize:10,color:chosen?c.inverse:c.muted}}>{oldDate(date).getDate()} J</Text>}{!!items.length&&<View style={{width:5,height:5,borderRadius:3,backgroundColor:chosen?c.inverse:c.gold}}/>}</Pressable>})}</View>)}
+ {button('Today',()=>{const now=new Date();setSelected(now);setMonth(now)},true)}</View>
+ <View style={{backgroundColor:c.panel,borderColor:c.border,borderWidth:1,borderRadius:24,padding:18,gap:12}}><Text style={{...d.type.section,color:c.text}}>{dateString(selected)}</Text>{mode!=='new'&&<Text style={{color:c.muted}}>Julian date: {oldDate(selected).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}</Text>}{commemorations(selected).map(s=><Pressable key={s.id} accessibilityRole="button" onPress={()=>navigation.navigate('SaintDetail',{saintId:s.id})} style={{minHeight:52,borderWidth:1,borderColor:c.border,borderRadius:14,padding:12,justifyContent:'center',backgroundColor:c.porphyryWash}}><Text style={{...d.type.headline,color:c.text}}>{s.name} ›</Text></Pressable>)}{!commemorations(selected).length&&<Text style={{color:c.muted}}>No commemorations recorded in the installed selection for this date.</Text>}</View>
+ <View style={{backgroundColor:c.lapisWash,borderColor:c.border,borderWidth:1,borderRadius:24,padding:18,gap:10}}><Text style={{...d.type.eyebrow,color:c.gold}}>DAILY DEVOTIONAL SCRIPTURE · NOT A LECTIONARY</Text><Text style={{...d.type.section,color:c.text}}>{verse.label}</Text><Text selectable style={{color:c.text,fontSize:18,lineHeight:28}}>{verse.text||'Text unavailable in the installed edition.'}</Text>{verse.text&&button('Read in Bible',()=>navigation.getParent()?.navigate('BibleTab',{studyReference:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse}}))}</View>
+ </ScrollView>;
 }
-
-export const CalendarScreen: React.FC<CalendarScreenProps> = ({ navigation }) => {
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const [calendar, setCalendar] = useState<'gregorian' | 'julian' | 'both'>('gregorian');
-  const calendarPreference = useSelector((state: RootState) => state.settings.calendarPreference);
-
-  const month = currentDate.getMonth();
-  const year = currentDate.getFullYear();
-  const monthName = CalendarService.getMonthName(month);
-
-  const handlePrevMonth = () => {
-    setCurrentDate(new Date(year, month - 1, 1));
-  };
-
-  const handleNextMonth = () => {
-    setCurrentDate(new Date(year, month + 1, 1));
-  };
-
-  const gridDates = CalendarService.getCalendarGridDates(year, month, 'gregorian');
-  const saintsInMonth = SaintService.getSaintsInMonth(month, 'gregorian');
-
-  return (
-    <View style={[styles.container, { backgroundColor: lightTheme.colors.background }]}>
-      <Header
-        title="Calendar"
-        subtitle={`${monthName} ${year}`}
-        showBack={false}
-      />
-
-      <ScrollView style={styles.content}>
-        {/* Calendar Toggle */}
-        <View style={styles.toggleContainer}>
-          <TouchableOpacity
-            style={[
-              styles.toggleButton,
-              calendar === 'gregorian' && styles.toggleButtonActive,
-            ]}
-            onPress={() => setCalendar('gregorian')}
-          >
-            <Text
-              style={[
-                styles.toggleText,
-                calendar === 'gregorian' && styles.toggleTextActive,
-              ]}
-            >
-              Gregorian
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.toggleButton,
-              calendar === 'julian' && styles.toggleButtonActive,
-            ]}
-            onPress={() => setCalendar('julian')}
-          >
-            <Text
-              style={[
-                styles.toggleText,
-                calendar === 'julian' && styles.toggleTextActive,
-              ]}
-            >
-              Julian
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.toggleButton,
-              calendar === 'both' && styles.toggleButtonActive,
-            ]}
-            onPress={() => setCalendar('both')}
-          >
-            <Text
-              style={[
-                styles.toggleText,
-                calendar === 'both' && styles.toggleTextActive,
-              ]}
-            >
-              Both
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Month Navigation */}
-        <View style={styles.monthNav}>
-          <TouchableOpacity onPress={handlePrevMonth} style={styles.navButton}>
-            <Text style={styles.navButtonText}>← Prev</Text>
-          </TouchableOpacity>
-          <Text style={styles.monthTitle}>{monthName} {year}</Text>
-          <TouchableOpacity onPress={handleNextMonth} style={styles.navButton}>
-            <Text style={styles.navButtonText}>Next →</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Day Headers */}
-        <View style={styles.dayHeadersRow}>
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-            <View key={day} style={styles.dayHeaderCell}>
-              <Text style={styles.dayHeaderText}>{day}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* Calendar Grid */}
-        {gridDates.map((week, weekIndex) => (
-          <View key={weekIndex} style={styles.weekRow}>
-            {week.map((date, dayIndex) => {
-              const isCurrentMonth = date.getMonth() === month;
-              const isToday = CalendarService.isSameDay(date, new Date());
-              const saints = isCurrentMonth ? SaintService.getSaintsForDate(date, 'gregorian') : [];
-              const primarySaint = saints.length > 0 ? saints[0] : null;
-
-              return (
-                <TouchableOpacity
-                  key={dayIndex}
-                  style={[
-                    styles.dayCell,
-                    isToday && styles.dayCellToday,
-                    !isCurrentMonth && styles.dayCellOtherMonth,
-                    primarySaint && { backgroundColor: primarySaint.color + '20' },
-                  ]}
-                  onPress={() => {
-                    if (primarySaint) {
-                      navigation.navigate('SaintDetail', { saintId: primarySaint.id });
-                    }
-                  }}
-                >
-                  <Text style={[styles.dayNumber, isToday && styles.dayNumberToday]}>
-                    {date.getDate()}
-                  </Text>
-                  {primarySaint && (
-                    <Text
-                      style={[styles.saintNameInCell, { color: primarySaint.color }]}
-                      numberOfLines={1}
-                    >
-                      {primarySaint.name.split(' ')[0]}
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        ))}
-
-        {/* Saints in this month */}
-        <View style={styles.saintsSection}>
-          <Text style={styles.sectionTitle}>Saints This Month</Text>
-          <FlatList
-            data={saintsInMonth.slice(0, 10)}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.saintListItem}
-                onPress={() => navigation.navigate('SaintDetail', { saintId: item.id })}
-              >
-                <View
-                  style={[
-                    styles.saintColorDot,
-                    { backgroundColor: item.color },
-                  ]}
-                />
-                <Text style={styles.saintListName}>{item.name}</Text>
-              </TouchableOpacity>
-            )}
-            scrollEnabled={false}
-          />
-        </View>
-      </ScrollView>
-    </View>
-  );
-};
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    padding: 16,
-  },
-  toggleContainer: {
-    flexDirection: 'row',
-    marginBottom: 16,
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  toggleButton: {
-    flex: 1,
-    paddingVertical: 8,
-    backgroundColor: lightTheme.colors.surface,
-    borderRightWidth: 1,
-    borderRightColor: lightTheme.colors.border,
-  },
-  toggleButtonActive: {
-    backgroundColor: lightTheme.colors.primary,
-  },
-  toggleText: {
-    textAlign: 'center',
-    fontWeight: '600',
-    color: '#666',
-  },
-  toggleTextActive: {
-    color: 'white',
-  },
-  monthNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  navButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: lightTheme.colors.secondary,
-    borderRadius: 6,
-  },
-  navButtonText: {
-    color: 'white',
-    fontWeight: '600',
-  },
-  monthTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#333',
-  },
-  dayHeadersRow: {
-    flexDirection: 'row',
-    marginBottom: 8,
-  },
-  dayHeaderCell: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-  },
-  dayHeaderText: {
-    fontWeight: '700',
-    color: lightTheme.colors.primary,
-  },
-  weekRow: {
-    flexDirection: 'row',
-    marginBottom: 4,
-  },
-  dayCell: {
-    flex: 1,
-    aspectRatio: 1,
-    borderWidth: 1,
-    borderColor: lightTheme.colors.border,
-    padding: 4,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  dayCellToday: {
-    backgroundColor: lightTheme.colors.majorFeast,
-    borderColor: lightTheme.colors.majorFeast,
-  },
-  dayCellOtherMonth: {
-    opacity: 0.5,
-  },
-  dayNumber: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#333',
-  },
-  dayNumberToday: {
-    color: 'white',
-  },
-  saintNameInCell: {
-    fontSize: 9,
-    marginTop: 2,
-  },
-  saintsSection: {
-    marginTop: 20,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 12,
-    color: '#333',
-  },
-  saintListItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    backgroundColor: lightTheme.colors.surface,
-    marginBottom: 4,
-    borderRadius: 6,
-  },
-  saintColorDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginRight: 12,
-  },
-  saintListName: {
-    flex: 1,
-    fontSize: 14,
-    color: '#333',
-  },
-});
-
-export default CalendarScreen;
+export {CalendarScreen};
