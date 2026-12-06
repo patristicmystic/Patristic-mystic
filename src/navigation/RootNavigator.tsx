@@ -39,7 +39,7 @@ function SacredIcon({name,color,size}: {name:string;color:string;size:number}) {
   );
 }
 
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import {createChronologicalTabNavigator} from './ChronologicalTabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import HomeScreen from '@screens/HomeScreen';
@@ -57,7 +57,7 @@ import ChatWithFathersScreen from '@screens/ChatWithFathersScreen';
 import { palette } from '../config/ministry';
 import { SanctuaryHome, Academy, Teachings, Account, Shop } from '../screens/MinistryScreens';
 
-const Tab = createBottomTabNavigator();
+const Tab = createChronologicalTabNavigator();
 const Stack = createNativeStackNavigator();
 
 // Home Stack Navigator
