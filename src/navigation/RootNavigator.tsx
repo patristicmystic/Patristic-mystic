@@ -178,7 +178,7 @@ export const RootNavigator = () => {
       screenOptions={{
         headerShown: false,
         sceneStyle:{backgroundColor:palette.background,overflow:'hidden'},
-        animation:reduceMotion?'none':'shift',
+        animation:reduceMotion?'none':'fade',
         tabBarActiveTintColor: palette.gold,
         tabBarInactiveTintColor: palette.muted,
         tabBarHideOnKeyboard: true,
