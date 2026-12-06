@@ -23,7 +23,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const [reduced,setReduced]=useState(true);
  const lastVisible=useRef(Math.max(0,current));
  if(current>=0)lastVisible.current=current;
- const lens=useRef(new Animated.Value(Math.max(0,current))).current;
+ const [lens]=useState(()=>new Animated.Value(Math.max(0,current)));
  const row=useRef<React.ComponentRef<typeof View>>(null),origin=useRef<number|null>(null),drag=useRef(false),cancelled=useRef(false),latest=useRef({state,descriptors,navigation,routes,width,current,reduced});
  latest.current={state,descriptors,navigation,routes,width,current,reduced};
  useEffect(()=>{let live=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(live)setReduced(v)}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduced);return()=>{live=false;sub.remove()}},[]);
@@ -42,16 +42,17 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  }
  const position=(x:number)=>{const n=latest.current.routes.length,w=latest.current.width,o=origin.current;return w>0&&n>0&&o!==null&&Number.isFinite(x)?limit((x-o)/(w/n)-.5,n-1):null;};
  const resetDrag=()=>{drag.current=false;cancelled.current=false;setHover(null);settle(latest.current.current);};
- const pan=useRef(PanResponder.create({
+ const [pan]=useState(()=>PanResponder.create({
   onMoveShouldSetPanResponderCapture:(_,g)=>g.numberActiveTouches===1&&Math.abs(g.dx)>7&&Math.abs(g.dx)>Math.abs(g.dy)*1.3,
   onPanResponderGrant:(_,g)=>{drag.current=true;cancelled.current=false;lens.stopAnimation();const p=position(g.moveX);if(p!==null){lens.setValue(p);setHover(Math.round(p));}row.current?.measureInWindow(x=>{if(drag.current&&Number.isFinite(x))origin.current=x;});},
   onPanResponderMove:(_,g)=>{if(g.numberActiveTouches>1)cancelled.current=true;if(cancelled.current)return;const p=position(g.moveX);if(p===null)return;lens.setValue(p);const index=Math.round(p);setHover(previous=>previous===index?previous:index);},
   onPanResponderTerminationRequest:()=>true,
   onPanResponderTerminate:resetDrag,
   onPanResponderRelease:(_,g)=>{const p=position(g.moveX);if(cancelled.current||p===null||Math.abs(g.dx)<=7||Math.abs(g.dx)<=Math.abs(g.dy)*1.3){resetDrag();return;}const index=Math.round(p);drag.current=false;setHover(null);select(index);}
- })).current;
- if(hidden&&hideOnKeyboard)return null;
+ }));
  const count=routes.length||6,slot=width/count;
+ const translateX=React.useMemo(()=>Animated.multiply(lens,slot),[lens,slot]);
+ if(hidden&&hideOnKeyboard)return null;
  const style=StyleSheet.flatten(options.tabBarStyle)||{};
  const barHeight=typeof style.height==='number'?style.height:64;
  const size=slot<58?21:23;
@@ -59,7 +60,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  return <Animated.View style={[style,{height:barHeight,overflow:'visible',paddingHorizontal:4,paddingVertical:4,position:'relative'}]}>
   <StableGlassBackdrop radius={30}/>
   <View ref={row} collapsable={false} onLayout={e=>{setWidth(e.nativeEvent.layout.width);row.current?.measureInWindow(x=>{if(Number.isFinite(x))origin.current=x;})}} {...pan.panHandlers} style={{flex:1,flexDirection:'row',position:'relative'}}>
-   {(current>=0||hover!==null)&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:c.raised,borderWidth:1,borderColor:c.heroLine,transform:[{translateX:Animated.multiply(lens,slot)}]}}><View style={{...StyleSheet.absoluteFill,backgroundColor:c.amberWash,opacity:reduceTransparency?1:dark?.68:.78,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:dark?'#C2A36B':'#FFF9EC'}}/></Animated.View>}
+   {(current>=0||hover!==null)&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:c.raised,borderWidth:1,borderColor:c.heroLine,transform:[{translateX}]}}><View style={{...StyleSheet.absoluteFill,backgroundColor:c.amberWash,opacity:reduceTransparency?1:dark?.68:.78,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:dark?'#C2A36B':'#FFF9EC'}}/></Animated.View>}
    {routes.map((route,index)=>{
     const selected=route.key===state.routes[state.index].key,highlight=(hover??current)===index;
     const color=highlight?c.gold:c.muted;
