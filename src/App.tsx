@@ -1,7 +1,8 @@
 // Root application component. The launch animation overlays initialization,
 // rather than delaying the creation of the navigation and authentication tree.
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {View,StyleSheet} from 'react-native';
+import {View,StyleSheet,AppState} from 'react-native';
+import {refreshScriptureWidget} from './services/scriptureWidget';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {Provider as ReduxProvider} from 'react-redux';
 import {PersistGate} from 'redux-persist/integration/react';
@@ -19,6 +20,7 @@ void SplashScreen.preventAutoHideAsync().catch(()=>{});
 
 function AppSurface(){
  const {colors:c}=useAppearance();
+ useEffect(()=>{void refreshScriptureWidget();const sub=AppState.addEventListener('change',s=>{if(s==='active')void refreshScriptureWidget()});return()=>sub.remove();},[]);
  return <SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:c.background}}><RootNavigator/></SafeAreaView>;
 }
 

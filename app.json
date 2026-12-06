@@ -56,7 +56,32 @@
           "enableBackgroundRecording": false
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": false,
+          "enablePushNotifications": false,
+          "widgets": [
+            {
+              "name": "DailyScriptureWidget",
+              "displayName": "Patristic Mystic Scripture",
+              "description": "A daily Scripture reading from public historical editions.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryInline",
+                  "accessoryRectangular"
+                ],
+                "initialLayout": "src/widgets/DailyScriptureWidget.tsx"
+              },
+              "android": null
+            }
+          ]
+        }
+      ]
     ]
   }
 }
