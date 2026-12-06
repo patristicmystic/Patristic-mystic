@@ -26,7 +26,7 @@ export function PrivateLibraryProvider({children}:{children:React.ReactNode}){
    if(await file.text()!==raw)throw Error('Unable to verify the saved library. Please try again.');
    currentSlot.current=slot;activate(p);setInstalled(true);setRevision(v=>v+1);
    Alert.alert('Private library installed','Your complete book and all 7,953 TVT verses are ready. Open Book or Bible to read and listen offline.');
-  }catch(e){setNotice(e instanceof Error?e.message:'Unable to install the private library.');}
+  }catch(e){setNotice(e instanceof Error?e.message:'Unable to install the private library.');Alert.alert('Library not installed',e instanceof Error?e.message:'Unable to open or save the selected file.');}
   finally{lock.current=false;setBusy(false);}
  }
  return <Context.Provider value={{installed,busy,notice,install}}>{ready?<React.Fragment key={revision}>{children}</React.Fragment>:<View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:c.background,gap:10}}><ActivityIndicator color={c.gold}/><Text style={{color:c.muted}}>Opening private library…</Text></View>}</Context.Provider>;
@@ -35,7 +35,7 @@ export function PrivateLibraryImport({compact=false}:{compact?:boolean}){
  const {colors:c}=useAppearance();const {installed,busy,notice,install}=useContext(Context);
  return <View style={{gap:8,width:'100%'}}>
  <Pressable accessibilityRole="button" accessibilityState={{busy,disabled:busy}} disabled={busy} onPress={()=>void install()} style={{backgroundColor:c.gold,minHeight:48,borderRadius:24,paddingHorizontal:16,alignItems:'center',justifyContent:'center',opacity:busy?.6:1}}><Text style={{color:c.inverse,fontWeight:'700',textAlign:'center'}}>{busy?'Verifying private library…':installed?'Replace private library from Files':'Install Book & TVT from Files'}</Text></Pressable>
- {!compact&&<Text style={{color:c.muted,fontSize:13,lineHeight:19,textAlign:'center'}}>{installed?'Complete book and TVT are installed on this device.':'Choose Patristic_Mystic_Private_Library.json. One file installs both complete texts, without ZIP extraction.'}</Text>}
+ {!compact&&<Text style={{color:c.muted,fontSize:13,lineHeight:19,textAlign:'center'}}>{installed?'Complete book and TVT are installed on this device.':'Choose the downloaded Patristic_Mystic_Private_Library.json in Files (usually Downloads or iCloud Drive). One file installs both texts.'}</Text>}
  {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.text,fontSize:14,lineHeight:20}}>{notice}</Text>}
  </View>;
 }
