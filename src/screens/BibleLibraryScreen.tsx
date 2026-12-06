@@ -20,7 +20,7 @@ import {useEdgeBack} from '../components/EdgeBack';
 import {canPopTab,popTab} from '../navigation/tabBack';
 import {api,useAuth} from '../auth/Auth';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
-import {useWindowDimensions,Linking,Alert,Share,Modal,ScrollView,KeyboardAvoidingView,Platform,AccessibilityInfo,BackHandler} from 'react-native';
+import {useWindowDimensions,Linking,Alert,Share,Modal,ScrollView,KeyboardAvoidingView,Platform,AccessibilityInfo,BackHandler,PanResponder} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import SacredDivider from '../components/SacredDivider';
@@ -207,6 +207,9 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  const recording=edition===TVT&&!usesImportedTVT?tvtAudio[canonicalBook(book)+'-'+chapter]:undefined;
  const index=chapters.indexOf(chapter);
  const chapterKey=edition+':'+book+':'+chapter;
+ function moveChapter(direction:number){const target=chapters[index+direction];if(!target||activeVerse||selecting||authorStudio||plansOpen)return;setAutoChapter(null);setFocusVerse(undefined);setChapter(target);setNotice('');}
+ const swipeState=React.useRef({moveChapter,activeVerse,selecting,authorStudio,plansOpen});swipeState.current={moveChapter,activeVerse,selecting,authorStudio,plansOpen};
+ const chapterPan=React.useRef(PanResponder.create({onMoveShouldSetPanResponderCapture:(_,g)=>{const a=swipeState.current;return !a.activeVerse&&!a.selecting&&!a.authorStudio&&!a.plansOpen&&g.numberActiveTouches===1&&g.x0>28&&Math.abs(g.dx)>16&&Math.abs(g.dx)>Math.abs(g.dy)*1.5;},onPanResponderTerminationRequest:()=>true,onPanResponderRelease:(_,g)=>{if(Math.abs(g.dx)>48&&Math.abs(g.dx)>Math.abs(g.dy)*1.5)swipeState.current.moveChapter(g.dx<0?1:-1);}})).current;
  function finishChapter(){if(!continuous||!focused||activeVerse||authorStudio||selecting||plansOpen||index<0||index>=chapters.length-1){setAutoChapter(null);return;}const next=chapters[index+1];setAutoChapter(edition+':'+book+':'+next);setFocusVerse(undefined);setChapter(next);}
  const defaultOther=edition==='Brenton'?'Greek LXX':
   edition==='Greek LXX'?'Brenton':
@@ -262,7 +265,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
    </View>
    {editionsOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{publicEditions.map(e=><Pressable key={e} accessibilityRole="button" onPress={()=>{changeEdition(e);setEditionsOpen(false)}} style={S.chip}><Text style={S.body}>{e}</Text></Pressable>)}</View>}
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:4,alignItems:'center',padding:4,borderRadius:22,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}>{[['Read',()=>changeMode('Read'),focusReading&&!plansOpen],['Study',()=>changeMode('Study'),!focusReading&&toolsOpen&&!parallel&&!plansOpen],['Compare',()=>changeMode('Compare'),parallel],['Plans',()=>changeMode('Plans'),plansOpen]].map(([label,fn,selected])=><Pressable key={String(label)} accessibilityRole="button" accessibilityState={{selected:!!selected}} onPress={fn as ()=>void} style={{flexGrow:1,minHeight:44,paddingHorizontal:10,borderRadius:18,alignItems:'center',justifyContent:'center',backgroundColor:selected?c.raised:'transparent'}}><Text style={[S.body,{fontSize:14,color:selected?c.gold:c.text,fontWeight:selected?'600':'400'}]}>{String(label)}</Text></Pressable>)}</View>
-   {!plansOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>{setAutoChapter(null);setChapter(chapters[index-1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>‹</Text></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={size<=16} style={[S.chip,{opacity:size<=16?.4:1}]} onPress={()=>adjustSize(-2)}><Text style={S.body}>A−</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={size>=32} style={[S.chip,{opacity:size>=32?.4:1}]} onPress={()=>adjustSize(2)}><Text style={S.body}>A+</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>{setAutoChapter(null);setChapter(chapters[index+1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>›</Text></Pressable></View>}
+   {!plansOpen&&<NativeView {...chapterPan.panHandlers} style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>moveChapter(-1)}><Text style={S.body}>‹</Text></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={size<=16} style={[S.chip,{opacity:size<=16?.4:1}]} onPress={()=>adjustSize(-2)}><Text style={S.body}>A−</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={size>=32} style={[S.chip,{opacity:size>=32?.4:1}]} onPress={()=>adjustSize(2)}><Text style={S.body}>A+</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>moveChapter(1)}><Text style={S.body}>›</Text></Pressable></NativeView>}
    {passagePicker}
    <View style={{height:1,backgroundColor:c.border,opacity:.65}}/>
   </View>
@@ -392,17 +395,17 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
    </View>}
   </View>
 
-  <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}>
-   <Pressable disabled={index<=0} style={[S.card,{opacity:index<=0?.4:1}]}
-    onPress={()=>{setAutoChapter(null);setChapter(chapters[index-1]);setFocusVerse(undefined)}}>
+  <NativeView {...chapterPan.panHandlers} style={{flexDirection:'row',justifyContent:'space-between',gap:8,alignItems:'center'}}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.card,{opacity:index<=0?.4:1}]}
+    onPress={()=>moveChapter(-1)}>
     <Text style={S.body}>‹ Previous</Text>
    </Pressable>
-   <Pressable disabled={index>=chapters.length-1}
+   <NativeText style={{color:c.muted,fontSize:12,flex:1,textAlign:'center'}}>Swipe to change chapter</NativeText><Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1}
     style={[S.card,{opacity:index>=chapters.length-1?.4:1}]}
-    onPress={()=>{setAutoChapter(null);setChapter(chapters[index+1]);setFocusVerse(undefined)}}>
+    onPress={()=>moveChapter(1)}>
     <Text style={S.body}>Next ›</Text>
    </Pressable>
-  </View>
+  </NativeView>
 
   <Text style={S.muted}>Source: eBible.org. Verse-text imports omit some original formatting and apparatus. Edition numbering requires verification.</Text>
   <Text style={S.muted}>SBLGNT © 2010 Society of Biblical Literature and Logos Bible Software. CC BY 4.0. https://creativecommons.org/licenses/by/4.0/</Text>
