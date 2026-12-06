@@ -1,29 +1,21 @@
-// Contemporary design inspired by the jewel tones of early Christian art.
-// The original ministry door and historical artwork are not recolored.
+// Approved sanctuary palette: deep olive, luminous antique gold and warm ivory.
+// Retain the existing semantic keys so all readers inherit the same design.
 export const earlyChurchPalettes={
  dark:{
-  background:'#101D39',panel:'#192D50',
-  gold:'#FFD479',text:'#FFF9ED',
-  muted:'#C5D5ED',border:'#405C89',
-  inverse:'#17233A',raised:'#28426D',quiet:'#142541',
-  onHero:'#FFF9ED',hero:'#133B7A',heroLine:'#E7BB59',
-  lapis:'#8EC5FF',lapisWash:'#234D82',
-  emerald:'#78E5C6',emeraldWash:'#174D48',
-  porphyry:'#D6B8FF',porphyryWash:'#443463',
-  crimson:'#FFB1BA',crimsonWash:'#633444',
-  amber:'#FFD479',amberWash:'#534326',
+  background:'#15170E',panel:'#23251A',gold:'#F4CB70',text:'#FFF5DF',
+  muted:'#D1C4A8',border:'#655737',inverse:'#201A0D',raised:'#38321E',quiet:'#1C1F13',
+  onHero:'#FFF5DF',hero:'#252617',heroLine:'#B88B43',
+  lapis:'#EED19A',lapisWash:'#37301F',emerald:'#C2D1A1',emeraldWash:'#313D25',
+  porphyry:'#E4C4A1',porphyryWash:'#443323',crimson:'#F2B6A2',crimsonWash:'#472D23',
+  amber:'#F4CB70',amberWash:'#40331D',
  },
  light:{
-  background:'#F5F8FF',panel:'#FFFFFF',
-  gold:'#825000',text:'#172A4B',
-  muted:'#4C6284',border:'#D4E0F2',
-  inverse:'#FFFFFF',raised:'#E1EDFF',quiet:'#EEF4FF',
-  onHero:'#FFF9ED',hero:'#133B7A',heroLine:'#E7BB59',
-  lapis:'#174C9A',lapisWash:'#DFECFF',
-  emerald:'#086B58',emeraldWash:'#D8F5EC',
-  porphyry:'#643697',porphyryWash:'#F0E5FF',
-  crimson:'#A82E49',crimsonWash:'#FFE6E9',
-  amber:'#825000',amberWash:'#FFF0C9',
+  background:'#F5EBD8',panel:'#FFFAEF',gold:'#805015',text:'#2C281B',
+  muted:'#655840',border:'#CEB68E',inverse:'#FFFFFF',raised:'#E8D4AE',quiet:'#F0E4CD',
+  onHero:'#FFF5DF',hero:'#252617',heroLine:'#B88B43',
+  lapis:'#76501E',lapisWash:'#EFE0C4',emerald:'#435925',emeraldWash:'#E6ECD4',
+  porphyry:'#76472D',porphyryWash:'#F1E1CF',crimson:'#873C2B',crimsonWash:'#F7E3D7',
+  amber:'#805015',amberWash:'#F1DFB9',
  }
 };
 export type ChurchColors=typeof earlyChurchPalettes.dark;
