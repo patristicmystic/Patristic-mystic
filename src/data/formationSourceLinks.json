@@ -29,6 +29,16 @@
       "workId": "irenaeus-5",
       "page": 3,
       "section": "V.5–6"
+    },
+    "adoption": {
+      "workId": "cyril-jerusalem-chrism-selection",
+      "page": 0,
+      "section": "21.2 · short excerpt only"
+    },
+    "priesthood": {
+      "workId": "cyril-jerusalem-chrism-selection",
+      "page": 1,
+      "section": "21.6 · short excerpt only"
     }
   },
   "lessons": {
@@ -56,6 +66,11 @@
       "workId": "ignatius-eph",
       "page": 2,
       "section": "9 · shorter recension, first paragraph after chapter heading"
+    },
+    "veil": {
+      "workId": "chrysostom-hebrews-selection",
+      "page": 0,
+      "section": "Homily XIX §2 · short excerpt only"
     }
   }
 }
