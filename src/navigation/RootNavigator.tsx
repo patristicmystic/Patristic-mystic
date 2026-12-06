@@ -140,8 +140,13 @@ const LexiconStackNavigator = () => {
 // Root Navigator - Bottom Tab Navigation
 export const RootNavigator = () => {
   const {colors:palette}=useAppearance();
-  const {width}=useWindowDimensions();
+  const {width,height,fontScale}=useWindowDimensions();
   const insets=useSafeAreaInsets();
+  const availableWidth=Math.max(0,width-insets.left-insets.right);
+  const wide=availableWidth>=760;
+  const compact=availableWidth<375;
+  const barHeight=64+Math.min(16,Math.max(0,(fontScale-1)*20));
+  const horizontalMargin=wide?Math.max(24,(availableWidth-660)/2):compact?6:12;
   return (
     <Tab.Navigator
       safeAreaInsets={{bottom:0}}
@@ -154,8 +159,8 @@ export const RootNavigator = () => {
         tabBarLabelPosition:'below-icon',
         tabBarBackground:()=> <NavigationGlassBackdrop/>,
         tabBarStyle: {
-          marginHorizontal: width>=760?Math.max(24,(width-660)/2):12,
-          marginBottom: Math.max(insets.bottom,10),
+          marginHorizontal:horizontalMargin,
+          marginBottom: Math.max(insets.bottom,height<450?4:10),
           borderRadius: 26,
           borderCurve:'continuous',
           borderWidth: 1,
@@ -169,12 +174,13 @@ export const RootNavigator = () => {
           backgroundColor: 'transparent',
           paddingTop: 4,
           paddingBottom: 4,
-          height: 64,
+          height:barHeight,
         },
-        tabBarItemStyle:{minWidth:0,borderRadius:22,marginHorizontal:2,marginVertical:2},
+        tabBarItemStyle:{minWidth:0,borderRadius:22,marginHorizontal:compact?0:2,marginVertical:2},
         tabBarActiveBackgroundColor:palette.raised,
+        tabBarAllowFontScaling:false,
         tabBarLabelStyle: {
-          fontSize: width>=760?12:width<375?9:10,
+          fontSize:wide?12:compact?9:10,
           fontWeight:'600',
           marginBottom: 2,
         },
