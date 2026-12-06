@@ -63,3 +63,8 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Six visible tabs remain Today, Bible, Book, Prayer, Fathers, Account. Swiping closes local panels first, then follows chronological tab visits (including repeated tabs), not the fixed visual order. Earlier ordered-mode approach is superseded.
 - Added chronological router tests for direct jumps, repeated visits, ordinary navigate actions and focus. Repaired navigator import after initial build error. Combined build/device checks pending.
 - Refined shared native glass with accessible fallback, floating tab radius, Today hero and glass shortcuts, daily Scripture when a book quotation is featured, and visible Path of Sonship. Kept original door art, added native-driven final portal glide into live Home. Reduced Motion remains supported. Visual and animation device QA pending.
+
+### Screen-recording follow-up — draggable glass navigation and clearer artwork
+- Reviewed supplied 20.8-second device recording. Replaced static tab bar with a glass lens that tracks a horizontal drag and commits exactly one tab visit on release. Tap and accessibility controls retained.
+- Explicitly target tab history for root edge-back gestures; pop actual previous visits without fallback to Today. Local panels continue to close before tab back. Added targeted-action regression test. Device confirmation required.
+- Warmer cream, stronger antique gold, deeper text contrast; use higher-resolution existing Paul image for Today hero, preserve original ministry artwork, show portraits uncropped with more space. Source audit: Paul 1018×1597, John 231×500, Irenaeus 245×325. Low-resolution originals still require higher-resolution replacements; no invented detail or global image restoration claimed.
