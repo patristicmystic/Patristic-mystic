@@ -3,6 +3,7 @@ import {View,Text,Pressable,Alert,ActivityIndicator} from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import {File,Paths} from 'expo-file-system';
 import {readPickedJson} from '../services/read-picked-json';
+import {parseAudiobook} from '../data/audiobook';
 import {parsePrivateLibrary,type PrivateLibrary} from '../data/privateLibrary';
 import {setPrivateDeviceBook,bundledBook,privateDeviceBook,isCompleteBook} from '../data/bundledBook';
 import {installPrivateTVT,hasTVT} from '../data/scriptureCorpus';
@@ -14,7 +15,19 @@ export function PrivateLibraryProvider({children}:{children:React.ReactNode}){
  const {colors:c}=useAppearance();
  const [ready,setReady]=useState(false),[installed,setInstalled]=useState(()=>isCompleteBook(bundledBook)&&hasTVT),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0);
  const lock=useRef(false);const currentSlot=useRef('a');
- useEffect(()=>{let alive=true;(async()=>{try{const files=['a','b'].map(slot=>({slot,file:local(slot)})).filter(x=>x.file.exists).sort((a,b)=>(b.file.modificationTime||0)-(a.file.modificationTime||0));for(const {slot,file} of files){try{const p=parsePrivateLibrary(await file.text());if(!alive)return;activate(p);currentSlot.current=slot;setInstalled(true);return;}catch{}}if(alive&&files.length)setNotice('Saved private library could not be restored. Import the complete library again.');}catch{if(alive)setNotice('Private library storage is unavailable.');}finally{if(alive)setReady(true)}})();return()=>{alive=false};},[]);
+ useEffect(()=>{let alive=true;(async()=>{try{
+ const files=['a','b'].map(slot=>({slot,file:local(slot)})).filter(x=>x.file.exists).sort((a,b)=>(b.file.modificationTime||0)-(a.file.modificationTime||0));
+ let combinedTime=0,combinedFound=false;
+ for(const {slot,file} of files){try{const p=parsePrivateLibrary(await file.text());if(!alive)return;activate(p);currentSlot.current=slot;setInstalled(true);combinedTime=file.modificationTime||0;combinedFound=true;break;}catch{}}
+ // A newer book-only import supersedes the combined library's manuscript, not its TVT.
+ // Restore the primary file before its recovery copy; never treat a pending write as installed.
+ for(const name of ['pm-complete-book-v2.json','pm-complete-book-v2.backup.json']){
+  try{const file=new File(Paths.document,name);if(!file.exists||(combinedFound&&(file.modificationTime||0)<=combinedTime))continue;
+   const book=parseAudiobook(await file.text());if(!alive)return;if(isCompleteBook(book)){setPrivateDeviceBook(book);break;}
+  }catch{}
+ }
+ if(alive&&files.length&&!combinedFound)setNotice('Saved private library could not be restored. Import the complete library again.');
+ }catch{if(alive)setNotice('Private library storage is unavailable.');}finally{if(alive)setReady(true)}})();return()=>{alive=false};},[]);
  async function install(){
   if(lock.current)return;lock.current=true;setBusy(true);setNotice('');
   try{
