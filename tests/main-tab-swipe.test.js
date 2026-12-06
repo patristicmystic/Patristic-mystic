@@ -36,5 +36,5 @@ test('prayer reader preserves passage and narration data across unrelated render
  const s=read('src/screens/LiturgyScreen.tsx');
  assert.ok(s.includes('const psalms=useMemo(()=>current.psalms.map')&&s.includes('[current]);'));
  assert.ok(s.includes("const paragraphs=useMemo(()=>open==='hour'")&&s.includes('[open,current,psalms,entry]'));
- assert.ok(s.includes('const spoken=useMemo(()=>paragraphs.map')&&s.includes('[paragraphs]);'));
+ assert.ok(s.includes('const spoken=useMemo(()=>paragraphs.filter')&&s.includes('[paragraphs]);'));
 });
