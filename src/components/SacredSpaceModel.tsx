@@ -34,11 +34,17 @@ function geometry(scene:number){
   add(box(-7,-1,0,14,1.2,.03,'#6B9AA3'));
   [[-5,-3],[-3,3],[4,3],[6,-3],[0,-3],[0,1]].forEach(([x,y],i)=>{add(box(x-.12,y-.12,0,.24,.24,1.5,wood),box(x-.6,y-.6,1.15,1.2,1.2,1.3,i===5?'#A9A15C':'#74865A'))});
  }else if(scene===1){
-  fence(-6,-4.5,12,9,.85,linen);
+  // Exodus 27:13–16: distinguish the entrance screen from the linen enclosure.
+  // Cutaway schematic: front edge represents east; dimensions are illustrative.
+  add(box(-6,-4.5,0,12,.15,.85,linen),box(-6,-4.5,0,.15,9,.85,linen),box(5.85,-4.5,0,.15,9,.85,linen),box(-6,4.5,0,3.6,.15,.85,linen),box(2.4,4.5,0,3.6,.15,.85,linen));
+  const gateColors=['#42658E',purple,'#943B44',linen];
+  for(let i=0;i<12;i++)add(box(-2.4+i*.4,4.5,0,.4,.12,.7,gateColors[i%gateColors.length]));
+  for(const x of [-2.4,-.8,.8,2.4])add(box(x-.06,4.45,0,.12,.22,.9,wood));
   add(box(-2.3,-3.8,0,4.6,5.2,.12,wood),box(-2.3,-3.8,.12,.18,5.2,2.4,gold),box(-2.3,-3.8,.12,4.6,.18,2.4,gold),box(2.12,-3.8,.12,.18,5.2,2.4,gold),box(-2.3,-1.9,.12,4.6,.12,2.35,purple));
   add(box(-.8,3,0,1.6,1.1,.9,'#986D42'),box(-.4,1.8,0,.8,.6,.65,'#AF8B5A'),box(-.65,-3.1,.12,1.3,.65,.7,gold),box(1.2,-.5,.12,.65,.7,.75,gold),box(-.35,-1.25,.12,.7,.65,.9,gold));
   menorah(-1.55,-.15,.12);
-  for(let i=0;i<6;i++)add(box(1.25+(i%3)*.19,-.45+Math.floor(i/3)*.27,.88,.15,.18,.045,'#CFA76F'));
+  // Leviticus 24:5–6: twelve loaves in two groups of six, depicted schematically.
+  for(let i=0;i<12;i++)add(box(1.25+(i%6)*.09,-.42+Math.floor(i/6)*.28,.88,.075,.16,.045,'#CFA76F'));
   for(let i=0;i<4;i++)add(box(-.91+(i%2)*1.55,2.96+Math.floor(i/2)*1.05,.86,.16,.16,.14,'#B8894C'));
  }else if(scene===2||scene===3){
   fence(-7,-5,14,10,scene===3?1.15:.65,stone);
@@ -78,12 +84,13 @@ export default function SacredSpaceModel({scene,title,station,onSelect,stationNa
  const project=projector(angle);
  const markers=(landmarks[scene]||[]).map(project);
  const [showMarkers,setShowMarkers]=useState(true);const [zoom,setZoom]=useState(1);
+ const viewport=`${180-180/zoom} ${140-140/zoom} ${360/zoom} ${280/zoom}`;
  const drag=useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>g.x0>28&&Math.abs(g.dx)>12&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderGrant:()=>{start.current=current.current},onPanResponderMove:(_,g)=>setAngle(Math.round((start.current+g.dx*.55)/3)*3)}),[]);
  return <View style={{gap:10}}>
   <View accessibilityLabel={'Illustrative three-dimensional architectural model of '+title} style={{borderRadius:20,overflow:'hidden',borderWidth:1,borderColor:c.heroLine,backgroundColor:'#211913'}} {...drag.panHandlers}>
-   <Svg width="100%" height={expanded?380:280} viewBox={`${180-180/zoom} ${140-140/zoom} ${360/zoom} ${280/zoom}`}>
+   <Svg width="100%" height={expanded?380:280} viewBox={viewport}>
     <Defs><LinearGradient id="sceneGround" x1="0" y1="0" x2="0%" y2="100%"><Stop offset={0} stopColor="#392B20"/><Stop offset={1} stopColor="#16120F"/></LinearGradient></Defs>
-    <Rect width={360} height={280} fill="url(#sceneGround)"/>
+    <Rect x={-60} y={-60} width={480} height={400} fill="url(#sceneGround)"/>
     <Ellipse cx={180} cy={201} rx={135} ry={35} fill="#0C0907" opacity={.65}/>
     {faces.map((f,i)=><Polygon key={i} points={f.points} fill={f.fill} stroke="#3F3328" strokeWidth={.45} strokeLinejoin="round"/>)}
     {showMarkers&&markers.map(([x,y],i)=><G key={i} onPress={()=>onSelect(i)} accessibilityLabel={stationNames[i]}><Path d={'M'+x+' '+(y-10)+'V'+y} stroke="#E5C78C" strokeWidth={1.4}/><Circle cx={x} cy={y-19} r={12} fill={station===i?'#E5C78C':'#211913'} stroke="#E5C78C" strokeWidth={1.3}/><SvgText x={x} y={y-15} fontSize={10} fontWeight="bold" textAnchor="middle" fill={station===i?'#211913':'#FFF4DF'}>{String(i+1)}</SvgText></G>)}
