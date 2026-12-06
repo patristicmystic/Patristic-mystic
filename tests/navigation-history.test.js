@@ -38,3 +38,14 @@ test('ordinary navigate actions, route focus and repeated current tab preserve e
  assert.deepEqual(actual,['BibleTab','ChatWithFathers','BibleTab','Home']);
  assert.equal(router.getStateForAction(state,CommonActions.goBack(),config),null);
 });
+
+test('targeted tab back action pops exactly one prior visit and never invents Today',()=>{
+ const router=chronologicalRouter({backBehavior:'history'});
+ let state=router.getInitialState(config);
+ for(const name of ['BookTab','ChatWithFathers','AccountTab'])state=router.getStateForAction(state,{...TabActions.jumpTo(name),target:state.key},config);
+ for(const name of ['ChatWithFathers','BookTab','Home']){
+  state=router.getStateForAction(state,{...CommonActions.goBack(),target:state.key},config);
+  assert.ok(state);assert.equal(state.routes[state.index].name,name);
+ }
+ assert.equal(router.getStateForAction(state,{...CommonActions.goBack(),target:state.key},config),null);
+});
