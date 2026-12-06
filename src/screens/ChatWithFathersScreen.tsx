@@ -14,7 +14,7 @@ import {canPopTab,popTab} from '../navigation/tabBack';
 import {useIsFocused} from '@react-navigation/native';
 import React, { useState, useRef, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {View,Text,TextInput,ScrollView,Pressable,KeyboardAvoidingView,Keyboard,Modal,ActivityIndicator,Platform,Image,useWindowDimensions,AccessibilityInfo} from 'react-native';
+import {View,Text,TextInput,ScrollView,Pressable,Keyboard,Dimensions,Modal,ActivityIndicator,Platform,Image,useWindowDimensions,AccessibilityInfo} from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/Auth';
 import type { RootState, AppDispatch } from '@store/index';
@@ -128,14 +128,15 @@ function FathersStudy({navigation,route}:any) {
  const [menuOpen,setMenuOpen]=useState(false);
  const answerOffsets=useRef<Record<string,number>>({});
  const nextAnswer=useRef<string|null>(null);
- const [keyboardOpen,setKeyboardOpen]=useState(false);
+ const [keyboardOpen,setKeyboardOpen]=useState(false);const [keyboardInset,setKeyboardInset]=useState(0);
  const [viewportHeight,setViewportHeight]=useState(0);
  const keyboardOpenRef=useRef(false);
  const composerRef=useRef<React.ComponentRef<typeof TextInput>>(null);const pendingSource=useRef<(()=>void)|null>(null);
  useEffect(()=>{
-  const show=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillShow':'keyboardDidShow',()=>{keyboardOpenRef.current=true;setKeyboardOpen(true);nextAnswer.current=null;});
-  const hide=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillHide':'keyboardDidHide',()=>{keyboardOpenRef.current=false;setKeyboardOpen(false)});
-  return ()=>{show.remove();hide.remove();};
+  const show=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillShow':'keyboardDidShow',e=>{keyboardOpenRef.current=true;setKeyboardOpen(true);nextAnswer.current=null;if(Platform.OS==='ios'){Keyboard.scheduleLayoutAnimation(e);setKeyboardInset(Math.max(0,Dimensions.get('screen').height-e.endCoordinates.screenY));}});
+  const frame=Platform.OS==='ios'?Keyboard.addListener('keyboardWillChangeFrame',e=>{Keyboard.scheduleLayoutAnimation(e);const inset=Math.max(0,Dimensions.get('screen').height-e.endCoordinates.screenY);setKeyboardInset(inset);keyboardOpenRef.current=inset>0;setKeyboardOpen(inset>0);}):undefined;
+  const hide=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillHide':'keyboardDidHide',e=>{if(Platform.OS==='ios')Keyboard.scheduleLayoutAnimation(e);keyboardOpenRef.current=false;setKeyboardOpen(false);setKeyboardInset(0);});
+  return ()=>{show.remove();hide.remove();frame?.remove();};
  },[]);
 
   const dispatch = useDispatch<AppDispatch>();
@@ -240,7 +241,7 @@ function FathersStudy({navigation,route}:any) {
    }}/></View>
    <Modal visible={focused&&!showFatherGallery} presentationStyle="fullScreen" animationType={reduceMotion?'none':'fade'} onRequestClose={close} onDismiss={deliverSource}>
     <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}>
-     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,backgroundColor:c.background}}>
+     <View style={{flex:1,minHeight:0,backgroundColor:c.background,paddingBottom:Platform.OS==='ios'?keyboardInset:0}}>
       <SafeAreaView {...swipeBack} edges={keyboardOpen?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
        <View style={{flex:1,minHeight:0,width:'100%',maxWidth:850,alignSelf:'center'}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:7,borderBottomWidth:1,borderColor:c.border,overflow:'hidden'}}>
@@ -285,7 +286,7 @@ function FathersStudy({navigation,route}:any) {
           <Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='live'?'BEGIN A CONVERSATION':'ASK A STUDY QUESTION'}</Text>
           {(starters[profile]||['What is union with God?','What should I study?']).map(q=><Pressable key={q} accessibilityRole="button" disabled={loading||(mode==='live'&&(!session||!consent))} onPress={()=>{setInputText(q);setDetails(false);composerRef.current?.focus()}} style={({pressed})=>({padding:13,minHeight:52,borderWidth:1,borderColor:c.border,borderRadius:14,backgroundColor:c.panel,opacity:pressed?.7:1,flexDirection:'row',alignItems:'center',gap:12})}><Text style={{...d.type.body,fontSize:15,lineHeight:22,color:c.text,flex:1}}>{q}</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></Pressable>)}
          </View>}
-         {messages.map(msg=><View key={msg.id} onLayout={e=>{if(msg.role==='father')showAnswer(msg.id,e.nativeEvent.layout.y)}} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'86%':'100%',maxWidth:700,gap:8,minHeight:msg.id===latestId&&!loading&&!keyboardOpen?Math.max(0,viewportHeight-32):undefined}}>
+         {messages.map(msg=><View key={msg.id} onLayout={e=>{if(msg.role==='father')showAnswer(msg.id,e.nativeEvent.layout.y)}} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'86%':'100%',maxWidth:700,gap:8,minHeight:undefined}}>
           {msg.role==='father'&&<Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='library'?'SCRIPTURE & TRADITION':(person?.name||'Historical teacher')+' · AI'}</Text>}
           <View style={{padding:msg.role==='user'?15:17,borderRadius:24,borderCurve:'continuous',overflow:'hidden',backgroundColor:msg.role==='user'?c.raised:c.panel,borderWidth:1,borderColor:msg.role==='user'?c.border:c.heroLine}}>
            {msg.role==='father'&&<><View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:5}}>{portrait?<Image source={portrait} resizeMode="contain" style={{width:48,height:48,borderRadius:24,backgroundColor:c.quiet,borderWidth:1,borderColor:c.gold}}/>:<BrandMark size={44}/>}<Text style={[d.type.section,{color:c.gold,flex:1}]}>{mode==='library'?'A Patristic Study':'Historical dialogue'}</Text></View><SacredDivider/></>}
@@ -322,7 +323,7 @@ function FathersStudy({navigation,route}:any) {
         </View>:<View style={{padding:12,borderTopWidth:1,borderColor:c.border}}>{action('Sign in to begin the conversation ›',openAccount)}</View>}
        </View>
       </SafeAreaView>
-     </KeyboardAvoidingView>
+     </View>
     </SafeAreaProvider>
    </Modal>
   </>;
