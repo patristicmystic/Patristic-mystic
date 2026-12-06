@@ -4,7 +4,7 @@ Date: 2026-12-06. Development candidate only. No store submission or paid native
 
 ## Automated checks
 - [x] School of Sonship candidate 96956d0: GitHub Actions run 47672444495 succeeded.
-- [ ] Exact current candidate: successful typecheck, regression suite, security audit, iOS export and route checks.
+- [x] Latest code-bearing candidate `9315d76bb5ef1d7f9778c825ad8daf6076b09860`: Actions run 47672697151 passed pinned navigation check, exact lockfile install, TypeScript, 176/176 source regression tests, upstream chronological navigation verification, iOS JavaScript/assets export, and runtime high/critical audit gate. Runtime: 3 moderate, 0 high, 0 critical; full dependency install reports 8 moderate and 6 high (including development dependencies). Documentation-only successor 9ed1a03 has no separate run; this evidence does not establish native-device acceptance.
 - [ ] Run `npm run qa:local` in the existing owner checkout with dependencies installed. This regenerates derived local content and runs checks; it does not build or submit a native binary.
 - [ ] Run `npm run qa:private` against the approved private library export or both separate files; compare actual text to approved author editions. A structural pass alone does not establish fidelity.
 
