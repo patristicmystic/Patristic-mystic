@@ -20,13 +20,13 @@ function equal(a:Uint8Array,b:Uint8Array){return a.length===b.length&&a.every((v
 async function openSlot(slot:Slot):Promise<Installed>{
  const file=epubFile(slot);if(!file.exists||file.size>EPUB_MAX_BYTES)throw Error('Saved EPUB is unavailable.');
  const edition=parseAuthorEpub(await file.bytes()),cover=coverFile(slot);
- if(!cover.exists||cover.size!==edition.cover.length||!equal(await cover.bytes(),edition.cover)){cover.create({overwrite:true});await cover.write(edition.cover);if(!equal(await cover.bytes(),edition.cover))throw Error('Could not save original cover.');}
+ if(!cover.exists||cover.size!==edition.cover.length||!equal(await cover.bytes(),edition.cover)){await cover.create({overwrite:true});await cover.write(edition.cover);if(!equal(await cover.bytes(),edition.cover))throw Error('Could not save original cover.');}
  return {edition,coverUri:cover.uri};
 }
 export function useEpubEdition(){
  const [installed,setInstalled]=useState<Installed|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  const alive=useRef(true);
- useEffect(()=>{alive.current=true;void (async()=>{try{const slot=await AsyncStorage.getItem(slotKey);if(slot==='a'||slot==='b'){let result:Installed;try{result=await openSlot(slot);}catch{result=await openSlot(slot==='a'?'b':'a');}if(alive.current)setInstalled(result);}}catch{if(alive.current)setNotice('Saved ebook could not be opened. Import your original EPUB again.');}finally{if(alive.current)setReady(true);}})();return()=>{alive.current=false;};},[]);
+ useEffect(()=>{alive.current=true;void (async()=>{try{const slot=await AsyncStorage.getItem(slotKey);if(slot==='a'||slot==='b'){let result:Installed;try{result=await openSlot(slot);}catch{const fallback=slot==='a'?'b':'a';result=await openSlot(fallback);if(alive.current)await AsyncStorage.setItem(slotKey,fallback);}if(alive.current)setInstalled(result);}}catch{if(alive.current)setNotice('Saved ebook could not be opened. Import your original EPUB again.');}finally{if(alive.current)setReady(true);}})();return()=>{alive.current=false;};},[]);
  async function install(){
   if(installing||!ready)return;installing=true;setBusy(true);setNotice('');
   try{
@@ -38,7 +38,7 @@ export function useEpubEdition(){
    if(installed){const approved=await new Promise<boolean>(resolve=>Alert.alert('Replace the installed ebook?','Your separate audiobook, print edition and journal will remain unchanged.',[{text:'Cancel',style:'cancel',onPress:()=>resolve(false)},{text:'Replace',onPress:()=>resolve(true)}],{cancelable:false}));if(!approved)return;}
    if(!alive.current)return;
    const active=await AsyncStorage.getItem(slotKey),target:Slot=active==='a'?'b':'a',out=epubFile(target);
-   out.create({overwrite:true});await out.write(bytes);
+   await out.create({overwrite:true});await out.write(bytes);
    if(!equal(await out.bytes(),bytes))throw Error('The original ebook could not be saved exactly.');
    const result=await openSlot(target);if(!alive.current)return;
    await AsyncStorage.setItem(slotKey,target);if(alive.current){setInstalled(result);setNotice('Ebook installed. Original cover, chapter links and formatted text are available offline.');}
@@ -76,7 +76,7 @@ function EpubReader({installed,owner,onClose}:{installed:Installed;owner:string;
  }
  const turn=(dir:-1|1)=>view.current?.injectJavaScript('window.pmTurn&&window.pmTurn('+dir+');true;');
  const action=(label:string,fn:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} onPress={fn} style={{minHeight:44,minWidth:44,justifyContent:'center',alignItems:'center',paddingHorizontal:8,opacity:disabled?.35:1}}><Text style={{color:colors.accent,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
- return <Modal animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>{if(panel)setPanel(null);else{if(ready)save();onClose();}}}><SafeAreaProvider style={{flex:1,backgroundColor:colors.bg}}><SafeAreaView edges={['top','bottom','left','right']} style={{flex:1,backgroundColor:colors.bg}}>
+ return <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>{if(panel)setPanel(null);else{if(ready)save();onClose();}}}><SafeAreaProvider style={{flex:1,backgroundColor:colors.bg}}><SafeAreaView edges={['top','bottom','left','right']} style={{flex:1,backgroundColor:colors.bg}}>
   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4,paddingHorizontal:10,borderBottomWidth:1,borderColor:colors.line}}>
    {action('‹ Library',()=>{if(ready)save();onClose();})}
    <View style={{flex:1,alignItems:'center'}}><Text numberOfLines={1} style={{color:colors.text,fontSize:13,fontWeight:'500'}}>{quiet?'Reading':edition.title}</Text></View>
@@ -95,15 +95,15 @@ function EpubReader({installed,owner,onClose}:{installed:Installed;owner:string;
 }
 export function EpubFeaturedBook({library,owner,legacyCover,onReadText,onListen,onPrint}:{library:EpubLibraryState;owner:string;legacyCover?:string|null;onReadText?:()=>void;onListen?:()=>void;onPrint:()=>void}){
  const {colors:c}=useAppearance(),{width,fontScale}=useWindowDimensions();const [reader,setReader]=useState(false),[settings,setSettings]=useState(false),[actualWidth,setActualWidth]=useState(0);
- const {installed,ready,busy,notice,install}=library;const wide=actualWidth>=520&&fontScale<=1.2,coverWidth=Math.max(100,Math.min(wide?205:160,actualWidth?actualWidth*.48:width*.42));
+ const {installed,ready,busy,notice,install}=library;const wide=actualWidth>=320&&fontScale<=1.2,coverWidth=Math.max(100,Math.min(wide?205:175,actualWidth?actualWidth*(wide?.36:.48):width*.42));
  const control=(label:string,fn:()=>void,primary=false,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} onPress={fn} style={({pressed})=>({minHeight:48,padding:12,borderRadius:14,alignItems:'center',justifyContent:'center',backgroundColor:primary?'#F4CB70':'transparent',borderWidth:1,borderColor:'#B88B43',opacity:disabled?.5:pressed?.75:1,flexGrow:primary?0:1})}><Text style={{color:primary?'#201A0D':'#F4CB70',fontWeight:'600',textAlign:'center'}}>{label}</Text></Pressable>;
  return <View onLayout={e=>setActualWidth(e.nativeEvent.layout.width)} style={{gap:16,borderRadius:24,padding:18,borderWidth:1,borderColor:c.heroLine,backgroundColor:c.hero}}>
   <Text style={[d.type.eyebrow,{color:'#F4CB70'}]}>FEATURED VOLUME</Text>
   <View style={{flexDirection:wide?'row':'column',gap:16,alignItems:'center'}}>
    {installed?<Pressable accessibilityRole="button" accessibilityLabel="Open A House Not Made with Hands ebook" onPress={()=>setReader(true)} style={{width:coverWidth,aspectRatio:1600/2319,borderRadius:5,backgroundColor:'#DCC69E',shadowColor:'#000',shadowOpacity:.4,shadowRadius:14,shadowOffset:{width:0,height:8},elevation:4}}><Image accessibilityLabel="Original EPUB cover by Alberto Carlesimo" source={{uri:installed.coverUri}} resizeMode="contain" style={{width:'100%',height:'100%',borderRadius:5}}/></Pressable>:<ActualBookCover cover={legacyCover} width={coverWidth}/>}
-   <View style={{gap:5,flex:wide?1:undefined,alignItems:wide?'flex-start':'center'}}><Text style={[d.type.title,{color:'#FFF5DF',textAlign:wide?'left':'center'}]}>A House Not Made with Hands</Text><Text style={{fontFamily:'Georgia',fontSize:17,color:'#F4CB70'}}>From Adam to Christ</Text><Text style={{fontSize:14,color:'#D1C4A8'}}>Alberto Carlesimo</Text><Text style={{fontSize:12,color:'#D1C4A8'}}>{installed?'Original EPUB · Available offline':'19 chapters · Original ebook available to import'}</Text></View>
+   <View style={{gap:5,flex:wide?1:undefined,alignItems:wide?'flex-start':'center'}}><Text style={[d.type.section,{color:'#FFF5DF',textAlign:wide?'left':'center'}]}>A House Not Made with Hands</Text><Text style={{fontFamily:'Georgia',fontSize:17,color:'#F4CB70'}}>From Adam to Christ</Text><Text style={{fontSize:14,color:'#D1C4A8'}}>Alberto Carlesimo</Text><Text style={{fontSize:12,color:'#D1C4A8'}}>{installed?'Original EPUB · Available offline':'19 chapters · Original ebook available to import'}</Text></View>
   </View>
-  {installed?control('Read ebook',()=>setReader(true),true):control(busy?'Installing EPUB…':'Import original EPUB from Files',()=>void install(),true,!ready||busy)}
+  {installed?control('Read / continue ebook',()=>setReader(true),true):control(busy?'Installing EPUB…':'Import original EPUB from Files',()=>void install(),true,!ready||busy)}
   <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{onListen&&control('Listen',onListen)}{control('Print edition',onPrint)}{!installed&&onReadText&&control('Read text',onReadText)}</View>
   {installed&&<Pressable accessibilityRole="button" accessibilityState={{expanded:settings}} onPress={()=>setSettings(v=>!v)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:'#D1C4A8',textAlign:'center'}}>Edition options {settings?'−':'+'}</Text></Pressable>}
   {installed&&settings&&<View style={{gap:8}}>{onReadText&&control('Open text and study tools',onReadText)}{control(busy?'Installing…':'Replace original EPUB',()=>void install(),false,busy)}</View>}
