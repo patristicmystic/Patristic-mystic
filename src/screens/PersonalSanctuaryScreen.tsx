@@ -59,7 +59,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  const [body,setBody]=useState('');
  const [editing,setEditing]=useState<string|null>(null);const newEntryId=useRef('');
  const [query,setQuery]=useState('');
- const [filter,setFilter]=useState('All');
+ const [filter,setFilter]=useState('All');const [filterOpen,setFilterOpen]=useState(false);const [categoriesOpen,setCategoriesOpen]=useState(false);
  const [notice,setNotice]=useState('');
  const [ready,setReady]=useState(false);
  const [restoreAttempt,setRestoreAttempt]=useState(0);
@@ -130,8 +130,8 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  async function save(){
   if(!ready||!draftReady||busy)return;
   if(writeLock.current||copyLock.current)return;
-  if(!title.trim()||!body.trim()){
-   setNotice('Enter a title and journal reflection.');
+  if(!body.trim()){
+   setNotice('Write your reflection before saving.');
    return;
   }
   const now=new Date().toISOString();
@@ -139,7 +139,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
   if(editing&&!existing){setNotice('The original entry is no longer available. Discard this recovered edit before creating another entry.');return;}
   const item:Entry={
    id:existing?.id||(newEntryId.current||(newEntryId.current=Date.now().toString()+Math.random().toString(36).slice(2))),
-   category,title:title.trim(),body:body.trim(),
+   category,title:title.trim()||body.trim().split(/\s+/).slice(0,8).join(' ').slice(0,120),body:body.trim(),
    created:existing?.created||now,updated:now
   };
   const next=[item,...entries.filter(x=>x.id!==item.id)];
@@ -170,7 +170,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  const localBack=section==='write'||!!deleting||backup;
  useLayoutEffect(()=>{navigation.setOptions({gestureEnabled:!localBack});return()=>navigation.setOptions({gestureEnabled:true});},[navigation,localBack]);
  const edge=useEdgeBack(focused&&localBack,()=>{if(busy)return;if(deleting){setDeleting(null);return;}if(section==='write'){setSection('journal');return;}if(backup)setBackup(false);});
- return <Page edgeHandlers={edge}>
+ return <Page edgeHandlers={edge} adjustKeyboard>
   <View style={{gap:8}}>
    <Text style={S.eyebrow}>PRAYER · REFLECTION · STUDY</Text>
    <Text accessibilityRole="header" style={[d.type.display,{color:c.text}]}>My Sanctuary</Text>
@@ -189,21 +189,22 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
     {editing?'Edit Reflection':'New Reflection'}
    </Text>
 
-   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:categoriesOpen}} onPress={()=>setCategoriesOpen(v=>!v)} style={{minHeight:44,justifyContent:'center'}}><Text style={S.body}>Category: {category} {categoriesOpen?'−':'⌄'}</Text></Pressable>
+   {categoriesOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
     {categories.map(c=>
      <Pressable key={c}
       accessibilityRole="button" accessibilityState={{selected:c===category}}
       style={[S.chip,c===category&&{borderColor:'#dbb578'}]}
-      onPress={()=>setCategory(c)}>
+      onPress={()=>{setCategory(c);setCategoriesOpen(false);}}>
       <Text style={S.body}>{c}</Text>
      </Pressable>)}
-   </View>
+   </View>}
 
    {['Spiritual Encounter','Dream or spiritual impression','Testimony'].includes(category)&&<View style={{gap:8,padding:12,borderRadius:16,backgroundColor:c.porphyryWash}}><Text style={S.eyebrow}>DISCERNMENT · EDITORIAL PROMPTS</Text><Text style={S.body}>Record what you experienced separately from your interpretation. Test impressions in light of Scripture, Christ’s character and wise counsel. Do not treat an impression as automatically authoritative.</Text><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{book:'1JN',chapter:'4',verse:'1'}})} style={S.chip}><Text style={S.body}>Read 1 John 4:1 ›</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('BibleLibrary',{studyReference:{book:'1TH',chapter:'5',verse:'21'}})} style={S.chip}><Text style={S.body}>Read 1 Thessalonians 5:21 ›</Text></Pressable></View>}
    <TextInput style={S.input}
     editable={!busy&&draftReady} value={title}
     onChangeText={setTitle}
-    maxLength={200} placeholder="Give your reflection a title"
+    maxLength={200} placeholder="Title (optional)"
     placeholderTextColor="#b8a88f"/>
 
    <TextInput style={[S.input,{
@@ -232,15 +233,16 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
    placeholder="Search your journal"
    placeholderTextColor="#b8a88f"/>
 
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+  <Pressable accessibilityRole="button" accessibilityState={{expanded:filterOpen}} onPress={()=>setFilterOpen(v=>!v)} style={{minHeight:44,justifyContent:'center'}}><Text style={S.body}>Filter: {filter} {filterOpen?'−':'⌄'}</Text></Pressable>
+  {filterOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
    {['All',...categories].map(c=>
     <Pressable key={c}
      accessibilityRole="button" accessibilityState={{selected:filter===c}}
      style={[S.chip,filter===c&&{borderColor:'#dbb578'}]}
-     onPress={()=>setFilter(c)}>
+     onPress={()=>{setFilter(c);setFilterOpen(false);}}>
      <Text style={S.body}>{c}</Text>
     </Pressable>)}
-  </View>
+  </View>}
 
   {!ready&&!notice&&<Text style={S.muted}>Loading your reflections…</Text>}
   {ready&&!filtered.length&&<View style={S.card}><Text style={S.heading}>{entries.length?'No matching reflections':'Begin your journal'}</Text><Text style={S.muted}>{entries.length?'Try a different search or category.':'Save a prayer, encounter or Scripture reflection to revisit later.'}</Text>{!entries.length&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>setSection('write')}><Text style={S.body}>Write your first reflection ›</Text></Pressable>}</View>}
