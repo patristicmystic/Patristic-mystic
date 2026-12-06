@@ -41,3 +41,19 @@ test('TVT OSIS cross references preserve numbered book names and ranges',()=>{
 });
 
 test('TVT structural validator rejects redistributed chapter counts and malformed optional metadata',()=>{const {parseTVTExport}=load('../src/data/privateLibrary.ts');for(const mutate of [d=>{d.tvt.books[0].chapters--;d.tvt.books[1].chapters++;},d=>{d.tvt.verses[0].notes=[null]},d=>{d.tvt.verses[0].xrefs=[{}]},d=>{d.tvt.verses[0].segments=[null]}]){const d=fixture();mutate(d);assert.throws(()=>parseTVTExport(d.tvt));}const d=fixture();assert.equal(Object.keys(parseTVTExport(d.tvt).details).length,7953);});
+
+test('separate private content check rejects missing and malformed sources without writing anything',()=>{
+ const {checkSeparate}=require('../scripts/install-private-library.cjs'),os=require('node:os');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'pm-check-'));
+ try{
+  assert.throws(()=>checkSeparate(root),/requires both/);
+  const d=fixture(),book=path.join(root,'Patristic_Mystic_Complete_Book.json'),tvt=path.join(root,'private-scripture','TVT-NT.json');
+  fs.writeFileSync(book,JSON.stringify(d.book));assert.throws(()=>checkSeparate(root),/requires both/);
+  fs.mkdirSync(path.dirname(tvt));fs.writeFileSync(tvt,JSON.stringify(d.tvt));
+  const original=fs.readFileSync(book,'utf8');
+  assert.deepEqual(checkSeparate(root),{sections:36,verses:7953,edition:'test'});
+  assert.equal(fs.readFileSync(book,'utf8'),original);
+  d.tvt.verses.pop();fs.writeFileSync(tvt,JSON.stringify(d.tvt));assert.throws(()=>checkSeparate(root));
+  fs.writeFileSync(tvt,JSON.stringify(fixture().tvt));d.book.tracks.pop();fs.writeFileSync(book,JSON.stringify(d.book));assert.throws(()=>checkSeparate(root));
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
