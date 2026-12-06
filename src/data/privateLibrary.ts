@@ -1,5 +1,4 @@
-import {parseAudiobook,type Audiobook} from './audiobook';
-import {isCompleteBook} from './bundledBook';
+import {parseAudiobook,isCompleteBook,type Audiobook} from './audiobook';
 import {canonicalBook,isNewTestament} from './scriptureBooks';
 import type {Corpus,TVTDetail} from './scriptureCorpus';
 
