@@ -63,16 +63,16 @@ function BibleReader({route,navigation}:any){
  React.useEffect(()=>{if(!focused)setAutoChapter(null);},[focused]);
  const [size,setSize]=useState(20);
  const [sizeReady,setSizeReady]=useState(false);
- const sizeKey=scoped('pm.scripture.font',owner);
+ const sizeKey=scoped('pm.scripture.font',owner);const sizeRef=useRef(size);const fontWrites=useRef(Promise.resolve());
  const [reduceMotion,setReduceMotion]=useState(true);
- React.useEffect(()=>{let active=true;AsyncStorage.getItem(sizeKey).then(raw=>{const n=Number(raw);if(active&&Number.isFinite(n)&&n>=16&&n<=32)setSize(n)}).catch(()=>{}).finally(()=>{if(active)setSizeReady(true)});return()=>{active=false}},[sizeKey]);
+ React.useEffect(()=>{let active=true;AsyncStorage.getItem(sizeKey).then(raw=>{const n=Number(raw);if(active&&Number.isFinite(n)&&n>=16&&n<=32){sizeRef.current=n;setSize(n)}}).catch(()=>{}).finally(()=>{if(active)setSizeReady(true)});return()=>{active=false}},[sizeKey]);
  React.useEffect(()=>{let active=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(active)setReduceMotion(v)}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{active=false;sub.remove()}},[]);
- function adjustSize(delta:number){if(!sizeReady)return;const next=Math.max(16,Math.min(32,size+delta));setSize(next);void AsyncStorage.setItem(sizeKey,String(next)).catch(()=>{});}
+ function adjustSize(delta:number){if(!sizeReady)return;const next=Math.max(16,Math.min(32,sizeRef.current+delta));sizeRef.current=next;setSize(next);fontWrites.current=fontWrites.current.catch(()=>{}).then(()=>AsyncStorage.setItem(sizeKey,String(next))).catch(()=>setNotice('Unable to save Scripture text size.'));}
  const [authorStudio,setAuthorStudio]=useState(false);
  const [toolsOpen,setToolsOpen]=useState(false);
  const [focusReading,setFocusReading]=useState(true);
 
- const {width}=useWindowDimensions();
+ const {width,fontScale}=useWindowDimensions();const stackedReader=width<360||fontScale>=1.4;
  const {colors:c,dark}=useAppearance();
  const [parallel,setParallel]=useState(false);
  const [comparisonEdition,setComparisonEdition]=useState<string|null>(null);
@@ -279,7 +279,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
 
  return <NativeView {...readerEdge} style={{flex:1,minHeight:0,backgroundColor:c.background}}><Page scrollRef={readerScroll} onContentSizeChange={positionVerse} key={targetKey}>
   <View style={{gap:12}}>
-   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text accessibilityRole="header" style={{...d.type.title,color:c.text,flex:1}}>Scripture</Text><Pressable accessibilityRole="button" accessibilityState={{expanded:readingSettings||!focusReading}} onPress={()=>{if(!focusReading){changeMode('Read');setReadingSettings(false);setShowSaved(false);setSearched(false);}else setReadingSettings(v=>!v);}} style={{minHeight:44,paddingHorizontal:12,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{readingSettings||!focusReading?'Close tools −':'Reading tools +'}</Text></Pressable></View>{!hasTVT&&toolsOpen&&<PrivateLibraryImport compact/>}
+   <View style={{flexDirection:stackedReader?'column':'row',alignItems:stackedReader?'flex-start':'center',justifyContent:'space-between',gap:8}}><Text accessibilityRole="header" style={{...d.type.title,color:c.text,flex:stackedReader?0:1}}>Scripture</Text><Pressable accessibilityRole="button" accessibilityState={{expanded:readingSettings||!focusReading}} onPress={()=>{if(!focusReading){changeMode('Read');setReadingSettings(false);setShowSaved(false);setSearched(false);}else setReadingSettings(v=>!v);}} style={{minHeight:44,paddingHorizontal:12,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{readingSettings||!focusReading?'Close tools −':'Reading tools +'}</Text></Pressable></View>{!hasTVT&&toolsOpen&&<PrivateLibraryImport compact/>}
    <ChapterSwipeRow enabled={chapterSwipeEnabled} chapterKey={chapterKey} onChapter={moveChapter} style={{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap',borderBottomWidth:1,borderColor:c.border,paddingVertical:4}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0||plansOpen} onPress={()=>moveChapter(-1)} style={{width:44,minHeight:44,alignItems:'center',justifyContent:'center',opacity:(index<=0||plansOpen)?.3:1}}><Text style={{color:c.gold,fontSize:25}}>‹</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={'Choose passage, '+title(book)+' '+chapter} onPress={()=>setSelecting(v=>!v)} style={{flexGrow:1,flexShrink:1,minWidth:80,minHeight:48,justifyContent:'center',paddingHorizontal:8}}><Text style={[d.type.section,{color:c.text}]}>{title(book)} {chapter} <Text style={{color:c.gold}}>⌄</Text></Text></Pressable>
@@ -289,7 +289,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
    {chapterSwipeEnabled&&<NativeText style={{color:c.muted,fontSize:12,textAlign:'center'}}>Swipe Scripture left or right for chapters · tap a verse number to highlight</NativeText>}
    {editionsOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{publicEditions.map(e=><Pressable key={e} accessibilityRole="button" onPress={()=>{changeEdition(e);setEditionsOpen(false)}} style={S.chip}><Text style={S.body}>{e}</Text></Pressable>)}</View>}
    {(readingSettings||!focusReading||plansOpen)&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:4,alignItems:'center',padding:4,borderRadius:22,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}>{[['Read',()=>changeMode('Read'),focusReading&&!plansOpen],['Study',()=>changeMode('Study'),!focusReading&&toolsOpen&&!parallel&&!plansOpen],['Compare',()=>changeMode('Compare'),parallel],['Plans',()=>changeMode('Plans'),plansOpen]].map(([label,fn,selected])=><Pressable key={String(label)} accessibilityRole="button" accessibilityState={{selected:!!selected}} onPress={fn as ()=>void} style={{flexGrow:1,minHeight:44,paddingHorizontal:10,borderRadius:18,alignItems:'center',justifyContent:'center',backgroundColor:selected?c.raised:'transparent'}}><Text style={[S.body,{fontSize:14,color:selected?c.gold:c.text,fontWeight:selected?'600':'400'}]}>{String(label)}</Text></Pressable>)}</View>}
-   {readingSettings&&!plansOpen&&<View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={size<=16} style={[S.chip,{opacity:size<=16?.4:1}]} onPress={()=>adjustSize(-2)}><Text style={S.body}>A−</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={size>=32} style={[S.chip,{opacity:size>=32?.4:1}]} onPress={()=>adjustSize(2)}><Text style={S.body}>A+</Text></Pressable></View>}
+   {readingSettings&&!plansOpen&&<View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={!sizeReady||size<=16} style={[S.chip,{opacity:!sizeReady||size<=16?.4:1}]} onPress={()=>adjustSize(-2)}><Text style={S.body}>A−</Text></Pressable><NativeText accessibilityLiveRegion="polite" style={{color:c.muted,fontSize:14}}>{sizeReady?size+' pt':'Loading…'}</NativeText><Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={!sizeReady||size>=32} style={[S.chip,{opacity:!sizeReady||size>=32?.4:1}]} onPress={()=>adjustSize(2)}><Text style={S.body}>A+</Text></Pressable></View>}
    {passagePicker}
   </View>
   {plansOpen?<ReadingPlans owner={owner} onRead={openVerse}/>:<>
@@ -381,8 +381,8 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
    Chapter comparison. Verse numbering and textual
    divisions may differ between editions.
   </Text>}
-  <ChapterSwipeRow enabled={chapterSwipeEnabled} chapterKey={chapterKey} onChapter={moveChapter} onLayout={focusVerse?e=>recordVerseLayout('outer',e.nativeEvent.layout.y):undefined} style={{flexDirection:parallel&&width>=760?'row':'column',gap:16,width:'100%',maxWidth:parallel?1100:760,alignSelf:'center'}}>
-   <View onLayout={focusVerse?e=>recordVerseLayout('column',e.nativeEvent.layout.y):undefined} style={[S.card,{flex:1,paddingHorizontal:width>=760?28:4,gap:11},!parallel&&{backgroundColor:c.background,borderWidth:0,paddingVertical:6}]}>
+  <ChapterSwipeRow enabled={chapterSwipeEnabled} chapterKey={chapterKey} onChapter={moveChapter} onLayout={focusVerse?e=>recordVerseLayout('outer',e.nativeEvent.layout.y):undefined} style={{flexDirection:parallel&&width>=760&&!stackedReader?'row':'column',gap:16,width:'100%',maxWidth:parallel?1100:760,alignSelf:'center'}}>
+   <View onLayout={focusVerse?e=>recordVerseLayout('column',e.nativeEvent.layout.y):undefined} style={[S.card,{flex:1,paddingHorizontal:width>=760&&!stackedReader?28:4,gap:11},!parallel&&{backgroundColor:c.background,borderWidth:0,paddingVertical:6}]}>
     <Text style={[d.type.eyebrow,{color:c.muted}]}>{edition==='KJV Reference'?'King James Version':edition}</Text>
     {parallel&&<Text style={S.heading}>{title(book)} {chapter}</Text>}
     {focusReading&&readingSettings&&<Text style={[d.type.supporting,{color:c.muted}]}>Tap a verse number to explore it.</Text>}
@@ -421,7 +421,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
    </View>}
   </ChapterSwipeRow>
 
-  <ChapterSwipeRow enabled={chapterSwipeEnabled} chapterKey={chapterKey} onChapter={moveChapter} style={{flexDirection:'row',justifyContent:'space-between',gap:8,alignItems:'center'}}>
+  <ChapterSwipeRow enabled={chapterSwipeEnabled} chapterKey={chapterKey} onChapter={moveChapter} style={{flexDirection:stackedReader?'column':'row',justifyContent:'space-between',gap:8,alignItems:'center'}}>
    <Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.card,{opacity:index<=0?.4:1}]}
     onPress={()=>moveChapter(-1)}>
     <Text style={S.body}>‹ Previous</Text>
