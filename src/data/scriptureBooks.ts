@@ -13,6 +13,8 @@ export function resolveBook<T>(edition:Record<string,T>,id:string){return Object
 export function findBook(input:string){const q=input.trim().toLowerCase();const id=Object.keys(labels).find(k=>labels[k].toLowerCase()===q||k.toLowerCase()===q);return id||aliases[q.toUpperCase()];}
 
 const ntOsis:Record<string,string>={Matt:'MAT',Mark:'MAR',Luke:'LUK',John:'JOH',Acts:'ACT',Rom:'ROM','1Cor':'1CO','2Cor':'2CO',Gal:'GAL',Eph:'EPH',Phil:'PHI',Col:'COL','1Thess':'1TH','2Thess':'2TH','1Tim':'1TI','2Tim':'2TI',Titus:'TIT',Phlm:'PHM',Heb:'HEB',Jas:'JAM','1Pet':'1PE','2Pet':'2PE','1John':'1JO','2John':'2JO','3John':'3JO',Jude:'JUD',Rev:'REV'};
+// Accept standard OSIS names or recognized canonical USFM identifiers; never guess a book identity.
+export function ntOsisBook(id:string):string|undefined{const code=Object.prototype.hasOwnProperty.call(ntOsis,id)?ntOsis[id]:canonicalBook(id);return isNewTestament(code)?code:undefined;}
 // TVT cross references use KJV/OSIS numbering. Do not silently interpret an
 // Old Testament OSIS verse as a Brenton Septuagint verse with the same number.
 export function ntCrossReference(reference:string){
