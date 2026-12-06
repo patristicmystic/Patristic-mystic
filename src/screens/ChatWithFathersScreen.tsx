@@ -133,8 +133,8 @@ function FathersStudy({navigation,route}:any) {
  const keyboardOpenRef=useRef(false);
  const composerRef=useRef<React.ComponentRef<typeof TextInput>>(null);
  useEffect(()=>{
-  const show=Keyboard.addListener('keyboardDidShow',()=>{keyboardOpenRef.current=true;setKeyboardOpen(true)});
-  const hide=Keyboard.addListener('keyboardDidHide',()=>{keyboardOpenRef.current=false;setKeyboardOpen(false)});
+  const show=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillShow':'keyboardDidShow',()=>{keyboardOpenRef.current=true;setKeyboardOpen(true);nextAnswer.current=null;});
+  const hide=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillHide':'keyboardDidHide',()=>{keyboardOpenRef.current=false;setKeyboardOpen(false)});
   return ()=>{show.remove();hide.remove();};
  },[]);
 
@@ -163,7 +163,7 @@ function FathersStudy({navigation,route}:any) {
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   useEffect(()=>{setListeningId(null);answerOffsets.current={};nextAnswer.current=null;scrollViewRef.current?.scrollTo({y:0,animated:false});},[thread]);
-  function positionNewAnswer(){const id=nextAnswer.current;if(!id||answerOffsets.current[id]===undefined||keyboardOpenRef.current)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(nextAnswer.current!==id||keyboardOpenRef.current)return;scrollViewRef.current?.scrollTo({y:Math.max(0,answerOffsets.current[id]-12),animated:false});}));}
+  function positionNewAnswer(){const id=nextAnswer.current;if(!id||answerOffsets.current[id]===undefined||keyboardOpenRef.current)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(nextAnswer.current!==id||keyboardOpenRef.current)return;nextAnswer.current=null;scrollViewRef.current?.scrollTo({y:Math.max(0,answerOffsets.current[id]-12),animated:false});}));}
   useEffect(()=>{if(!keyboardOpen)positionNewAnswer();},[keyboardOpen,viewportHeight,latestId]);
   function showAnswer(id:string,y:number){answerOffsets.current[id]=y;positionNewAnswer();}
   function latestAnswer(){nextAnswer.current=null;const answer=[...messages].reverse().find(m=>m.role==='father');if(answer&&answerOffsets.current[answer.id]!==undefined)scrollViewRef.current?.scrollTo({y:Math.max(0,answerOffsets.current[answer.id]-12),animated:!reduceMotion});}
@@ -283,7 +283,7 @@ function FathersStudy({navigation,route}:any) {
           <Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='live'?'BEGIN A CONVERSATION':'ASK A STUDY QUESTION'}</Text>
           {(starters[profile]||['What is union with God?','What should I study?']).map(q=><Pressable key={q} accessibilityRole="button" disabled={loading||(mode==='live'&&(!session||!consent))} onPress={()=>{setInputText(q);setDetails(false);composerRef.current?.focus()}} style={({pressed})=>({padding:13,minHeight:52,borderWidth:1,borderColor:c.border,borderRadius:14,backgroundColor:c.panel,opacity:pressed?.7:1,flexDirection:'row',alignItems:'center',gap:12})}><Text style={{...d.type.body,fontSize:15,lineHeight:22,color:c.text,flex:1}}>{q}</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></Pressable>)}
          </View>}
-         {messages.map(msg=><View key={msg.id} onLayout={e=>{if(msg.role==='father')showAnswer(msg.id,e.nativeEvent.layout.y)}} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'86%':'100%',maxWidth:700,gap:8,minHeight:msg.id===latestId&&!loading?Math.max(0,viewportHeight-32):undefined}}>
+         {messages.map(msg=><View key={msg.id} onLayout={e=>{if(msg.role==='father')showAnswer(msg.id,e.nativeEvent.layout.y)}} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'86%':'100%',maxWidth:700,gap:8,minHeight:msg.id===latestId&&!loading&&!keyboardOpen?Math.max(0,viewportHeight-32):undefined}}>
           {msg.role==='father'&&<Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='library'?'SCRIPTURE & TRADITION':(person?.name||'Historical teacher')+' · AI'}</Text>}
           <View style={{padding:msg.role==='user'?15:17,borderRadius:24,borderCurve:'continuous',overflow:'hidden',backgroundColor:msg.role==='user'?c.raised:c.panel,borderWidth:1,borderColor:msg.role==='user'?c.border:c.heroLine}}>
            {msg.role==='father'&&<><View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:5}}>{portrait?<Image source={portrait} resizeMode="contain" style={{width:48,height:48,borderRadius:24,backgroundColor:c.quiet,borderWidth:1,borderColor:c.gold}}/>:<BrandMark size={44}/>}<Text style={[d.type.section,{color:c.gold,flex:1}]}>{mode==='library'?'A Patristic Study':'Historical dialogue'}</Text></View><SacredDivider/></>}
