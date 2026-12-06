@@ -7,14 +7,20 @@ import {useAudioPlayer,useAudioPlayerStatus,setAudioModeAsync} from 'expo-audio'
 import Svg,{Path} from 'react-native-svg';
 import {earlyTeachings,originalPodcast,type EarlyTeaching} from '../data/earlyTeachings';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
+import {useAuth} from '../auth/Auth';
 const logo=require('../../assets/images/original-door.webp');
-const progressKey=(id:string)=>'pm.audio.position.v1.'+id;
+// Do not migrate the old device-wide listening history into an account.
+const progressKey=(owner:string,id:string)=>'pm.audio.position.v2.'+encodeURIComponent(owner)+'.'+id;
 type SavedPosition={position:number;duration:number;updatedAt:number};
 function parsePosition(raw:string|null):SavedPosition|null{try{const v=raw?JSON.parse(raw):null;return v&&Number.isFinite(v.position)&&v.position>=0&&Number.isFinite(v.duration)&&v.duration>0&&v.position<=v.duration&&Number.isFinite(v.updatedAt)?v:null}catch{return null}}
-function savePosition(id:string,value:SavedPosition){return AsyncStorage.setItem(progressKey(id),JSON.stringify(value));}
+function savePosition(owner:string,id:string,value:SavedPosition){return AsyncStorage.setItem(progressKey(owner,id),JSON.stringify(value));}
 function time(v:number){const t=Math.max(0,Math.floor(Number.isFinite(v)?v:0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
 
 export function AudioPlayer({episode,onClose}:{episode:EarlyTeaching;onClose:()=>void}){
+ const {session}=useAuth(),owner=session?.user.id||'guest';
+ return <ScopedAudioPlayer key={owner+':'+episode.id} owner={owner} episode={episode} onClose={onClose}/>;
+}
+function ScopedAudioPlayer({owner,episode,onClose}:{owner:string;episode:EarlyTeaching;onClose:()=>void}){
  const {colors:c}=useAppearance();
  const player=useAudioPlayer(episode.audio,{updateInterval:500});
  const status=useAudioPlayerStatus(player);
@@ -40,10 +46,10 @@ export function AudioPlayer({episode,onClose}:{episode:EarlyTeaching;onClose:()=
   if(!v.active||!Number.isFinite(v.position)||!Number.isFinite(v.duration)||v.duration<=0)return writeQueue.current;
   const atEnd=v.position>=v.duration-2;
   const next={position:atEnd?0:Math.max(0,Math.min(v.position,v.duration)),duration:v.duration,updatedAt:Date.now()};
-  writeQueue.current=writeQueue.current.catch(()=>{}).then(()=>savePosition(episode.id,next)).catch(()=>{});
+  writeQueue.current=writeQueue.current.catch(()=>{}).then(()=>savePosition(owner,episode.id,next)).catch(()=>{});
   return writeQueue.current;
  }
- useEffect(()=>{let active=true;AsyncStorage.getItem(progressKey(episode.id)).then(raw=>{if(active)setSaved(parsePosition(raw))}).catch(()=>{}).finally(()=>{if(active)setStorageReady(true)});return()=>{active=false}},[episode.id]);
+ useEffect(()=>{let active=true;AsyncStorage.getItem(progressKey(owner,episode.id)).then(raw=>{if(active)setSaved(parsePosition(raw))}).catch(()=>{}).finally(()=>{if(active)setStorageReady(true)});return()=>{active=false}},[owner,episode.id]);
  const [storageReady,setStorageReady]=useState(false);
  useEffect(()=>{
   if(!storageReady||!status.isLoaded||duration<=0||restoreStarted.current)return;
