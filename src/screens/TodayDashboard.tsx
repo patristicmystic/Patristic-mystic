@@ -109,7 +109,7 @@ function Dashboard({navigation}:any){
  const focused=useIsFocused();
  const dashboardBack=useEdgeBack(()=>focused&&page!=='Today',()=>switchPage('Today'));
  const edgeState=useRef({focused,page,drawerOpen,left:insets.left});edgeState.current={focused,page,drawerOpen,left:insets.left};
- const drawerEdge=useRef(PanResponder.create({onMoveShouldSetPanResponderCapture:(_,g)=>edgeState.current.focused&&edgeState.current.page==='Today'&&!edgeState.current.drawerOpen&&canStartEdgeBack(g,edgeState.current.left),onPanResponderTerminationRequest:()=>true,onPanResponderRelease:(_,g)=>{if(shouldFinishEdgeBack(g))setDrawerOpen(true);}})).current;
+ const [drawerEdge]=useState(()=>PanResponder.create({onMoveShouldSetPanResponderCapture:(_,g)=>edgeState.current.focused&&edgeState.current.page==='Today'&&!edgeState.current.drawerOpen&&canStartEdgeBack(g,edgeState.current.left),onPanResponderTerminationRequest:()=>true,onPanResponderRelease:(_,g)=>{if(shouldFinishEdgeBack(g))setDrawerOpen(true);}}));
  const scrollRef=useRef<React.ComponentRef<typeof Animated.ScrollView>>(null);
  function switchPage(next:string){setPage(next);scrollRef.current?.scrollTo({y:0,animated:false});}
  const [reduceMotion,setReduceMotion]=useState(true);
@@ -145,11 +145,13 @@ function Dashboard({navigation}:any){
 
  const [wordOpen,setWordOpen]=useState(false);const [dailyPrompt,setDailyPrompt]=useState<ReturnType<typeof patristicMysticWord>|null>(null);
  const dateKey=localDayKey(now);const tip=React.useMemo(()=>patristicMysticWord(now),[dateKey]);
+ const activeWord=dailyPrompt||tip;
+ const verifiedTipTrack=React.useMemo(()=>wordOpen?findDailyWordTrack(activeBook,activeWord):undefined,[wordOpen,activeBook,activeWord]);
  const shownKey='pm.daily.word.shown.v1.'+owner;
  useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state==='active')setNow(new Date());});return()=>sub.remove();},[]);
  useEffect(()=>{if(!focused){setWordOpen(false);setDrawerOpen(false);}},[focused]);
  function showTip(){setDailyPrompt(tip);setWordOpen(true);void AsyncStorage.setItem(shownKey,dateKey).catch(()=>{});}
- function readTipBook(){const trackId=findDailyWordTrack(activeBook,dailyPrompt||tip);if(!trackId){Alert.alert('Book source',isCompleteBook(activeBook)?'This quotation was not located in the installed edition.':'Install the complete private book to open this quotation in its chapter.',[{text:'Keep reading',style:'cancel'},{text:'Open Book',onPress:()=>{setWordOpen(false);navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read'}});}}]);return;}setWordOpen(false);navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId}});}
+ function readTipBook(){const trackId=verifiedTipTrack;if(!trackId){Alert.alert('Book source',isCompleteBook(activeBook)?'This quotation was not located in the installed edition.':'Install the complete private book to open this quotation in its chapter.',[{text:'Keep reading',style:'cancel'},{text:'Open Book',onPress:()=>{setWordOpen(false);navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read'}});}}]);return;}setWordOpen(false);navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',trackId}});}
  function readTipFather(){setWordOpen(false);const f=(dailyPrompt||tip).father;navigation.navigate('AncientLibrary',{workId:f.workId,readingPage:f.page,collection:'Christian',query:''});}
  useFocusEffect(useCallback(()=>{let active=true;setNow(new Date());const timer=setInterval(()=>{if(active&&AppState.currentState==='active'){const next=new Date();setNow(old=>localDayKey(old)===localDayKey(next)&&old.getHours()===next.getHours()?old:next);}},60000);async function restoreWords(){const currentBook=privateDeviceBook||bundledBook;if(isCompleteBook(currentBook)){if(active)setActiveBook(currentBook);return;}try{const file=new File(Paths.document,'pm-complete-book-v2.json');if(!file.exists)return;const book=parseAudiobook(await file.text());if(active&&isCompleteBook(book))setActiveBook(book);}catch{}}void restoreWords();return()=>{active=false;clearInterval(timer);};},[]));
  const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
@@ -367,6 +369,6 @@ function Dashboard({navigation}:any){
   </>}
  {audio&&<AudioPlayer key={audio.id} episode={audio} onClose={()=>setAudio(null)}/>}
  <SanctuaryDrawer visible={focused&&drawerOpen} streak={streak.count} ready={checkinReady} reduced={reduceMotion} onClose={()=>setDrawerOpen(false)} onNavigate={item=>{setDrawerOpen(false);if(item.tab)navigation.getParent()?.navigate(item.route,item.params);else navigation.navigate(item.route,item.params);}}/>
- <PatristicWordModal visible={focused&&wordOpen&&!drawerOpen} word={dailyPrompt||tip} bookVerified={!!findDailyWordTrack(activeBook,dailyPrompt||tip)} onClose={()=>setWordOpen(false)} onSource={readTipFather} onBook={readTipBook}/>
+ <PatristicWordModal visible={focused&&wordOpen&&!drawerOpen} word={dailyPrompt||tip} bookVerified={!!verifiedTipTrack} onClose={()=>setWordOpen(false)} onSource={readTipFather} onBook={readTipBook}/>
  </Animated.ScrollView>;
 }
