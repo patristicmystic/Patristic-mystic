@@ -23,7 +23,7 @@ export function useImportedBookCover(cover?:string|null){
   let active=true,changed=false;
   const update=(cover:string)=>{changed=true;setSaved(v=>({owner,override:cover,legacy:v.owner===owner?v.legacy:null}));};
   subscribers.add(update);
-  void Promise.all([AsyncStorage.getItem(overrideKey),AsyncStorage.getItem(deviceBookCoverKey),AsyncStorage.getItem(bookCoverKey(owner))]).then(([override,device,legacy])=>{
+  void Promise.all([overrideKey,deviceBookCoverKey,bookCoverKey(owner)].map(key=>AsyncStorage.getItem(key).catch(()=>null))).then(([override,device,legacy])=>{
    if(active)setSaved(v=>({owner,override:changed&&v.owner===owner?v.override:validCover(override)?override:null,legacy:validCover(device)?device:validCover(legacy)?legacy:null}));
   }).catch(()=>{});
   return()=>{active=false;subscribers.delete(update);};
@@ -43,7 +43,7 @@ function localCover(cover:string):Promise<string>{
 
 function ActualBookCover({cover,width=160}:{cover?:string|null;width?:number}){
  const chosen=useImportedBookCover(cover);const [preview,setPreview]=useState(false);const {width:screenWidth,height:screenHeight}=useWindowDimensions();
- const previewWidth=Math.min(screenWidth-36,Math.max(100,(screenHeight-160)*850/1232),600);
+ const previewWidth=Math.max(1,Math.min(screenWidth-36,Math.max(1,(screenHeight-160)*850/1232),600));
  const [image,setImage]=useState<{cover:string;uri:string}|null>(null),[failed,setFailed]=useState<string|null>(null);
  useEffect(()=>{let live=true;setFailed(null);setPreview(false);if(chosen){void localCover(chosen).then(uri=>{if(live)setImage({cover:chosen,uri});}).catch(()=>{if(live)setImage({cover:chosen,uri:chosen});});}return()=>{live=false;};},[chosen]);
  const uri=image&&image.cover===chosen?image.uri:null;
@@ -51,7 +51,7 @@ function ActualBookCover({cover,width=160}:{cover?:string|null;width?:number}){
  return <><Pressable accessibilityRole="button" accessibilityLabel="Enlarge official book cover" disabled={!usable} onPress={()=>setPreview(true)} style={{width,aspectRatio:850/1232,alignSelf:'center',borderRadius:5,overflow:'hidden',backgroundColor:'#262B22',borderWidth:1,borderColor:'#A68A52'}}>
  {usable?<Image key={uri} source={{uri:uri!}} resizeMode="contain" accessibilityLabel="Official cover of A House Not Made With Hands, by Alberto Carlesimo" onError={()=>{if(uri!==chosen&&chosen){setImage({cover:chosen,uri:chosen});}else setFailed(uri);}} style={{width:'100%',height:'100%'}}/>:<View style={{flex:1,justifyContent:'center',alignItems:'center',padding:10,gap:8}}><Text style={{color:'#E4C88B',fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:Math.max(13,width*.085),textAlign:'center'}}>A House Not Made With Hands</Text><Text style={{color:'#CEB98C',fontSize:11,textAlign:'center'}}>{chosen&&(!uri||usable)?'Opening artwork…':'Cover unavailable'}</Text></View>}
  </Pressable>
- {usable&&<Modal visible={preview} transparent animationType="fade" onRequestClose={()=>setPreview(false)}><View accessibilityViewIsModal style={{flex:1,backgroundColor:'rgba(12,14,10,0.97)',alignItems:'center',justifyContent:'center',padding:18,gap:18}}><Image accessibilityLabel="Official cover of A House Not Made With Hands" source={{uri:uri!}} resizeMode="contain" style={{width:previewWidth,aspectRatio:850/1232}}/><Pressable accessibilityRole="button" onPress={()=>setPreview(false)} style={{minHeight:48,paddingHorizontal:32,borderRadius:24,borderWidth:1,borderColor:'#B88B43',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#F4CB70',fontSize:16,fontWeight:'600'}}>Close cover</Text></Pressable></View></Modal>}
+ {usable&&preview&&<Modal visible={preview} transparent animationType="fade" onRequestClose={()=>setPreview(false)}><View accessibilityViewIsModal style={{flex:1,backgroundColor:'rgba(12,14,10,0.97)',alignItems:'center',justifyContent:'center',padding:18,gap:18}}><Image accessibilityLabel="Official cover of A House Not Made With Hands" source={{uri:uri!}} resizeMode="contain" style={{width:previewWidth,aspectRatio:850/1232}}/><Pressable accessibilityRole="button" onPress={()=>setPreview(false)} style={{minHeight:48,paddingHorizontal:32,borderRadius:24,borderWidth:1,borderColor:'#B88B43',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#F4CB70',fontSize:16,fontWeight:'600'}}>Close cover</Text></Pressable></View></Modal>}
  </>;
 }
 export function BookCoverImport(){
