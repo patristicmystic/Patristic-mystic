@@ -198,7 +198,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
        <Text style={{color:c.porphyry,fontSize:13,fontWeight:'600',paddingTop:2}}>Study ›</Text>
       </View>
      </Pressable>
-     <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{position:'absolute',top:8,right:8,width:44,height:44,borderRadius:22,backgroundColor:compact?'#253A71':c.porphyryWash,borderWidth:1,borderColor:compact?'#E5C78C':c.border,alignItems:'center',justifyContent:'center'}}>
+     <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{position:'absolute',top:8,right:8,width:44,height:44,borderRadius:22,backgroundColor:compact?'#252617':c.porphyryWash,borderWidth:1,borderColor:compact?'#E5C78C':c.border,alignItems:'center',justifyContent:'center'}}>
       <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke={compact?'#E5C78C':c.gold} strokeWidth={1.5} strokeLinejoin="round" fill={marked?(compact?'#E5C78C':c.gold):'none'}/></Svg>
      </Pressable></View>;
     })}
