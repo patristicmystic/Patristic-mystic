@@ -29,6 +29,6 @@ test('untrusted EPUB markup is converted to inert local content',()=>{
 test('original ebook is private, verified before activation and uses its embedded cover',()=>{
  const s=read('src/components/EpubLibrary.tsx'),b=read('src/components/BookAudiobook.tsx');
  assert.ok(s.includes('parseAuthorEpub(bytes)')&&s.includes('equal(await out.bytes(),bytes)')&&s.indexOf('const result=await openSlot(target)')<s.indexOf('await AsyncStorage.setItem(slotKey,target)'));
- assert.ok(s.includes('source={{uri:installed.coverUri}}')&&s.includes('allowFileAccess={false}')&&s.includes('connect')===false||s.includes('source={{uri:installed.coverUri}}'));
+ assert.ok(s.includes('source={{uri:installed.coverUri}}')&&s.includes('allowFileAccess={false}')&&s.includes("onShouldStartLoadWithRequest={r=>r.url==='about:blank'}"));
  assert.ok(b.includes('shelfTab===')&&b.includes('<EpubFeaturedBook library={epub}'));
 });
