@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg,{Path} from 'react-native-svg';
 import {
  View,Text,Image,TextInput,Pressable,
- ScrollView,Platform
+ ScrollView,Platform,useWindowDimensions
 } from 'react-native';
 
 import {SafeAreaView} from
@@ -20,9 +20,8 @@ import {useAppearance,sanctuaryDesign as d} from
  '../theme/Appearance';
 
 const themes:Record<string,string>={paul:'Sonship · Grace',john:'Abiding · Divine life',peter:'Hope · Holiness',mary:'Incarnation · Discipleship',ignatius:'Christ · Unity',irenaeus:'Adam · Restoration',athanasius:'Incarnation · Theosis',basil:'Life in the Spirit',gregory:'Divine likeness',cyril:'Union with Christ',isaac:'Prayer · Mercy',ephrem:'Paradise · Symbolism',maximus:'Logos · Participation',chrysostom:'Scripture · Pastoral life'};
-const library=[...require(
- '../data/ancient-library.json'
-), ...require('../data/ancient-selections.json')];
+import catalog from '../data/libraryCatalog.json';
+const authorAliases:Record<string,string>={irenaeusoflyons:'Irenaeus',athanasiusofalexandria:'Athanasius',basilofcaesarea:'Basil the Great'};
 
 function makeProfiles(profiles:any){
  const rows=Array.isArray(profiles)
@@ -47,19 +46,9 @@ function normalize(value:string){
 export function findAuthor(name:string){
  const n=normalize(name);
 
- const authors:string[]=Array.from(
-  new Set(library.filter(
-   (w:any)=>
-    (w.collection||'Christian')==='Christian'
-  ).map((w:any)=>String(w.author)))
- );
-
- return authors.find(a=>{
-  const key=normalize(a);
-  return key.length>3&&(
-   n.includes(key)||key.includes(n)
-  );
- });
+ const alias=authorAliases[n];
+ const authors=Array.from(new Set(catalog.filter(w=>w.collection==='Christian').map(w=>w.author)));
+ return authors.find(a=>a===alias||normalize(a)===n);
 }
 
 export default function FathersGallery(props:any){
@@ -68,7 +57,7 @@ export default function FathersGallery(props:any){
 }
 function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
 
- const {colors:c}=useAppearance();
+ const {colors:c}=useAppearance();const {fontScale}=useWindowDimensions();const [available,setAvailable]=useState(0);const columns=available>=700&&fontScale<=1.2?2:1;
 
  const [query,setQuery]=useState('');
  const [favorites,setFavorites]=useState<string[]>([]);
@@ -117,7 +106,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
 
    <View style={{gap:6,paddingTop:4}}>
     <Text accessibilityRole="header" style={{...d.type.display,color:c.text,fontSize:30,lineHeight:37}}>The Fathers</Text>
-    <Text style={{...d.type.body,color:c.muted,maxWidth:540}}>Meet the witnesses of the faith.</Text>
+    <Text style={{...d.type.body,color:c.muted,maxWidth:540}}>Explore the lives, writings and spiritual theology of the early Christian witnesses.</Text>
    </View>
    <TextInput
     accessibilityLabel="Find a historical figure"
@@ -136,12 +125,12 @@ function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
    {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
    <View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:8}}><Text style={{...d.type.section,color:c.text}}>The witnesses</Text><Text style={{...d.type.supporting,color:c.muted}}>{visible.length} profiles</Text></View>
 
-   <View style={{gap:0}}>
+   <View onLayout={e=>setAvailable(e.nativeEvent.layout.width)} style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
     {visible.map(p=>{
      const image=resolveFatherPortrait(p.id,p.name,portraits),marked=favorites.includes(p.id);
-     return <View key={p.id} style={{flexDirection:'row',alignItems:'center',gap:8,borderBottomWidth:1,borderColor:c.border,paddingVertical:12}}>
+     return <View key={p.id} style={{width:columns===2?Math.floor((available-12)/2):'100%',flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.panel,padding:12}}>
       <Pressable accessibilityRole="button" accessibilityLabel={'Open profile of '+p.name} onPress={()=>onSelect(p.id)} style={({pressed})=>({flex:1,flexDirection:'row',alignItems:'center',gap:15,minHeight:90,opacity:pressed?.65:1})}>
-       <View style={{width:72,height:94,borderRadius:12,overflow:'hidden',backgroundColor:c.panel,alignItems:'center',justifyContent:'center'}}>{image?<Image source={image} resizeMode="contain" style={{width:'100%',height:'100%'}}/>:<Text style={{fontFamily:serif,fontSize:32,color:c.gold}}>{p.name.charAt(0)}</Text>}</View>
+       <View style={{width:72,height:94,borderRadius:8,borderWidth:1,borderColor:c.heroLine,overflow:'hidden',backgroundColor:c.quiet,alignItems:'center',justifyContent:'center'}}>{image?<Image source={image} resizeMode="contain" style={{width:'100%',height:'100%'}}/>:<Text style={{fontFamily:serif,fontSize:32,color:c.gold}}>{p.name.charAt(0)}</Text>}</View>
        <View style={{flex:1,gap:5}}><Text style={{fontFamily:serif,fontSize:21,lineHeight:27,color:c.text}}>{p.name}</Text><Text style={{fontSize:12,color:c.gold}}>{roles[p.id]||'Ancient witness'}</Text><Text style={{...d.type.supporting,color:c.muted}}>{themes[p.id]||'Ancient Christian wisdom'}</Text></View>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Svg width={18} height={20} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke={c.gold} strokeWidth={1.5} strokeLinejoin="round" fill={marked?c.gold:'none'}/></Svg></Pressable>
