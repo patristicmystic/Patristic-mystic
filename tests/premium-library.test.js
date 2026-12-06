@@ -2,8 +2,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
 test('featured library retains actual cover, book modes and private import controls',()=>{
  const s=read('src/components/BookAudiobook.tsx');
- for(const term of ['FEATURED VOLUME','YOUR READING','Library settings','<ActualBookCover cover={book.cover}',"switchReading('Read')","switchReading('Listen')","switchReading('Study')",'onPress={onOpenPrint}','<BookCoverImport/>','onReplace,replacing','setSavedOnly(true)','open:openSearch'])assert.ok(s.includes(term),term);
- assert.ok(s.includes('shelfWidth>=590&&fontScale<=1.2'));
+ for(const term of ['TEXT EDITION & STUDY TOOLS','Library settings','<EpubFeaturedBook library={epub}',"switchReading('Read')","switchReading('Listen')","switchReading('Study')",'onPrint={onOpenPrint}','<BookCoverImport/>','onReplace,replacing','setSavedOnly(true)','open:openSearch'])assert.ok(s.includes(term),term);
+ assert.ok(read('src/components/EpubLibrary.tsx').includes('actualWidth>=520&&fontScale<=1.2'));
 });
 test('ancient collection preserves catalog IDs, source labels and resumable navigation in both layouts',()=>{
  const s=read('src/components/UnifiedLibrary.tsx'),catalog=JSON.parse(read('src/data/libraryCatalog.json'));
