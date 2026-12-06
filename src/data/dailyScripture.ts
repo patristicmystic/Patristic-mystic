@@ -16,7 +16,7 @@ export function dailyScripture(date=new Date(),publicOnly=false){
  // Keep the intended reference and use a named, available edition. Never
  // manufacture text or silently combine different translations.
  const [code,chapter,verse]=choices[idx];
- const editions=['EXO','GEN'].includes(code)?['Brenton']:publicOnly?['KJV Reference']:[preferredNT,'KJV Reference'];
+ const editions=['EXO','GEN'].includes(code)?['Brenton']:publicOnly?['KJV Reference']:hasTVT?[TVT]:[preferredNT,'KJV Reference'];
  for(const edition of new Set(editions)){const item=lookup(code,chapter,verse,edition);if(item.text.trim())return item;}
  return lookup(code,chapter,verse,editions[0]);
 }
@@ -46,7 +46,6 @@ export function wordOfDay(date=new Date(),bookWords=verifiedBookWords(privateDev
  const sources=[
   (i:number)=>bookWords.length?bookWords[mod(i,bookWords.length)]:null,
   (i:number)=>selectScripture(TVT,nt,i),
-  (i:number)=>selectScripture('NASB',nt,i),
   (i:number)=>selectScripture('Brenton',ot,i)
  ].filter(select=>select(0)!==null);
  if(sources.length){const chosen=sources[mod(day,sources.length)](Math.floor(day/sources.length));if(chosen)return chosen;}
