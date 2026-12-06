@@ -58,7 +58,7 @@ function BibleReader({route,navigation}:any){
  const [query,setQuery]=useState('');
  const [selecting,setSelecting]=useState(false);
  const [pickerEdition,setPickerEdition]=useState<string|null>(null);
- const [restored,setRestored]=useState(false);
+ const [restored,setRestored]=useState(false);const readerTouched=useRef(false);const readingWrites=useRef(Promise.resolve());const [restoreAttempt,setRestoreAttempt]=useState(0);const [readingError,setReadingError]=useState('');
  const focused=useIsFocused();
  React.useEffect(()=>{if(!focused)setAutoChapter(null);},[focused]);
  const [size,setSize]=useState(20);
@@ -155,15 +155,15 @@ function BibleReader({route,navigation}:any){
  const requestedRef=React.useRef(requested);requestedRef.current=requested;
  React.useEffect(()=>{let active=true;
   AsyncStorage.getItem(readingKey).then(raw=>{
-   if(!active||requestedRef.current||!raw)return;
+   if(!active)return;if(!raw){setRestored(true);setReadingError('');return;}
    const r=JSON.parse(raw);
-   if(typeof r?.book!=='string'||typeof r?.chapter!=='string')return;
+   if(typeof r?.book!=='string'||typeof r?.chapter!=='string')throw Error('Invalid reading position');
    const ed=(r.edition==='NASB 2020 (online)'||(usesImportedTVT&&r.edition==='KJV Reference'))?preferredNT:library[r.edition]?r.edition:isNewTestament(r.book)?preferredNT:'Brenton';
    const b=resolveBook(metadata(ed),r.book);
-   if(b&&metadata(ed)[b]?.[r.chapter]){setEdition(ed);setBook(b);setChapter(r.chapter);setFocusVerse(typeof r.verse==='string'?r.verse:undefined);}
-  }).catch(()=>{}).finally(()=>{if(active)setRestored(true)});
+   if(!requestedRef.current&&!readerTouched.current&&b&&metadata(ed)[b]?.[r.chapter]){setEdition(ed);setBook(b);setChapter(r.chapter);setFocusVerse(typeof r.verse==='string'?r.verse:undefined);}setRestored(true);setReadingError('');
+  }).catch(()=>{if(active){setRestored(false);setReadingError('Saved reading position could not be loaded. Retry to protect your previous position.');}});
   return()=>{active=false};
- },[]);
+ },[readingKey,restoreAttempt]);
 
  React.useEffect(()=>{
   if(!requested)return;
@@ -197,14 +197,12 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  React.useEffect(()=>{
   if(!restored||!focused||selecting||authorStudio)return;
 
-  AsyncStorage.setItem(
-   readingKey,
-   JSON.stringify({
+  const snapshot=JSON.stringify({
     edition,book,chapter,
     label:title(book)+' '+chapter+(focusVerse?':'+focusVerse:''),verse:focusVerse
-   })
-  ).catch(()=>{});
- },[edition,book,chapter,focusVerse,selecting,authorStudio,restored,focused]);
+   });
+  readingWrites.current=readingWrites.current.catch(()=>{}).then(()=>AsyncStorage.setItem(readingKey,snapshot)).catch(()=>setReadingError('Reading position could not be saved. Retry to resume saving.'));
+ },[edition,book,chapter,focusVerse,selecting,authorStudio,restored,focused,readingKey,restoreAttempt]);
 
  const books=metadata(edition);
  const chapters=Object.keys(books[book]||{});
@@ -228,7 +226,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  }
  const savedKeys=useMemo(()=>new Set(saved.map(refKey)),[saved]);
 
- function moveChapter(direction:number){const target=chapters[index+direction];if(!target||activeVerse||selecting||authorStudio||plansOpen)return;setAutoChapter(null);setFocusVerse(undefined);readerScroll.current?.scrollTo({y:0,animated:false});setChapter(target);setNotice('');}
+ function moveChapter(direction:number){const target=chapters[index+direction];if(!target||activeVerse||selecting||authorStudio||plansOpen)return;readerTouched.current=true;setAutoChapter(null);setFocusVerse(undefined);readerScroll.current?.scrollTo({y:0,animated:false});setChapter(target);setNotice('');}
  const chapterSwipeEnabled=focused&&!activeVerse&&!selecting&&!authorStudio&&!plansOpen&&!editionsOpen&&!parallel&&!toolsOpen&&!readingSettings&&!searching;
 
  function finishChapter(){if(!continuous||!focused||activeVerse||authorStudio||selecting||plansOpen||index<0||index>=chapters.length-1){setAutoChapter(null);return;}const next=chapters[index+1];setAutoChapter(edition+':'+book+':'+next);setFocusVerse(undefined);setChapter(next);}
@@ -248,6 +246,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
 
 
  function changeEdition(e:string){
+   readerTouched.current=true;
    clearSearch();setAutoChapter(null);
    setPlansOpen(false);setComparisonEdition(null);
    const candidate=resolveBook(metadata(e),book);
@@ -258,6 +257,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  }
  function closePicker(){setSelecting(false);setPickerEdition(null);}
  function selectPassage(b:string,ch:string,ed:string,v?:string){
+  readerTouched.current=true;
   setAutoChapter(null);
   setPlansOpen(false);setFocusReading(true);setToolsOpen(false);setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(v&&library[ed]?.[b]?.[ch]?.some(([n])=>String(n)===v)?v:undefined);setActiveVerse(null);setNotice('');clearSearch();setParallel(false);closePicker();
  }
@@ -286,6 +286,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
     <Pressable accessibilityRole="button" onPress={()=>setEditionsOpen(v=>!v)} style={[S.chip,{overflow:'hidden',borderColor:c.heroLine}]}><Text style={[S.body,{color:c.gold}]}>{edition==='KJV Reference'?'KJV':edition} ▾</Text></Pressable>
 <Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1||plansOpen} onPress={()=>moveChapter(1)} style={{width:44,minHeight:44,alignItems:'center',justifyContent:'center',opacity:(index>=chapters.length-1||plansOpen)?.3:1}}><Text style={{color:c.gold,fontSize:25}}>›</Text></Pressable>
    </ChapterSwipeRow>
+   {!!readingError&&<NativeView style={{gap:4,paddingVertical:6}}><NativeText accessibilityLiveRegion="polite" style={{color:c.muted}}>{readingError}</NativeText><NativePressable accessibilityRole="button" onPress={()=>{setRestored(false);setRestoreAttempt(v=>v+1);}} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Retry saved reading position</NativeText></NativePressable></NativeView>}
    {chapterSwipeEnabled&&<NativeText style={{color:c.muted,fontSize:12,textAlign:'center'}}>Swipe Scripture left or right for chapters · tap a verse number for study tools</NativeText>}
    {editionsOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{publicEditions.map(e=><Pressable key={e} accessibilityRole="button" onPress={()=>{changeEdition(e);setEditionsOpen(false)}} style={S.chip}><Text style={S.body}>{e}</Text></Pressable>)}</View>}
    {(readingSettings||!focusReading||plansOpen)&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:4,alignItems:'center',padding:4,borderRadius:22,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}>{[['Read',()=>changeMode('Read'),focusReading&&!plansOpen],['Study',()=>changeMode('Study'),!focusReading&&toolsOpen&&!parallel&&!plansOpen],['Compare',()=>changeMode('Compare'),parallel],['Plans',()=>changeMode('Plans'),plansOpen]].map(([label,fn,selected])=><Pressable key={String(label)} accessibilityRole="button" accessibilityState={{selected:!!selected}} onPress={fn as ()=>void} style={{flexGrow:1,minHeight:44,paddingHorizontal:10,borderRadius:18,alignItems:'center',justifyContent:'center',backgroundColor:selected?c.raised:'transparent'}}><Text style={[S.body,{fontSize:14,color:selected?c.gold:c.text,fontWeight:selected?'600':'400'}]}>{String(label)}</Text></Pressable>)}</View>}
