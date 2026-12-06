@@ -3,7 +3,7 @@ import {AccessibilityInfo,Animated,AppState,Easing,Image,Pressable,StatusBar,Sty
 import Svg,{Defs,Path,ClipPath,G,Image as SvgImage,LinearGradient,Stop,Rect} from 'react-native-svg';
 
 const logo=require('../../assets/images/original-door.webp');
-const background='#211913';
+const background='#15170E';
 // These coordinates refer only to the approved, immutable 1254px image.
 const leaf='M420 196 L643 268 L644 965 L420 1030 Z';
 const frame='M0 0 H1254 V1254 H0 Z M420 187 V1036 H835 V187 Z';
