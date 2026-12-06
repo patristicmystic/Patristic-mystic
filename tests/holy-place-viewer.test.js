@@ -9,9 +9,9 @@ function exercise(era){
  const listeners={};const canvas={clientWidth:320,clientHeight:340,width:0,height:0,getContext:()=>ctx,addEventListener:(n,fn)=>listeners[n]=fn,setPointerCapture(){}};
  const messages=[],window={ReactNativeWebView:{postMessage:s=>messages.push(s)},addEventListener(){}};
  vm.runInNewContext(scripts[1],{window,document:{getElementById:()=>canvas},devicePixelRatio:2,requestAnimationFrame:fn=>{pending=fn;return 1;}});
- assert.deepEqual(messages,['ready']);
+ assert.deepEqual(messages,[]);
  function render(){assert.ok(pending);const fn=pending;pending=null;points=[];fills=0;fn();assert.ok(fills>100);return JSON.stringify(points);}
- const baseline=render();window.pmHolyPlace('forward');assert.notEqual(render(),baseline);
+ const baseline=render();assert.deepEqual(messages,['ready']);window.pmHolyPlace('forward');assert.notEqual(render(),baseline);
  for(const action of ['lamp','bread','incense','in','out','back','reset']){window.pmHolyPlace(action);render();}
  listeners.pointerdown({pointerId:1,clientX:90,clientY:100});listeners.pointermove({pointerId:1,clientX:140,clientY:110});assert.notEqual(render(),baseline);return baseline;
 }
