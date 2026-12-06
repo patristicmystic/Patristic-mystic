@@ -63,6 +63,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
  const [font,setFont]=useState(19);
  const [limit,setLimit]=useState(25);
  const [positions,setPositions]=useState<Record<string,number>>({});
+ const [recent,setRecent]=useState<string[]>([]);
  const [saved,setSaved]=useState<{id:string;page:number}[]>([]);
  const [loaded,setLoaded]=useState(false);
  const [notice,setNotice]=useState('');
@@ -70,9 +71,9 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
  const [savedOnly,setSavedOnly]=useState(false);
  const key='pm.ancient.reading.v1.'+owner;
  const positionsRef=useRef<Record<string,number>>({});
- useEffect(()=>{let active=true;AsyncStorage.getItem(key).then(raw=>{if(!active)return;const state=raw?JSON.parse(raw):{};const valid:Record<string,number>={};for(const w of library){const p=state.positions?.[w.id];if(Number.isInteger(p)&&p>=0&&p<w.pages.length)valid[w.id]=p;}positionsRef.current=valid;setPositions(valid);setSaved(Array.isArray(state.saved)?state.saved.filter((x:any)=>x&&library.some(w=>w.id===x.id&&Number.isInteger(x.page)&&x.page>=0&&x.page<w.pages.length)):[]);const n=state.font;if(Number.isFinite(n)&&n>=15&&n<=30)setFont(n);setLoaded(true);}).catch(()=>{if(active)setNotice('Unable to restore reading history. Saved information is protected.');});return()=>{active=false}},[key]);
- useEffect(()=>{if(!loaded)return;const snapshot=JSON.stringify({positions,saved,font});writes.current=writes.current.then(()=>AsyncStorage.setItem(key,snapshot)).catch(()=>{setNotice('Unable to save reading preferences.')});},[loaded,key,positions,saved,font]);
- useEffect(()=>{if(!loaded||!selected||!focused)return;const next={...positionsRef.current,[selected.id]:page};positionsRef.current=next;setPositions(next)},[selected,page,loaded,focused]);
+ useEffect(()=>{let active=true;AsyncStorage.getItem(key).then(raw=>{if(!active)return;const state=raw?JSON.parse(raw):{};const valid:Record<string,number>={};for(const w of library){const p=state.positions?.[w.id];if(Number.isInteger(p)&&p>=0&&p<w.pages.length)valid[w.id]=p;}positionsRef.current=valid;setPositions(valid);const order=Array.isArray(state.recent)?state.recent:Object.keys(valid).reverse();setRecent(Array.from(new Set<string>(order.filter((id:unknown):id is string=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(valid,id)))).slice(0,26));setSaved(Array.isArray(state.saved)?state.saved.filter((x:any)=>x&&library.some(w=>w.id===x.id&&Number.isInteger(x.page)&&x.page>=0&&x.page<w.pages.length)):[]);const n=state.font;if(Number.isFinite(n)&&n>=15&&n<=30)setFont(n);setLoaded(true);}).catch(()=>{if(active)setNotice('Unable to restore reading history. Saved information is protected.');});return()=>{active=false}},[key]);
+ useEffect(()=>{if(!loaded)return;const snapshot=JSON.stringify({positions,saved,font,recent});writes.current=writes.current.then(()=>AsyncStorage.setItem(key,snapshot)).catch(()=>{setNotice('Unable to save reading preferences.')});},[loaded,key,positions,saved,font,recent]);
+ useEffect(()=>{if(!loaded||!selected||!focused)return;const next={...positionsRef.current,[selected.id]:page};positionsRef.current=next;setPositions(next);setRecent(old=>old[0]===selected.id?old:[selected.id,...old.filter(id=>id!==selected.id)].slice(0,26));},[selected,page,loaded,focused]);
  useEffect(()=>{if(!focused||!selected)return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{setSelected(null);return true});return()=>sub.remove()},[focused,selected]);
  function changeFont(delta:number){setFont(n=>Math.max(15,Math.min(30,n+delta)));}
  function toggleSaved(){if(!selected||!loaded)return;const id=selected.id;setSaved(old=>old.some(x=>x.id===id&&x.page===page)?old.filter(x=>x.id!==id||x.page!==page):[...old,{id,page}]);setNotice('');}
