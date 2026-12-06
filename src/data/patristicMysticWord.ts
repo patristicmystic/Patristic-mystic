@@ -1,13 +1,13 @@
 import {isCompleteBook} from './audiobook';
-// Short author excerpts checked against A House Not Made with Hands.epub.
+// Candidate author excerpts: display only after a match against the installed complete manuscript.
 // Father excerpts are from the bundled historical ANF/NPNF translations.
 // Reflections, practices and prayers below are original editorial material.
 export type DailyWord={title:string;bookQuote:string;chapter:string;father:{quote:string;author:string;reference:string;workId:string;page:number};why:string;practice:string;prayer:string};
-const athanasius={quote:'For He was made man that we might be made God',author:'Athanasius',reference:'On the Incarnation, §54.3 (NPNF II)',workId:'athanasius-inc',page:16};
+const athanasius={quote:'For He was made man that we might be made God',author:'Athanasius',reference:'On the Incarnation, §54.3 (NPNF, Second Series, Vol. IV)',workId:'athanasius-inc',page:16};
 const irenaeus={quote:'For the glory of God is a living man; and the life of man consists in beholding God.',author:'Irenaeus',reference:'Against Heresies IV.20.7 (ANF I)',workId:'irenaeus-4',page:18};
-const ignatius={quote:'breaking one and the same bread, which is the medicine of immortality',author:'Ignatius of Antioch',reference:'Letter to the Ephesians 20 (shorter recension, ANF I)',workId:'ignatius-eph',page:4};
+const ignatius={quote:'breaking one and the same bread, which is the medicine of immortality',author:'Ignatius of Antioch',reference:'Letter to the Ephesians 20 (shorter / middle recension, ANF I)',workId:'ignatius-eph',page:4};
 const adoption={quote:'the Word of God was made man, and He who was the Son of God became the Son of man',author:'Irenaeus',reference:'Against Heresies III.19.1 (ANF I)',workId:'irenaeus-3',page:24};
-const basil={quote:'Through the Holy Spirit comes our restoration to paradise',author:'Basil the Great',reference:'On the Holy Spirit 15.36 (NPNF II)',workId:'basil-spirit',page:11};
+const basil={quote:'Through the Holy Spirit comes our restoration to paradise',author:'Basil the Great',reference:'On the Holy Spirit 15.36 (NPNF, Second Series, Vol. VIII)',workId:'basil-spirit',page:11};
 export const dailyWords:DailyWord[]=[
  {title:'Become a Dwelling',bookQuote:'God made the human being to be His dwelling place, and He will not rest until He has one.',chapter:'The Boy at the Window',father:athanasius,why:'In Christ, communion with God is a gift. We share His life by grace, not by becoming divine in essence.',practice:'Spend a few minutes in quiet prayer. Remember that God calls you to communion with Himself.',prayer:'Lord Jesus Christ, make my heart a dwelling place of Your love.'},
  {title:'Receive the Breath',bookQuote:'Dust cannot breathe for itself. The breath has to be given.',chapter:'Dust and Breath',father:irenaeus,why:'Life is received from God, not possessed independently of Him. Gratitude opens our attention to the Giver.',practice:'Before your next task, offer a brief prayer of thanksgiving for the life you have received.',prayer:'Holy Spirit, teach me to receive life with gratitude.'},
