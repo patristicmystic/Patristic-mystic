@@ -23,3 +23,9 @@ export function containsHistoricalQuote(work:HistoricalWork|undefined,page:numbe
  const q=normalize(text);
  return !!q&&Number.isInteger(page)&&page>=0&&typeof work?.pages[page]==='string'&&normalize(work.pages[page]).includes(q);
 }
+
+/** Keep only devotional entries whose quoted text occurs in the designated bundled source page. */
+export function verifiedDailyFatherWords<T extends {father:{workId:string;page:number;quote:string}}>(words:readonly T[],library:readonly HistoricalWork[]):ReadonlySet<T>{
+ const works=new Map(library.map(work=>[work.id,work]));
+ return new Set(words.filter(word=>containsHistoricalQuote(works.get(word.father.workId),word.father.page,word.father.quote)));
+}
