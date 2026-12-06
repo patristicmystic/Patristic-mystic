@@ -7,12 +7,7 @@ import {useAppearance} from '../theme/Appearance';
 
 import {splitNarration} from '../data/audiobook';
 import {speechOwnership} from '../services/speechOwnership';
-type DeviceVoice=Awaited<ReturnType<typeof Speech.getAvailableVoicesAsync>>[number];
-function rankedVoices(all:DeviceVoice[],language:string){
- const locale=language.toLowerCase().replace('_','-');
- const score=(v:DeviceVoice)=>{const name=(v.identifier+' '+v.name).toLowerCase();return (/premium/.test(name)?40:v.quality==='Enhanced'||/enhanced/.test(name)?30:0)+(v.language.toLowerCase().replace('_','-')===locale?12:0)-(/compact|novelty|eloquence/.test(name)?5:0);};
- return all.filter(v=>v.language.toLowerCase().startsWith(locale.slice(0,2))).sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
-}
+import {rankNarrators,selectNarrator} from '../services/narratorVoices';
 const defaultRate=(profile:string)=>profile==='prayer'?.84:profile==='book'?.90:.92;
 export function claimSpeech(stop:()=>void){speechOwnership.claim(stop);}
 export function releaseSpeech(stop:()=>void){return speechOwnership.release(stop);}
@@ -23,11 +18,11 @@ export default function NarrationControl({text,language='en-US',active=true,labe
  const [sleep,setSleep]=useState(0);const sleepTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>{let current=true;positionRef.current=0;setPosition(0);setPositionReady(!progressKey);if(progressKey)AsyncStorage.getItem(progressKey).then(raw=>{if(!current)return;const n=Number(raw);if(Number.isInteger(n)&&n>=0&&n<chunks.length){positionRef.current=n;setPosition(n)}}).catch(()=>{}).finally(()=>{if(current)setPositionReady(true)});return()=>{current=false};},[progressKey,chunks]);
  function savePosition(next:number){positionRef.current=next;if(alive.current)setPosition(next);if(progressKey)void AsyncStorage.setItem(progressKey,String(next)).catch(()=>{});}
- const [speaking,setSpeaking]=useState(false);const [voices,setVoices]=useState<Awaited<ReturnType<typeof Speech.getAvailableVoicesAsync>>>([]);const [voiceId,setVoiceId]=useState('');const [voiceOpen,setVoiceOpen]=useState(false);const [rate,setRate]=useState(defaultRate(voiceProfile));const [prefsReady,setPrefsReady]=useState(false);
+ const [speaking,setSpeaking]=useState(false);const [voices,setVoices]=useState<Awaited<ReturnType<typeof Speech.getAvailableVoicesAsync>>>([]);const [voiceId,setVoiceId]=useState('');const [voiceOpen,setVoiceOpen]=useState(false);const [allVoices,setAllVoices]=useState(false);const [rate,setRate]=useState(defaultRate(voiceProfile));const [prefsReady,setPrefsReady]=useState(false);
  const prefKey='pm.narration.preferences.v1.'+voiceProfile+'.'+language;
  useEffect(()=>{if(!focused)return;let alive=true;setPrefsReady(false);AsyncStorage.getItem(prefKey).then(raw=>{if(!alive)return;const p=raw?JSON.parse(raw):{};setVoiceId(typeof p.voice==='string'?p.voice:'');setRate(typeof p.rate==='number'&&Number.isFinite(p.rate)&&p.rate>=.8&&p.rate<=1.2?p.rate:defaultRate(voiceProfile));}).catch(()=>{if(alive){setVoiceId('');setRate(defaultRate(voiceProfile))}}).finally(()=>{if(alive)setPrefsReady(true)});return()=>{alive=false}},[prefKey,focused]);
  function savePrefs(voice:string,r:number){setVoiceId(voice);setRate(r);void AsyncStorage.setItem(prefKey,JSON.stringify({voice,rate:r})).catch(()=>{});}
- useEffect(()=>{if(!focused)return;let active=true;Speech.getAvailableVoicesAsync().then(v=>{if(active)setVoices(rankedVoices(v,language))}).catch(()=>{});return()=>{active=false}},[language,focused]);const [notice,setNotice]=useState('');
+ useEffect(()=>{if(!focused)return;let active=true;Speech.getAvailableVoicesAsync().then(v=>{if(active)setVoices(rankNarrators(v,language))}).catch(()=>{});return()=>{active=false}},[language,focused]);const [notice,setNotice]=useState('');
  const generation=useRef(0);const alive=useRef(true);const started=useRef(false);const completeRef=useRef(onComplete);completeRef.current=onComplete;
  const stop=React.useCallback(()=>{
   generation.current++;playing.current=false;
@@ -50,8 +45,7 @@ export default function NarrationControl({text,language='en-US',active=true,labe
    if(!alive.current||generation.current!==id||!speechOwnership.owns(stop))return;
    const voices=await Speech.getAvailableVoicesAsync().catch(()=>[]);
    if(!alive.current||generation.current!==id||!speechOwnership.owns(stop))return;
-   const candidates=rankedVoices(voices,language);
-   const voice=candidates.find(v=>v.identifier===voiceId)||candidates[0];
+   const voice=selectNarrator(voices,language,voiceId);
    let queued=positionRef.current,finished=queued;
    function fill(){while(alive.current&&generation.current===id&&speechOwnership.owns(stop)&&queued<chunks.length&&queued-finished<2){
     const index=queued++;try{Speech.speak(chunks[index],{language,voice:voice?.identifier,rate,pitch:1,onDone:()=>{if(generation.current!==id)return;finished++;if(finished===chunks.length){savePosition(0);const timed=!!sleepTimer.current;stop();clearSleep();if(!timed)completeRef.current?.();}else{savePosition(finished);fill();}},onStopped:()=>{if(generation.current===id)stop()},onError:()=>{if(generation.current===id){setNotice('Narration is unavailable. Check the device voice settings.');stop();}}});}
@@ -61,7 +55,7 @@ export default function NarrationControl({text,language='en-US',active=true,labe
   }catch{if(alive.current&&generation.current===id){setNotice('Unable to start narration.');stop();}}
  }
  useEffect(()=>{if(!autoPlay){started.current=false;return;}if(!active||!focused||!prefsReady||!positionReady||started.current||AppState.currentState!=='active')return;started.current=true;void play();},[autoPlay,active,focused,prefsReady,positionReady]);
- const selectedVoice=voices.find(v=>v.identifier===voiceId)||voices[0];
+ const selectedVoice=selectNarrator(voices,language,voiceId);
  const preview=async()=>{if(!active||!focused||!prefsReady||AppState.currentState!=='active')return;stop();const id=++generation.current;playing.current=true;setSpeaking(true);try{claimSpeech(stop);await Speech.stop();if(generation.current!==id||!speechOwnership.owns(stop))return;Speech.speak(language.startsWith('en')?'May the peace of God fill your heart, and may his light guide your steps.':chunks[0]?.slice(0,160)||'',{language,voice:selectedVoice?.identifier,rate,pitch:1,onDone:()=>{if(generation.current===id)stop()},onStopped:()=>{if(generation.current===id)stop()},onError:()=>{if(generation.current===id){setNotice('Voice preview unavailable.');stop()}}});}catch{if(generation.current===id){setNotice('Voice preview unavailable.');stop();}}};
  if(!text.trim())return null;
  return <View style={{gap:8}}>
@@ -72,7 +66,8 @@ export default function NarrationControl({text,language='en-US',active=true,labe
     <Text style={{color:c.text,fontWeight:'600'}}>Narrator · {selectedVoice?.name||'System default'}</Text>
     <Text style={{color:c.muted,fontSize:13,lineHeight:19}}>Best installed voice is selected automatically. Premium and Enhanced voices sound more natural when available. This is device narration, not a studio recording.</Text>
     <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{[{label:'Automatic',action:()=>{stop();savePrefs('',rate)}},{label:'Hear voice',action:()=>void preview()}].map(b=><Pressable key={b.label} accessibilityRole="button" disabled={!prefsReady} onPress={b.action} style={{minHeight:44,paddingHorizontal:14,borderRadius:22,borderWidth:1,borderColor:c.border,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{b.label}</Text></Pressable>)}</View>
-    {voices.map(v=><Pressable key={v.identifier} accessibilityRole="button" accessibilityState={{selected:selectedVoice?.identifier===v.identifier}} disabled={!prefsReady} onPress={()=>{stop();savePrefs(v.identifier,rate)}} style={{minHeight:44,paddingVertical:8,justifyContent:'center',borderBottomWidth:1,borderColor:c.border}}><Text style={{color:selectedVoice?.identifier===v.identifier?c.gold:c.text}}>{v.name}{v.quality==='Enhanced'?' · Enhanced':''}{selectedVoice?.identifier===v.identifier?' ✓':''}</Text><Text style={{color:c.muted,fontSize:12}}>{v.language}</Text></Pressable>)}
+    {(allVoices?voices:voices.slice(0,5)).map(v=><Pressable key={v.identifier} accessibilityRole="button" accessibilityState={{selected:selectedVoice?.identifier===v.identifier}} disabled={!prefsReady} onPress={()=>{stop();savePrefs(v.identifier,rate)}} style={{minHeight:44,paddingVertical:8,justifyContent:'center',borderBottomWidth:1,borderColor:c.border}}><Text style={{color:selectedVoice?.identifier===v.identifier?c.gold:c.text}}>{v.name}{/premium/i.test(v.name+' '+v.identifier)?' · Premium':v.quality==='Enhanced'?' · Enhanced':''}{selectedVoice?.identifier===v.identifier?' ✓':''}</Text><Text style={{color:c.muted,fontSize:12}}>{v.language}</Text></Pressable>)}
+    {voices.length>5&&<Pressable accessibilityRole="button" accessibilityState={{expanded:allVoices}} onPress={()=>setAllVoices(v=>!v)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{allVoices?'Show recommended voices':'Show all '+voices.length+' voices'}</Text></Pressable>}
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>{[-1,0,1].map(n=><Pressable key={n} accessibilityRole="button" accessibilityLabel={n<0?'Slower':n>0?'Faster':'Reset speed'} disabled={!prefsReady} onPress={()=>{stop();savePrefs(voiceId,n===0?defaultRate(voiceProfile):Math.max(.8,Math.min(1.2,Math.round((rate+n*.05)*100)/100)))}} style={{minHeight:44,minWidth:44,justifyContent:'center',alignItems:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{n<0?'−':n>0?'+':rate.toFixed(2)+'×'}</Text></Pressable>)}</View>
     {Platform.OS==='ios'&&<Text style={{color:c.muted,fontSize:13,lineHeight:19}}>For additional voices, download an Enhanced or Premium English voice in iPhone Settings → Accessibility → Read & Speak (Spoken Content on older iOS), then reopen this screen.</Text>}
   </View>}
