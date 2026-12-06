@@ -3,7 +3,6 @@ import {Animated,AccessibilityInfo,Keyboard,PanResponder,Platform,Pressable,Styl
 import {TabActions} from '@react-navigation/native';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import {GlassBackdrop,useAppearance} from '../theme/Appearance';
-import {sectionColor} from '../theme/earlyChurchPalette';
 const names=['Home','BibleTab','BookTab','Liturgy','ChatWithFathers','AccountTab'];
 const labels=['Today','Bible','Book','Prayer','Fathers','Account'];
 const limit=(n:number,max:number)=>Math.min(max,Math.max(0,n));
@@ -17,14 +16,16 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const current=routes.findIndex(r=>r.key===state.routes[state.index].key);
  const [width,setWidth]=useState(0),[hover,setHover]=useState<number|null>(null),[hidden,setHidden]=useState(false);
  const [reduced,setReduced]=useState(true);
+ const lastVisible=useRef(Math.max(0,current));
+ if(current>=0)lastVisible.current=current;
  const lens=useRef(new Animated.Value(Math.max(0,current))).current;
- const row=useRef<React.ComponentRef<typeof View>>(null),origin=useRef(0),drag=useRef(false),latest=useRef({state,descriptors,navigation,routes,width,current,reduced});
+ const row=useRef<React.ComponentRef<typeof View>>(null),origin=useRef<number|null>(null),drag=useRef(false),cancelled=useRef(false),latest=useRef({state,descriptors,navigation,routes,width,current,reduced});
  latest.current={state,descriptors,navigation,routes,width,current,reduced};
  useEffect(()=>{let live=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(live)setReduced(v)}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduced);return()=>{live=false;sub.remove()}},[]);
  const options=descriptors[state.routes[state.index].key].options;
  const hideOnKeyboard=options.tabBarHideOnKeyboard;
  useEffect(()=>{const show=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillShow':'keyboardDidShow',()=>setHidden(true)),hide=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillHide':'keyboardDidHide',()=>setHidden(false));return()=>{show.remove();hide.remove()}},[]);
- const settle=(index:number)=>{lens.stopAnimation();if(latest.current.reduced)lens.setValue(Math.max(0,index));else Animated.spring(lens,{toValue:Math.max(0,index),damping:24,stiffness:245,mass:.8,useNativeDriver:true}).start();};
+ const settle=(index:number)=>{const target=index<0?lastVisible.current:index;lens.stopAnimation();if(latest.current.reduced)lens.setValue(target);else Animated.spring(lens,{toValue:target,damping:24,stiffness:245,mass:.8,useNativeDriver:true}).start();};
  useEffect(()=>{if(!drag.current)settle(current)},[current,reduced]);
  function select(index:number){
   const {routes,state,navigation}=latest.current;const route=routes[index];if(!route)return;
@@ -33,16 +34,17 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
    navigation.dispatch({...TabActions.jumpTo(route.name),target:state.key});
   }else settle(latest.current.current);
  }
+ const position=(x:number)=>{const n=latest.current.routes.length,w=latest.current.width,o=origin.current;return w>0&&n>0&&o!==null&&Number.isFinite(x)?limit((x-o)/(w/n)-.5,n-1):null;};
+ const resetDrag=()=>{drag.current=false;cancelled.current=false;setHover(null);settle(latest.current.current);};
  const pan=useRef(PanResponder.create({
   onMoveShouldSetPanResponderCapture:(_,g)=>g.numberActiveTouches===1&&Math.abs(g.dx)>7&&Math.abs(g.dx)>Math.abs(g.dy)*1.3,
-  onPanResponderGrant:(_,g)=>{drag.current=true;lens.stopAnimation();row.current?.measureInWindow(x=>{origin.current=x;});},
-  onPanResponderMove:(_,g)=>{const n=latest.current.routes.length,w=latest.current.width;if(!w||!n)return;const p=limit((g.moveX-origin.current)/(w/n)-.5,n-1);lens.setValue(p);setHover(Math.round(p));},
-  onPanResponderTerminationRequest:()=>false,
-  onPanResponderTerminate:()=>{drag.current=false;setHover(null);settle(latest.current.current);},
-  onPanResponderRelease:(_,g)=>{const n=latest.current.routes.length,w=latest.current.width;const index=w&&n?Math.round(limit((g.moveX-origin.current)/(w/n)-.5,n-1)):latest.current.current;drag.current=false;setHover(null);settle(index);select(index);}
+  onPanResponderGrant:()=>{drag.current=true;cancelled.current=false;lens.stopAnimation();row.current?.measureInWindow(x=>{if(Number.isFinite(x))origin.current=x;});},
+  onPanResponderMove:(_,g)=>{if(g.numberActiveTouches>1)cancelled.current=true;if(cancelled.current)return;const p=position(g.moveX);if(p===null)return;lens.setValue(p);const index=Math.round(p);setHover(previous=>previous===index?previous:index);},
+  onPanResponderTerminationRequest:()=>true,
+  onPanResponderTerminate:resetDrag,
+  onPanResponderRelease:(_,g)=>{const p=position(g.moveX);if(cancelled.current||p===null||Math.abs(g.dx)<=7||Math.abs(g.dx)<=Math.abs(g.dy)*1.3){resetDrag();return;}const index=Math.round(p);drag.current=false;setHover(null);settle(index);select(index);}
  })).current;
  if(hidden&&hideOnKeyboard)return null;
- const accent=sectionColor(c,routes[hover??current]?.name||'Home');
  const count=routes.length||6,slot=width/count;
  const style=StyleSheet.flatten(options.tabBarStyle)||{};
  const barHeight=typeof style.height==='number'?style.height:64;
@@ -50,8 +52,8 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const labelStyle=StyleSheet.flatten(options.tabBarLabelStyle)||{};
  return <Animated.View style={[style,{height:barHeight,overflow:'visible',paddingHorizontal:4,paddingVertical:4,position:'relative'}]}>
   <GlassBackdrop radius={30}/>
-  <View ref={row} collapsable={false} onLayout={e=>{setWidth(e.nativeEvent.layout.width);row.current?.measureInWindow(x=>{origin.current=x;})}} {...pan.panHandlers} style={{flex:1,flexDirection:'row',position:'relative'}}>
-   {current>=0&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:c.raised,borderWidth:1,borderColor:c.heroLine,transform:[{translateX:Animated.multiply(lens,slot)}]}}><GlassBackdrop radius={26}/><View style={{...StyleSheet.absoluteFill,backgroundColor:c.amberWash,opacity:dark?.42:.58}}/></Animated.View>}
+  <View ref={row} collapsable={false} onLayout={e=>{setWidth(e.nativeEvent.layout.width);row.current?.measureInWindow(x=>{if(Number.isFinite(x))origin.current=x;})}} {...pan.panHandlers} style={{flex:1,flexDirection:'row',position:'relative'}}>
+   {(current>=0||hover!==null)&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:c.raised,borderWidth:1,borderColor:c.heroLine,transform:[{translateX:Animated.multiply(lens,slot)}]}}><GlassBackdrop radius={26}/><View style={{...StyleSheet.absoluteFill,backgroundColor:c.amberWash,opacity:dark?.42:.58}}/></Animated.View>}
    {routes.map((route,index)=>{
     const selected=route.key===state.routes[state.index].key,highlight=(hover??current)===index;
     const color=highlight?c.gold:c.muted;
