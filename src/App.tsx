@@ -11,6 +11,7 @@ import {AppearanceProvider,NavigationAppearance,useAppearance} from './theme/App
 import {AuthProvider} from './auth/Auth';
 import RootNavigator from '@navigation/RootNavigator';
 import AppErrorBoundary from './components/AppErrorBoundary';
+import {PrivateLibraryProvider} from './components/PrivateLibraryProvider';
 import DoorLaunch,{BrandedLoading} from './components/DoorLaunch';
 
 void SplashScreen.preventAutoHideAsync().catch(()=>{});
@@ -60,7 +61,7 @@ function AppRoot(){
       <AppearanceProvider>
        <NavigationAppearance>
         <AuthProvider onReady={accountReady}>
-         <AppSurface/>
+         <PrivateLibraryProvider><AppSurface/></PrivateLibraryProvider>
         </AuthProvider>
        </NavigationAppearance>
       </AppearanceProvider>
