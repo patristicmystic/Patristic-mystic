@@ -46,5 +46,30 @@
     "pages": [
       "…the Son will be found to have been not made in time, but rather invisibly existing with the Father…"
     ]
+  },
+  {
+    "id": "cyril-jerusalem-chrism-selection",
+    "author": "Cyril of Jerusalem (traditional attribution)",
+    "title": "Catechetical Lecture 21 — selected passages, §§2, 6",
+    "edition": "Nicene and Post-Nicene Fathers, Second Series, Volume VII; E. H. Gifford, New Advent edition",
+    "source": "https://www.newadvent.org/fathers/310121.htm",
+    "note": "Two short excerpts only, not the entire lecture. The Mystagogical Catecheses are traditionally attributed to Cyril; authorship has been debated. Page 1: §2, participation in Christ in the context of baptism and chrism. Page 2: §6, anointing in relation to Aaron and Solomon. These are sacramental catecheses, not claims of equality with the divine essence. Ellipses mark omitted words.",
+    "collection": "Christian",
+    "pages": [
+      "…having been made partakers and fellows of Christ.",
+      "…because you were truly anointed by the Holy Ghost."
+    ]
+  },
+  {
+    "id": "chrysostom-hebrews-selection",
+    "author": "John Chrysostom",
+    "title": "Homilies on Hebrews — selected passage, Homily XIX §2",
+    "edition": "Nicene and Post-Nicene Fathers, First Series, Volume XIV; New Advent edition",
+    "source": "https://www.newadvent.org/fathers/240219.htm",
+    "note": "Selected sentence only, not the entire homily. Editorial context: in his exposition of Hebrews 10:19–23, Chrysostom links Christ's priestly entry with the believer's access and goes on to discuss faith, virtue and communal love.",
+    "collection": "Christian",
+    "pages": [
+      "But here not only has this taken place, that the priest has entered into the holy of holies, but that we also enter in."
+    ]
   }
 ]
