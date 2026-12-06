@@ -42,7 +42,7 @@ export function AppearanceProvider({children}:{
  children:React.ReactNode
 }){
  const system=RN.useColorScheme();
- const [mode,setMode]=useState<Mode>('light');
+ const [mode,setMode]=useState<Mode>('dark');
  const [ready,setReady]=useState(false);
  const [reduceTransparency,setReduceTransparency]=useState(true);
  useEffect(()=>{if(RN.Platform.OS!=='ios')return;let alive=true;RN.AccessibilityInfo.isReduceTransparencyEnabled().then(v=>{if(alive)setReduceTransparency(v)}).catch(()=>{});const sub=RN.AccessibilityInfo.addEventListener('reduceTransparencyChanged',setReduceTransparency);return()=>{alive=false;sub.remove()};},[]);
@@ -197,15 +197,15 @@ export function GlassBackdrop({radius=26,tone='surface'}:{radius?:number;tone?:'
  const darkGlass=hero||dark;
  return <RN.View pointerEvents="none" accessible={false} style={[style,{overflow:'hidden',borderCurve:'continuous'}]}>
   {native?<GlassView colorScheme={darkGlass?'dark':'light'} glassEffectStyle="regular" style={style}/>
-   :<RN.View style={[style,{backgroundColor:hero?(reduceTransparency?'#183D74':'rgba(15,42,91,.82)'):c.panel}]}/>}
+   :<RN.View style={[style,{backgroundColor:hero?(reduceTransparency?'#2C2D1C':'rgba(35,34,19,.82)'):c.panel}]}/>}
   {!reduceTransparency&&<DashboardSvg width="100%" height="100%" style={RN.StyleSheet.absoluteFill}>
    <GlassDefs><GlassGradient id="glassReflection" x1="0%" y1="0%" x2="75%" y2="100%">
-    <GlassStop offset="0%" stopColor={darkGlass?'#D8ECFF':'#FFFFFF'} stopOpacity={darkGlass?.13:.54}/>
-    <GlassStop offset="42%" stopColor={darkGlass?'#92BBF5':'#EDF6FF'} stopOpacity={.025}/>
-    <GlassStop offset="100%" stopColor={darkGlass?'#081D48':'#A9C5ED'} stopOpacity={darkGlass?.12:.055}/>
+    <GlassStop offset="0%" stopColor={darkGlass?'#FFF0C8':'#FFFFFF'} stopOpacity={darkGlass?.13:.54}/>
+    <GlassStop offset="42%" stopColor={darkGlass?'#D7AE60':'#FFF3D6'} stopOpacity={.025}/>
+    <GlassStop offset="100%" stopColor={darkGlass?'#15170E':'#C2A270'} stopOpacity={darkGlass?.12:.055}/>
    </GlassGradient></GlassDefs><GlassRect width="100%" height="100%" fill="url(#glassReflection)"/>
   </DashboardSvg>}
-  <RN.View style={[style,{borderTopWidth:RN.StyleSheet.hairlineWidth,borderColor:darkGlass?'rgba(211,232,255,.38)':'rgba(255,255,255,.90)'}]}/>
+  <RN.View style={[style,{borderTopWidth:RN.StyleSheet.hairlineWidth,borderColor:darkGlass?'rgba(251,221,153,.38)':'rgba(255,255,255,.90)'}]}/>
  </RN.View>;
 }
 
