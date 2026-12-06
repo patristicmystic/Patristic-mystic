@@ -10,7 +10,8 @@ export function rankNarrators<T extends NarratorVoice>(all:readonly T[],language
   const novelty=/novelty|bells|boing|bubbles|cellos|whisper|trinoids|bad news|good news|hysterical|zarvox/.test(name)?80:0;
   return quality+localeScore-novelty-(/compact|eloquence/.test(name)?5:0);
  };
- return all.filter(v=>localeOf(v.language).split('-')[0]===base).slice().sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+ const ranked=all.filter(v=>localeOf(v.language).split('-')[0]===base).slice().sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+ const seen=new Set<string>();return ranked.filter(v=>{if(!v.identifier||seen.has(v.identifier))return false;seen.add(v.identifier);return true;});
 }
 export function selectNarrator<T extends NarratorVoice>(voices:readonly T[],language:string,preferred:string):T|undefined{
  const ranked=rankNarrators(voices,language);
