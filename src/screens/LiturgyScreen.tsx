@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useMemo} from 'react';
-import {View,Text,ScrollView,Pressable,Modal,FlatList,Platform,ImageBackground,TextInput,AccessibilityInfo,AppState, useWindowDimensions} from 'react-native';
+import {View,Text,ScrollView,Pressable,Modal,FlatList,Platform,ImageBackground,TextInput,AccessibilityInfo,AppState,Alert, useWindowDimensions} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -9,6 +9,7 @@ import {useEdgeBack} from '../components/EdgeBack';
 import {canPopTab,popTab} from '../navigation/tabBack';
 import NarrationControl from '../components/NarrationControl';
 import PrayerJourney from '../components/PrayerJourney';
+import {useAuth} from '../auth/Auth';
 import {useIsFocused} from '@react-navigation/native';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import corpus from '../data/scriptureLibrary.json';
@@ -59,6 +60,7 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
  <SafeAreaView edges={[]} style={{flex:1}}>
  <ScrollView contentContainerStyle={{width:'100%',maxWidth:840,alignSelf:'center',paddingHorizontal:width>=760?30:d.space.edge,paddingTop:d.space.base,paddingBottom:32,gap:d.space.lg}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
  <View><Text style={[d.type.eyebrow,{color:c.emerald}]}>DAILY COMMUNION</Text><Text accessibilityRole="header" style={[d.type.display,{color:c.text}]}>Prayer</Text><Text style={[d.type.body,{color:c.muted}]}>A life of communion with God</Text></View>
+ <PrayerRuleSettings active={focused&&appActive} onMorning={()=>{setTraditional(false);setOpen('morning')}} onNoon={()=>{setSelected(2);setOpen('hour')}} onEvening={()=>setOpen('evening')}/>
  <PrayerJourney active={focused&&!open} onOpenChange={setJourneyOpen}/>
  <Pressable accessibilityRole="button" onPress={()=>{setTraditional(false);setOpen('morning')}} style={({pressed})=>({minHeight:76,padding:16,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,flexDirection:'row',alignItems:'center',gap:12,opacity:pressed?.75:1})}><View style={{flex:1,gap:4}}><Text style={[d.type.eyebrow,{color:c.emerald}]}>BEGIN THE DAY</Text><Text style={[d.type.section,{color:c.text}]}>Morning prayers</Text><Text style={[d.type.supporting,{color:c.muted}]}>Modern English · offline</Text></View><Text style={{color:c.emerald,fontSize:25}}>›</Text></Pressable>
  <ImageBackground source={require('../../assets/images/fathers/john.jpg')} imageStyle={{opacity:.32,borderRadius:24}} style={{backgroundColor:c.hero,borderColor:c.heroLine,borderWidth:1,borderRadius:24,overflow:'hidden'}}>
@@ -76,3 +78,20 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
  </SafeAreaView></Modal></View>
 };
 export default LiturgyScreen;
+
+type PrayerRule={morning:string;noon:string;evening:string};
+const defaultRule:PrayerRule={morning:'06:00',noon:'12:00',evening:'18:00'};
+const ruleSlots=[{key:'morning',title:'Morning prayers'},{key:'noon',title:'Midday · Sixth Hour'},{key:'evening',title:'Evening prayers'}] as const;
+const validTime=(s:unknown):s is string=>typeof s==='string'&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(s);
+function PrayerRuleSettings(props:{active:boolean;onMorning:()=>void;onNoon:()=>void;onEvening:()=>void}){const {session}=useAuth();return <PrayerRuleEditor key={session?.user.id||'guest'} owner={session?.user.id||'guest'} {...props}/>;}
+function PrayerRuleEditor({owner,active,onMorning,onNoon,onEvening}:{owner:string;active:boolean;onMorning:()=>void;onNoon:()=>void;onEvening:()=>void}){
+ const {colors:c}=useAppearance();const [rule,setRule]=useState<PrayerRule>(defaultRule),[draft,setDraft]=useState<PrayerRule>(defaultRule),[ready,setReady]=useState(false),[editing,setEditing]=useState(false),[busy,setBusy]=useState(false),[clock,setClock]=useState(()=>new Date());
+ const storage='pm.prayer.rule.v1.'+owner;const lock=React.useRef(false);
+ useEffect(()=>{let live=true;AsyncStorage.getItem(storage).then(raw=>{if(!live)return;const x=raw?JSON.parse(raw):null;const next={morning:validTime(x?.morning)?x.morning:defaultRule.morning,noon:validTime(x?.noon)?x.noon:defaultRule.noon,evening:validTime(x?.evening)?x.evening:defaultRule.evening};setRule(next);setDraft(next);setReady(true);}).catch(()=>{if(live)Alert.alert('Prayer rule','Could not load your prayer schedule.');});return()=>{live=false};},[storage]);
+ useEffect(()=>{if(!active)return;setClock(new Date());const timer=setInterval(()=>setClock(new Date()),30000);return()=>clearInterval(timer)},[active]);
+ async function save(){if(!ready||lock.current)return;if(!ruleSlots.every(x=>validTime(draft[x.key]))){Alert.alert('Prayer rule','Enter each time in 24-hour HH:MM format.');return;}lock.current=true;setBusy(true);try{await AsyncStorage.setItem(storage,JSON.stringify(draft));setRule({...draft});setEditing(false);}catch{Alert.alert('Prayer rule','Could not save your schedule.');}finally{lock.current=false;setBusy(false);}}
+ const now=clock.getHours()*60+clock.getMinutes();const minutes=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3));const next=ruleSlots.map(slot=>({...slot,delta:(minutes(rule[slot.key])-now+1440)%1440})).sort((a,b)=>a.delta-b.delta)[0];
+ const actions={morning:onMorning,noon:onNoon,evening:onEvening};
+ const chip=(label:string,onPress:()=>void,primary=false,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} onPress={onPress} style={{minHeight:44,paddingHorizontal:14,paddingVertical:10,borderRadius:22,justifyContent:'center',alignItems:'center',borderWidth:1,borderColor:c.border,backgroundColor:primary?c.gold:c.raised,opacity:disabled?.45:1}}><Text style={{color:primary?c.inverse:c.text,fontWeight:'600'}}>{label}</Text></Pressable>;
+ return <View style={{backgroundColor:c.emeraldWash,borderColor:c.border,borderWidth:1,borderRadius:24,padding:18,gap:12}}><View style={{flexDirection:'row',gap:10,alignItems:'center'}}><View style={{flex:1,gap:4}}><Text style={{...d.type.eyebrow,color:c.emerald}}>PRAYER LIFE</Text><Text style={{...d.type.section,color:c.text}}>My daily prayer rule</Text></View>{chip(editing?'Cancel':'Edit times',()=>{setDraft({...rule});setEditing(v=>!v)},false,!ready||busy)}</View><Text style={{color:c.text,lineHeight:23}}>Next: {next.title} · {rule[next.key]}{next.delta===0?' · now':next.delta===1?' · in 1 minute':' · in '+Math.floor(next.delta/60)+'h '+next.delta%60+'m'}</Text>{ruleSlots.map(slot=><View key={slot.key} style={{flexDirection:'row',alignItems:'center',gap:10,borderTopWidth:1,borderColor:c.border,paddingTop:10}}><Text style={{flex:1,color:c.text,fontWeight:'600'}}>{slot.title}</Text>{editing?<TextInput accessibilityLabel={slot.title+' time, 24 hour format'} value={draft[slot.key]} onChangeText={value=>setDraft(prev=>({...prev,[slot.key]:value}))} maxLength={5} placeholder="HH:MM" placeholderTextColor={c.muted} autoCorrect={false} style={{minHeight:44,minWidth:90,color:c.text,backgroundColor:c.panel,borderWidth:1,borderColor:c.border,borderRadius:12,padding:10,fontSize:17,textAlign:'center'}}/>:<><Text style={{color:c.emerald,fontWeight:'700'}}>{rule[slot.key]}</Text>{chip('Pray',actions[slot.key])}</>}</View>)}{editing&&chip(busy?'Saving…':'Save prayer times',()=>void save(),true,!ready||busy)}<Text style={{...d.type.supporting,color:c.muted}}>Your personal schedule is stored on this device. This does not schedule system notifications or Lock Screen alerts.</Text></View>;
+}
