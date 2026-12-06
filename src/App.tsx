@@ -15,14 +15,22 @@ import RootNavigator from '@navigation/RootNavigator';
 import {ReadingSyncReload} from './components/ReadingSyncPanel';
 import AppErrorBoundary from './components/AppErrorBoundary';
 import {PrivateLibraryProvider} from './components/PrivateLibraryProvider';
-import {LaunchReadyContext} from './components/LaunchReady';
+import {LaunchReadyContext,useLaunchReady} from './components/LaunchReady';
 import DoorLaunch,{BrandedLoading} from './components/DoorLaunch';
 
 void SplashScreen.preventAutoHideAsync().catch(()=>{});
 
 function AppSurface(){
  const {colors:c}=useAppearance();const [readerRevision,setReaderRevision]=useState(0);const reloadReaders=useCallback(()=>setReaderRevision(v=>v+1),[]);
- useEffect(()=>{void refreshScriptureWidget();const sub=AppState.addEventListener('change',s=>{if(s==='active')void refreshScriptureWidget()});return()=>sub.remove();},[]);
+ const launchReady=useLaunchReady();
+ useEffect(()=>{
+  if(!launchReady)return;
+  const refresh=()=>{if(AppState.currentState==='active')void refreshScriptureWidget();};
+  const initial=setTimeout(refresh,500);
+  const interval=setInterval(refresh,60000);
+  const sub=AppState.addEventListener('change',s=>{if(s==='active')refresh();});
+  return()=>{clearTimeout(initial);clearInterval(interval);sub.remove();};
+ },[launchReady]);
  return <SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:c.background}}><ReadingSyncReload.Provider value={reloadReaders}><RootNavigator key={readerRevision}/></ReadingSyncReload.Provider></SafeAreaView>;
 }
 
