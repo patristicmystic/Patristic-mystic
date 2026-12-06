@@ -1,8 +1,9 @@
 import {useAuth} from '../auth/Auth';
 import {BrandMark} from './BrandIdentity';
 import {resolveFatherPortrait} from './FatherPortraits';
+import SanctuaryCarousel from './SanctuaryCarousel';
 
-import React,{useState,useEffect,useRef} from 'react';
+import React,{useState,useEffect,useRef,useMemo} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg,{Path} from 'react-native-svg';
 import {
@@ -74,7 +75,8 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
 
  const [query,setQuery]=useState('');
  const [favorites,setFavorites]=useState<string[]>([]);
- const [onlyFavorites,setOnlyFavorites]=useState(false);
+ const [filter,setFilter]=useState('All');
+ const onlyFavorites=filter==='Favorites';
  const [loaded,setLoaded]=useState(false);
  const [saving,setSaving]=useState(false);
  const [notice,setNotice]=useState('');
@@ -88,10 +90,13 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
   try{await AsyncStorage.setItem(favoriteKey,JSON.stringify(next));setFavorites(next)}catch{setNotice('Unable to save your favorites.');}finally{lock.current=false;setSaving(false)}
  }
 
- const people=makeProfiles(profiles);
+ const people=useMemo(()=>makeProfiles(profiles),[profiles]);
+ const roles:Record<string,string>={paul:'Apostle',john:'Apostle',peter:'Apostle',mary:'Biblical witness',ignatius:'Apostolic Father',irenaeus:'Early Father',athanasius:'Bishop · Theologian',basil:'Cappadocian Father',gregory:'Cappadocian Father',cyril:'Bishop · Theologian',isaac:'Ascetic · Syriac tradition',ephrem:'Poet · Syriac tradition',maximus:'Theologian · Confessor',chrysostom:'Bishop · Preacher'};
+ const groups:Record<string,string[]>={'Apostles':['paul','john','peter'],'Early Church':['ignatius','irenaeus'],'Later Fathers':['athanasius','basil','gregory','cyril','isaac','ephrem','maximus','chrysostom'],'Biblical witness':['mary']};
+ const featured=people.filter(p=>['paul','john','irenaeus','athanasius','chrysostom'].includes(p.id));
 
- const visible=people.filter(p=>(!onlyFavorites||favorites.includes(p.id))&&
-  (p.name+' '+p.style+' '+(themes[p.id]||''))
+ const visible=people.filter(p=>(filter==='All'||(onlyFavorites?favorites.includes(p.id):groups[filter]?.includes(p.id)))&&
+  (p.name+' '+p.style+' '+(themes[p.id]||'')+' '+(roles[p.id]||''))
    .toLowerCase()
    .includes(query.toLowerCase().trim())
  );
@@ -116,15 +121,15 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
   <ScrollView
    keyboardShouldPersistTaps="handled"
    contentContainerStyle={{
-    padding:d.space.edge,paddingBottom:30,
-    gap:d.space.base,width:'100%',
+    padding:d.space.edge,paddingBottom:54,
+    gap:14,width:'100%',
     maxWidth:1100,alignSelf:'center'
    }}>
 
    <View style={{gap:8,paddingTop:4}}>
     <Text style={{...d.type.eyebrow,color:c.gold}}>THE ANCIENT WITNESSES</Text>
-    <Text accessibilityRole="header" style={{...d.type.display,color:c.text,fontSize:32,lineHeight:39}}>The Fathers</Text>
-    <Text style={{...d.type.body,color:c.muted,maxWidth:540}}>Explore Scripture and original writings through the lives and teachings of the ancient Church.</Text>
+    <Text accessibilityRole="header" style={{...d.type.display,color:c.text,fontSize:30,lineHeight:37}}>The Fathers</Text>
+    <Text style={{...d.type.body,color:c.muted,maxWidth:540}}>Study Scripture and the ancient witnesses through their original writings.</Text>
    </View>
    <TextInput
     accessibilityLabel="Find a historical figure"
@@ -135,15 +140,14 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
     style={{
      backgroundColor:c.panel,
      color:c.text,
-     padding:16,fontSize:16,
-     borderRadius:d.radius.control,borderWidth:1,borderColor:c.border
+     padding:13,fontSize:16,
+     borderRadius:18,borderWidth:1,borderColor:c.border
     }}/>
 
-   <View style={{flexDirection:'row',gap:4,padding:4,borderRadius:28,borderWidth:1,borderColor:c.border,overflow:'hidden'}}>
-    <GlassBackdrop/>{[false,true].map(filter=><Pressable key={String(filter)} accessibilityRole="button" accessibilityState={{selected:onlyFavorites===filter}} onPress={()=>setOnlyFavorites(filter)} style={{flex:1,minHeight:44,borderRadius:d.radius.pill,backgroundColor:onlyFavorites===filter?c.porphyryWash:'transparent',justifyContent:'center',alignItems:'center'}}><Text style={{color:onlyFavorites===filter?c.porphyry:c.text,fontWeight:'600'}}>{filter?'Favorites ('+favorites.filter(id=>people.some(p=>p.id===id)).length+')':'All profiles'}</Text></Pressable>)}
-   </View>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled contentContainerStyle={{gap:7}}>{['All','Apostles','Early Church','Later Fathers','Biblical witness','Favorites'].map(item=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:filter===item}} onPress={()=>setFilter(item)} style={{minHeight:44,paddingHorizontal:14,borderRadius:22,borderWidth:1,borderColor:filter===item?c.gold:c.border,backgroundColor:filter===item?c.gold:c.panel,justifyContent:'center'}}><Text style={{fontSize:14,color:filter===item?c.inverse:c.text,fontWeight:'600'}}>{item==='Favorites'?'Favorites ('+favorites.filter(id=>people.some(p=>p.id===id)).length+')':item}</Text></Pressable>)}</ScrollView>
+   {filter==='All'&&!query.trim()&&featured.length>0&&<View style={{gap:8}}><Text style={{...d.type.section,color:c.text}}>Begin with the witnesses</Text><SanctuaryCarousel label="featured witness" items={featured} keyFor={p=>p.id} renderItem={p=><Pressable accessibilityRole="button" accessibilityLabel={'Study '+p.name} onPress={()=>onSelect(p.id)} style={{flex:1,flexDirection:'row',alignItems:'center',gap:14,padding:14,borderRadius:24,borderCurve:'continuous',backgroundColor:c.hero,borderWidth:1,borderColor:c.heroLine}}><Image source={resolveFatherPortrait(p.id,p.name,portraits)} resizeMode="contain" accessibilityLabel={'Traditional icon of '+p.name} style={{width:82,height:112,borderRadius:12,backgroundColor:'#2B251C'}}/><View style={{flex:1,gap:6}}><Text style={{...d.type.eyebrow,color:'#F4CB70'}}>{roles[p.id]}</Text><Text style={{...d.type.section,color:'#FFF5DF'}}>{p.name}</Text><Text style={{...d.type.supporting,color:'#E8D9B9'}}>{themes[p.id]}</Text><Text style={{color:'#F4CB70',fontWeight:'600'}}>Study the sources ›</Text></View></Pressable>}/></View>}
    {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
-   <View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:8}}><Text style={{...d.type.section,color:c.text}}>Choose a teacher</Text><Text style={{...d.type.supporting,color:c.muted}}>{visible.length} profiles</Text></View>
+   <View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:8}}><Text style={{...d.type.section,color:c.text}}>Explore all witnesses</Text><Text style={{...d.type.supporting,color:c.muted}}>{visible.length} profiles</Text></View>
 
    <View style={{
     flexDirection:'row',
@@ -163,18 +167,18 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
       onPress={()=>onSelect(p.id)}
       style={({pressed})=>({
        width:'100%',minWidth:0,opacity:pressed?.76:1,
-       borderRadius:d.radius.panel,borderCurve:'continuous',
+       borderRadius:22,borderCurve:'continuous',
        overflow:'hidden',borderWidth:1,borderColor:c.border,
        backgroundColor:c.panel,padding:compact?0:14,flexDirection:compact?'column':'row',alignItems:compact?'stretch':'center',gap:compact?0:12
       })}>
 
-      {image?<View style={{width:compact?'100%':96,height:compact?200:136,backgroundColor:portraitTones[portraitIndex%portraitTones.length],padding:7,borderBottomWidth:compact?1:0,borderColor:'#B88B43',borderRadius:compact?0:14}}><Image
+      {image?<View style={{width:compact?'100%':96,height:compact?Math.max(125,Math.min(172,cardWidth*.95)):130,backgroundColor:portraitTones[people.findIndex(x=>x.id===p.id)%portraitTones.length],padding:5,borderBottomWidth:compact?1:0,borderColor:'#B88B43',borderRadius:compact?0:14}}><Image
        source={image}
        resizeMode="contain"
        style={{
         width:'100%',height:'100%',
-        borderRadius:10,borderWidth:1,borderColor:'#B88B43',
-        backgroundColor:c.quiet
+        borderRadius:12,borderWidth:1,borderColor:'#B88B43',
+        backgroundColor:'#30291E'
        }}/></View>:<View style={{
         width:compact?'100%':88,height:compact?158:108,
         backgroundColor:c.border,
@@ -188,18 +192,19 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
        </View>}
 
       <View style={{
-       flex:1,paddingVertical:compact?12:8,paddingHorizontal:compact?12:0,paddingRight:compact?12:38,gap:5,minHeight:compact?100:0
+       flex:1,paddingVertical:compact?12:8,paddingHorizontal:compact?12:0,paddingRight:compact?12:38,gap:5,minHeight:compact?116:0
       }}>
+       <Text style={{fontSize:11,lineHeight:15,color:c.gold,fontWeight:'600'}}>{roles[p.id]||'Ancient witness'}</Text>
        <Text style={{
-        ...d.type.section,fontSize:compact?18:20,lineHeight:compact?23:26,color:c.text
+        ...d.type.section,fontSize:compact?17:20,lineHeight:compact?22:26,color:c.text
        }}>{p.name}</Text>
 
        <Text style={{color:c.muted,fontSize:12,lineHeight:18}}>{themes[p.id]||'Ancient Christian wisdom'}</Text>
-       <Text style={{color:c.porphyry,fontSize:13,fontWeight:'600',paddingTop:2}}>Study ›</Text>
+       <Text style={{color:c.gold,fontSize:13,fontWeight:'600',paddingTop:2}}>Study ›</Text>
       </View>
      </Pressable>
-     <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{position:'absolute',top:8,right:8,width:44,height:44,borderRadius:22,backgroundColor:compact?'#252617':c.porphyryWash,borderWidth:1,borderColor:compact?'#E5C78C':c.border,alignItems:'center',justifyContent:'center'}}>
-      <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke={compact?'#E5C78C':c.gold} strokeWidth={1.5} strokeLinejoin="round" fill={marked?(compact?'#E5C78C':c.gold):'none'}/></Svg>
+     <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{position:'absolute',top:8,right:8,width:44,height:44,borderRadius:22,backgroundColor:compact?'rgba(23,21,15,.84)':c.porphyryWash,borderWidth:1,borderColor:compact?'#E5C78C':c.border,alignItems:'center',justifyContent:'center'}}>
+      <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke={compact?'#E5C78C':c.gold} strokeWidth={1.5} strokeLinejoin="round" fill={marked?(compact?'#E5C78C':c.gold):'none'}/></Svg>
      </Pressable></View>;
     })}
    </View>
