@@ -2,6 +2,7 @@ import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
 import {View,Text,Pressable,Alert,ActivityIndicator} from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import {File,Paths} from 'expo-file-system';
+import {readPickedJson} from '../services/read-picked-json';
 import {parsePrivateLibrary,type PrivateLibrary} from '../data/privateLibrary';
 import {setPrivateDeviceBook} from '../data/bundledBook';
 import {installPrivateTVT} from '../data/scriptureCorpus';
@@ -21,7 +22,7 @@ export function PrivateLibraryProvider({children}:{children:React.ReactNode}){
    const asset=result.assets?.[0];if(!asset?.uri)throw Error('No readable file was selected. Save the library to Files and select it again.');
    if(asset.size&&asset.size>15000000)throw Error('Private library file is too large.');
    // iOS file providers may hide extensions or append .txt. Validate the actual bytes, not the filename.
-   let raw:string;try{raw=(await new File(asset.uri).text()).replace(/^\uFEFF/,'');}catch{throw Error('Could not read the selected file. Save it locally in Files, then select it again.');}
+   const raw=await readPickedJson(asset,15000000);
    let p:PrivateLibrary;try{p=parsePrivateLibrary(raw);}catch(e){throw Error('Selected '+(asset.name||'file')+': '+(e instanceof SyntaxError?'This is not readable JSON. Choose the complete library download, not an EPUB, PDF or ZIP.':e instanceof Error?e.message:'Invalid library content.'));}
    const slot=currentSlot.current==='a'?'b':'a',file=local(slot);
    file.create({overwrite:true});file.write(raw);
@@ -36,8 +37,8 @@ export function PrivateLibraryProvider({children}:{children:React.ReactNode}){
 export function PrivateLibraryImport({compact=false}:{compact?:boolean}){
  const {colors:c}=useAppearance();const {installed,busy,notice,install}=useContext(Context);
  return <View style={{gap:8,width:'100%'}}>
- <Pressable accessibilityRole="button" accessibilityState={{busy,disabled:busy}} disabled={busy} onPress={()=>void install()} style={{backgroundColor:c.gold,minHeight:48,borderRadius:24,paddingHorizontal:16,alignItems:'center',justifyContent:'center',opacity:busy?.6:1}}><Text style={{color:c.inverse,fontWeight:'700',textAlign:'center'}}>{busy?'Verifying private library…':installed?'Replace private library from Files':'Install Book & TVT from Files'}</Text></Pressable>
- {!compact&&<Text style={{color:c.muted,fontSize:13,lineHeight:19,textAlign:'center'}}>{installed?'Complete book and TVT are installed on this device.':'Select the complete library download in Files. Renamed files and hidden extensions are accepted; the contents must contain both complete texts.'}</Text>}
+ <Pressable accessibilityRole="button" accessibilityState={{busy,disabled:busy}} disabled={busy} onPress={()=>void install()} style={{backgroundColor:c.gold,minHeight:48,borderRadius:24,paddingHorizontal:16,alignItems:'center',justifyContent:'center',opacity:busy?.6:1}}><Text style={{color:c.inverse,fontWeight:'700',textAlign:'center'}}>{busy?'Verifying private library…':installed?'Replace private library from Files':'Open complete library from Files'}</Text></Pressable>
+ {!compact&&<Text style={{color:c.muted,fontSize:13,lineHeight:19,textAlign:'center'}}>{installed?'Complete book and TVT are installed on this device.':'Choose your complete library JSON, downloaded to Files. It includes the book and TVT Bible.'}</Text>}
  {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.text,fontSize:14,lineHeight:20}}>{notice}</Text>}
  </View>;
 }
