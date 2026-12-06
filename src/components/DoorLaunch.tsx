@@ -65,12 +65,12 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
   const animation=Animated.sequence([
-   Animated.timing(arrival,{toValue:1,duration:160,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false}),
-   Animated.timing(value,{toValue:1,duration:860,easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false}),
-   Animated.timing(travel,{toValue:1,duration:460,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false})
+   Animated.timing(arrival,{toValue:1,duration:100,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false}),
+   Animated.timing(value,{toValue:1,duration:620,easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false}),
+   Animated.timing(travel,{toValue:1,duration:280,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false})
   ]);
   animation.start(({finished})=>{if(finished)finish()});
-  const deadline=setTimeout(finish,2200);
+  const deadline=setTimeout(finish,1600);
   const state=AppState.addEventListener('change',next=>{if(next==='background')finish()});
   return()=>{clearTimeout(deadline);state.remove();animation.stop()};
  },[ready,motion,value,arrival,travel,finish]);
