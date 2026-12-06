@@ -39,3 +39,6 @@ Record commit, device, OS, expected result, actual result and pass/fail. A posit
 - [ ] Confirm exact candidate commit and all blocking items above, then seek explicit owner approval for integration and distribution separately.
 
 No release is approved by this checklist. Do not publish, submit, merge to main, or incur paid build/recording costs without explicit permission.
+
+## Owner device report — 2026-12-06
+Owner submitted 11 results after receiving preview instructions for 9315d76; exact installed SHA and OS were not explicitly confirmed. Passed: six main-page swipes, Daily Bread, School of Sonship, Secret Place/guided prayer, Fathers/apostolic timeline, portrait/landscape. Issues: door opening/loading speed, Bible chapter swiping/verse selection, complete book reader/narration, account/private journal, overall appearance/smoothness. These are area-level reports, not specific reproducible errors. Do not infer root cause or mark fixed without device retest. Prioritize these five areas; preserve passed behavior. Obtain precise symptom or recording where needed. Release remains blocked.
