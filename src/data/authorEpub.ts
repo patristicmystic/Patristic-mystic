@@ -13,8 +13,8 @@ const b64chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/
 function base64(bytes:Uint8Array){const out:string[]=[];let part='';for(let i=0;i<bytes.length;i+=3){const n=(bytes[i]<<16)|((bytes[i+1]||0)<<8)|(bytes[i+2]||0);part+=b64chars[n>>>18]+b64chars[(n>>>12)&63]+(i+1<bytes.length?b64chars[(n>>>6)&63]:'=')+(i+2<bytes.length?b64chars[n&63]:'=');if(part.length>=16384){out.push(part);part='';}}out.push(part);return out.join('');}
 function xml(raw:string){if(/<!ENTITY|<!DOCTYPE[^>]*(?:\[|SYSTEM|PUBLIC)/i.test(raw))throw Error('Unsupported EPUB XML declarations.');const corrected=raw.replace(/<!DOCTYPE html>/gi,'').replace(/<img\b[^>]*>/gi,m=>m.endsWith('/>')?m:m.slice(0,-1)+' />');let invalid=false;const doc=new DOMParser({errorHandler:{warning:()=>{},error:()=>{invalid=true;},fatalError:()=>{invalid=true;}}}).parseFromString(corrected,'application/xml');if(invalid||!doc.documentElement)throw Error('Unable to read ebook markup.');return doc;}
 type XmlDocument=ReturnType<typeof xml>;
-type XmlElement=NonNullable<XmlDocument['documentElement']>;
-type XmlNode=NonNullable<XmlElement['firstChild']>;
+type XmlElement=Element;
+type XmlNode=Node;
 function children(node:XmlNode|XmlElement){const result:XmlNode[]=[];for(let child=node.firstChild;child;child=child.nextSibling)result.push(child);return result;}
 const textOf=(el:XmlElement|null|undefined)=>(el?.textContent||'').trim();
 function resolve(from:string,href:string){if(!href||href.length>300||/^[a-z][a-z0-9+.-]*:|^\/|\\|\?/i.test(href))return null;const [name,rawAnchor='']=href.split('#');if(!/^[A-Za-z0-9_.:/-]*$/.test(name)||!/^[A-Za-z0-9_.:-]*$/.test(rawAnchor))return null;const result=from.split('/');if(name){result.pop();for(const item of name.split('/')){if(item==='..'){if(result.length<=1)return null;result.pop();}else if(item&&item!=='.')result.push(item);}}return {path:result.join('/'),anchor:rawAnchor};}
