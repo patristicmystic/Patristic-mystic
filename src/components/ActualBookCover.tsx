@@ -1,5 +1,5 @@
 import React,{useState,useCallback,useEffect} from 'react';
-import {Image,View,Text,Pressable,Alert,Platform} from 'react-native';
+import {Image,View,Text,Pressable,Alert,Platform,Modal,useWindowDimensions} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
@@ -16,7 +16,7 @@ function validCover(value:unknown):value is string{return typeof value==='string
 const subscribers=new Set<(cover:string)=>void>();
 let importing=false;
 
-export function useImportedBookCover(){
+export function useImportedBookCover(cover?:string|null){
  const {session}=useAuth();const owner=session?.user.id||'guest';
  const [saved,setSaved]=useState<{owner:string;override:string|null;legacy:string|null}>({owner,override:null,legacy:null});
  useFocusEffect(useCallback(()=>{
@@ -28,7 +28,7 @@ export function useImportedBookCover(){
   }).catch(()=>{});
   return()=>{active=false;subscribers.delete(update);};
  },[owner]));
- return saved.owner===owner&&saved.override?saved.override:validCover(privateDeviceBook?.cover)?privateDeviceBook.cover:validCover(bundledBook?.cover)?bundledBook.cover:saved.owner===owner?saved.legacy:null;
+ return saved.owner===owner&&saved.override?saved.override:validCover(cover)?cover:validCover(privateDeviceBook?.cover)?privateDeviceBook.cover:validCover(bundledBook?.cover)?bundledBook.cover:saved.owner===owner?saved.legacy:null;
 }
 
 // A file URI avoids sending hundreds of kilobytes of base64 through the native image view.
@@ -42,14 +42,17 @@ function localCover(cover:string):Promise<string>{
 }
 
 function ActualBookCover({cover,width=160}:{cover?:string|null;width?:number}){
- const recovered=useImportedBookCover(),chosen=recovered||(validCover(cover)?cover:null);
+ const chosen=useImportedBookCover(cover);const [preview,setPreview]=useState(false);const {width:screenWidth,height:screenHeight}=useWindowDimensions();
+ const previewWidth=Math.min(screenWidth-36,Math.max(100,(screenHeight-160)*850/1232),600);
  const [image,setImage]=useState<{cover:string;uri:string}|null>(null),[failed,setFailed]=useState<string|null>(null);
- useEffect(()=>{let live=true;if(chosen){void localCover(chosen).then(uri=>{if(live)setImage({cover:chosen,uri});}).catch(()=>{if(live)setImage({cover:chosen,uri:chosen});});}return()=>{live=false;};},[chosen]);
+ useEffect(()=>{let live=true;setFailed(null);setPreview(false);if(chosen){void localCover(chosen).then(uri=>{if(live)setImage({cover:chosen,uri});}).catch(()=>{if(live)setImage({cover:chosen,uri:chosen});});}return()=>{live=false;};},[chosen]);
  const uri=image&&image.cover===chosen?image.uri:null;
  const usable=!!uri&&failed!==uri;
- return <View style={{width,aspectRatio:850/1232,alignSelf:'center',borderRadius:5,overflow:'hidden',backgroundColor:'#262B22',borderWidth:1,borderColor:'#A68A52'}}>
+ return <><Pressable accessibilityRole="button" accessibilityLabel="Enlarge official book cover" disabled={!usable} onPress={()=>setPreview(true)} style={{width,aspectRatio:850/1232,alignSelf:'center',borderRadius:5,overflow:'hidden',backgroundColor:'#262B22',borderWidth:1,borderColor:'#A68A52'}}>
  {usable?<Image key={uri} source={{uri:uri!}} resizeMode="contain" accessibilityLabel="Official cover of A House Not Made With Hands, by Alberto Carlesimo" onError={()=>{if(uri!==chosen&&chosen){setImage({cover:chosen,uri:chosen});}else setFailed(uri);}} style={{width:'100%',height:'100%'}}/>:<View style={{flex:1,justifyContent:'center',alignItems:'center',padding:10,gap:8}}><Text style={{color:'#E4C88B',fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:Math.max(13,width*.085),textAlign:'center'}}>A House Not Made With Hands</Text><Text style={{color:'#CEB98C',fontSize:11,textAlign:'center'}}>{chosen&&(!uri||usable)?'Opening artwork…':'Cover unavailable'}</Text></View>}
- </View>;
+ </Pressable>
+ {usable&&<Modal visible={preview} transparent animationType="fade" onRequestClose={()=>setPreview(false)}><View accessibilityViewIsModal style={{flex:1,backgroundColor:'rgba(12,14,10,0.97)',alignItems:'center',justifyContent:'center',padding:18,gap:18}}><Image accessibilityLabel="Official cover of A House Not Made With Hands" source={{uri:uri!}} resizeMode="contain" style={{width:previewWidth,aspectRatio:850/1232}}/><Pressable accessibilityRole="button" onPress={()=>setPreview(false)} style={{minHeight:48,paddingHorizontal:32,borderRadius:24,borderWidth:1,borderColor:'#B88B43',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#F4CB70',fontSize:16,fontWeight:'600'}}>Close cover</Text></Pressable></View></Modal>}
+ </>;
 }
 export function BookCoverImport(){
  const {colors:c}=useAppearance();const [busy,setBusy]=useState(false);
