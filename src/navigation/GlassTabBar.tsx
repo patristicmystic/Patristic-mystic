@@ -3,6 +3,7 @@ import {Animated,AccessibilityInfo,Keyboard,PanResponder,Platform,Pressable,Styl
 import {TabActions} from '@react-navigation/native';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import {GlassBackdrop,useAppearance} from '../theme/Appearance';
+import {sectionColor} from '../theme/earlyChurchPalette';
 const names=['Home','BibleTab','BookTab','Liturgy','ChatWithFathers','AccountTab'];
 const labels=['Today','Bible','Book','Prayer','Fathers','Account'];
 const limit=(n:number,max:number)=>Math.min(max,Math.max(0,n));
@@ -41,6 +42,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
   onPanResponderRelease:(_,g)=>{const n=latest.current.routes.length,w=latest.current.width;const index=w&&n?Math.round(limit((g.moveX-origin.current)/(w/n)-.5,n-1)):latest.current.current;drag.current=false;setHover(null);settle(index);select(index);}
  })).current;
  if(hidden&&hideOnKeyboard)return null;
+ const accent=sectionColor(c,routes[hover??current]?.name||'Home');
  const count=routes.length||6,slot=width/count;
  const style=StyleSheet.flatten(options.tabBarStyle)||{};
  const barHeight=typeof style.height==='number'?style.height:64;
@@ -49,10 +51,10 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  return <Animated.View style={[style,{height:barHeight,overflow:'visible',paddingHorizontal:4,paddingVertical:4,position:'relative'}]}>
   <GlassBackdrop radius={30}/>
   <View ref={row} collapsable={false} onLayout={e=>{setWidth(e.nativeEvent.layout.width);row.current?.measureInWindow(x=>{origin.current=x;})}} {...pan.panHandlers} style={{flex:1,flexDirection:'row',position:'relative'}}>
-   {current>=0&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:dark?'rgba(222,183,114,.16)':'rgba(171,124,53,.11)',borderWidth:StyleSheet.hairlineWidth,borderColor:dark?'rgba(246,220,167,.45)':'rgba(174,136,72,.37)',transform:[{translateX:Animated.multiply(lens,slot)}]}}><GlassBackdrop radius={26}/><View style={{...StyleSheet.absoluteFill,backgroundColor:dark?'rgba(218,180,108,.11)':'rgba(181,131,52,.10)'}}/></Animated.View>}
+   {current>=0&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:accent.wash,borderWidth:StyleSheet.hairlineWidth,borderColor:accent.ink,transform:[{translateX:Animated.multiply(lens,slot)}]}}><GlassBackdrop radius={26}/><View style={{...StyleSheet.absoluteFill,backgroundColor:accent.wash,opacity:dark?.48:.62}}/></Animated.View>}
    {routes.map((route,index)=>{
     const selected=route.key===state.routes[state.index].key,highlight=(hover??current)===index;
-    const color=highlight?c.gold:c.muted;
+    const color=highlight?sectionColor(c,route.name).ink:c.muted;
     return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{selected}} accessibilityLabel={labels[index]} onPress={()=>select(index)} onLongPress={()=>navigation.emit({type:'tabLongPress',target:route.key})} style={{flex:1,minWidth:0,justifyContent:'center',alignItems:'center',gap:2}}>
      {descriptors[route.key].options.tabBarIcon?.({focused:highlight,color,size})}
      <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{color,fontWeight:highlight?'700':'500',fontSize:typeof labelStyle.fontSize==='number'?labelStyle.fontSize:10,textAlign:'center'}}>{labels[index]}</Text>
