@@ -5,7 +5,7 @@ test('print edition is independent of manuscript install and uses the real page 
  assert.ok(print.includes('COUNT=294')&&print.includes("p.pages.length!==COUNT"));
  assert.equal((shelf.match(/Original print edition · 294 pages/g)||[]).length,2);
  assert.ok(shelf.includes('<PrintEditionReader owner={owner}'));
- assert.ok(print.includes('ChapterSwipeRow enabled={ready&&focused')&&print.includes('direction=>move(pageRef.current+direction)'));
+ assert.ok(print.includes('ChapterSwipeRow enabled={ready&&focused')&&print.includes('direction=>move(pageRef.current+direction,true)'));
 });
 test('print import verifies every page before changing active slot',()=>{
  const install=print.slice(print.indexOf('async function install()'),print.indexOf('const action='));
