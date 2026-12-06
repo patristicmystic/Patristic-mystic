@@ -53,3 +53,8 @@ A code change is not a device test. Check off each item only after its acceptanc
 - React Navigation v6 tab history normally removes prior visits to a repeated tab. Custom tab router now retains nonconsecutive repeated visits and leaves standard GO_BACK handling in place. Native tab view and visuals are unchanged.
 - Fathers chat stays open in memory while following a linked Scripture or account screen; modal visibility follows focus. Journey next-stage navigation pushes rather than replaces.
 - Added history regression tests. Retest Today → Bible → Prayer → Bible → Fathers, then reverse through every tab. Also test opening Scripture from a Fathers conversation and returning to that conversation. Nested page and reader-specific history still needs device testing.
+
+### Ordered main-tab clarification (supersedes chronological tab router above)
+- User specified Today → Bible → Book → Prayer → Fathers → Account. Main-tab swipe-back now uses native ordered behavior, even when tabs were skipped. Auxiliary Calendar and Greek tabs are outside the six visible positions.
+- Inside a reader, modal or lesson, close the local panel or pop the native stack first. A root-level swipe follows the fixed tab order, not visit history. The earlier experimental chronological router has been removed.
+- Added a native router test for Account → Fathers → Prayer → Book → Bible → Today. Device confirmation pending.
