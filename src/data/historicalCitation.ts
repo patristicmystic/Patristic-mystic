@@ -25,7 +25,15 @@ export function containsHistoricalQuote(work:HistoricalWork|undefined,page:numbe
 }
 
 /** Keep only devotional entries whose quoted text occurs in the designated bundled source page. */
+// Cache verification for stable, immutable bundled source arrays only. Callers
+// with imported or editable arrays must use verifiedDailyFatherWords directly.
+const bundledVerification=new WeakMap<object,WeakMap<object,ReadonlySet<unknown>>>();
 export function verifiedDailyFatherWords<T extends {father:{workId:string;page:number;quote:string}}>(words:readonly T[],library:readonly HistoricalWork[]):ReadonlySet<T>{
  const works=new Map(library.map(work=>[work.id,work]));
  return new Set(words.filter(word=>containsHistoricalQuote(works.get(word.father.workId),word.father.page,word.father.quote)));
+}
+export function verifiedBundledDailyFatherWords<T extends {father:{workId:string;page:number;quote:string}}>(words:readonly T[],library:readonly HistoricalWork[]):ReadonlySet<T>{
+ let byWords=bundledVerification.get(library);if(!byWords){byWords=new WeakMap();bundledVerification.set(library,byWords);}
+ const cached=byWords.get(words);if(cached)return cached as ReadonlySet<T>;
+ const checked=verifiedDailyFatherWords(words,library);byWords.set(words,checked);return checked;
 }
