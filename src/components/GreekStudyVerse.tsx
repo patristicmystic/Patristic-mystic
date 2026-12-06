@@ -21,8 +21,8 @@ type WordTag=[string,string,string];
 
 let dictionary:Record<string,Entry>|undefined;
 let morphology:Record<string,WordTag[]>|undefined;
-function lexicon(){return dictionary??=require('../data/strongs-greek.json');}
-function morphologyIndex(){return morphology??=require('../data/greekMorphology.json');}
+function lexicon():Record<string,Entry>{return dictionary??=require('../data/strongs-greek.json');}
+function morphologyIndex():Record<string,WordTag[]>{return morphology??=require('../data/greekMorphology.json');}
 
 function norm(value:string){
  return value.normalize('NFD')
