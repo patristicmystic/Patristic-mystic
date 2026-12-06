@@ -2,6 +2,9 @@ import books from './scriptureBooks.json';
 const labels:Record<string,string>=books.labels;
 const aliases:Record<string,string>=books.aliases;
 const ntCodes=new Set(books.nt);
+// Canonical chapter distribution, independent of the supplied export metadata.
+const ntChapterCounts:Record<string,number>={MAT:28,MAR:16,LUK:24,JOH:21,ACT:28,ROM:16,'1CO':16,'2CO':13,GAL:6,EPH:6,PHI:4,COL:4,'1TH':5,'2TH':3,'1TI':6,'2TI':4,TIT:3,PHM:1,HEB:13,JAM:5,'1PE':5,'2PE':3,'1JO':5,'2JO':1,'3JO':1,JUD:1,REV:22};
+export const ntChapterCount=(code:string)=>ntChapterCounts[canonicalBook(code)];
 export const canonicalBook=(id:string)=>aliases[String(id).toUpperCase()]||String(id).toUpperCase();
 export const bibleBookName=(id:string)=>labels[canonicalBook(id)]||id;
 export const isNewTestament=(id:string)=>ntCodes.has(canonicalBook(id));
