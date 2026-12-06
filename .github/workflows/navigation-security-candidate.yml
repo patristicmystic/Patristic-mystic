@@ -2,7 +2,7 @@ name: Navigation security candidate
 on:
   push:
     branches: ['feature/navigation-security-candidate']
-    paths: ['.github/workflows/navigation-security-candidate.yml']
+    paths: ['.github/workflows/navigation-security-candidate.yml', 'package.json', 'package-lock.json', 'src/**', 'tests/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,17 +18,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Resolve only stable navigation 7 packages
+      - name: Verify pinned navigation versions
         run: |
-          npm pkg delete 'dependencies.@react-navigation/native' 'dependencies.@react-navigation/bottom-tabs' 'dependencies.@react-navigation/native-stack'
-          npm install --package-lock-only --ignore-scripts
-          npm install --package-lock-only --ignore-scripts --save-exact @react-navigation/native@7.5.2 @react-navigation/bottom-tabs@7.22.0 @react-navigation/native-stack@7.21.1
-      - name: Record reproducible candidate changes
+          node - <<'JS'
+          const assert=require('node:assert/strict'),p=require('./package.json'),l=require('./package-lock.json');
+          for(const [name,version] of Object.entries({'@react-navigation/native':'7.5.2','@react-navigation/bottom-tabs':'7.22.0','@react-navigation/native-stack':'7.21.1'})){
+            assert.equal(p.dependencies[name],version);
+            assert.equal(l.packages[''].dependencies[name],version);
+            assert.equal(l.packages['node_modules/'+name].version,version);
+          }
+          JS
+      - name: Install exact committed lockfile
         run: |
-          git diff --no-color --unified=0 -- package.json package-lock.json > navigation-candidate.patch
-          cat navigation-candidate.patch
-      - name: Install candidate
-        run: npm ci
+          npm ci
+          git diff --exit-code -- package.json package-lock.json
       - name: Type-check candidate
         run: npm run typecheck
       - name: Run complete source regression suite
@@ -60,6 +63,5 @@ jobs:
           path: |
             package.json
             package-lock.json
-            navigation-candidate.patch
             navigation-runtime-audit.json
           if-no-files-found: error
