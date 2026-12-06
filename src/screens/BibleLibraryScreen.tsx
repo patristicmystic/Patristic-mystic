@@ -55,6 +55,7 @@ function BibleReader({route,navigation}:any){
  const [chapter,setChapter]=useState('1');
  const [focusVerse,setFocusVerse]=useState<string|undefined>(undefined);
  const [continuous,setContinuous]=useState(false),[autoChapter,setAutoChapter]=useState<string|null>(null);
+ const [listeningOpen,setListeningOpen]=useState(false);
  const [query,setQuery]=useState('');
  const [selecting,setSelecting]=useState(false);
  const [pickerEdition,setPickerEdition]=useState<string|null>(null);
@@ -271,7 +272,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
   </View>
   {plansOpen?<ReadingPlans owner={owner} onRead={openVerse}/>:<>
   {parallel&&<View style={{gap:8}}><Text style={S.eyebrow}>COMPARE WITH</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{comparable.map(e=><Pressable key={e} accessibilityRole="button" accessibilityState={{selected:e===other}} onPress={()=>setComparisonEdition(e)} style={[S.chip,e===other&&{borderColor:c.gold,backgroundColor:c.raised}]}><Text style={S.body}>{e}</Text></Pressable>)}</View><Text style={S.muted}>Compare chapter text; verse numbering may differ between editions.</Text></View>}
-  {focusVerse&&verses.some(([n])=>String(n)===focusVerse)&&<View style={[S.card,{borderColor:c.gold,padding:16,gap:8}]}><Text style={S.eyebrow}>{title(book)} {chapter}:{focusVerse} · {edition}</Text><Text selectable style={[S.body,{fontSize:size,lineHeight:size*1.55,color:c.text}]}>{verses.find(([n])=>String(n)===focusVerse)?.[1]}</Text><Pressable accessibilityRole="button" onPress={()=>{const row=verses.find(([n])=>String(n)===focusVerse);if(row)selectVerse({edition,book,chapter,number:String(row[0]),text:row[1]})}} style={S.chip}><Text style={S.body}>Verse actions · notes and bookmarks</Text></Pressable></View>}
+  {focusVerse&&verses.some(([n])=>String(n)===focusVerse)&&<View style={[S.card,{borderColor:c.gold,padding:16,gap:8}]}><Text style={S.eyebrow}>{title(book)} {chapter}:{focusVerse} · {edition}</Text><Text selectable style={[S.body,{fontSize:size,lineHeight:size*1.55,color:c.text}]}>{verses.find(([n])=>String(n)===focusVerse)?.[1]}</Text><Pressable accessibilityRole="button" onPress={()=>{const row=verses.find(([n])=>String(n)===focusVerse);if(row)selectVerse({edition,book,chapter,number:String(row[0]),text:row[1]})}} style={S.chip}><Text style={S.body}>Explore verse</Text></Pressable></View>}
   {activeVerse&&<Modal transparent animationType={reduceMotion?'none':'slide'} visible onRequestClose={()=>closeVerse()}><KeyboardAvoidingView {...verseEdgeBack} behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1,backgroundColor:'rgba(0,0,0,.55)',justifyContent:'flex-end'}}>
  <NativePressable accessibilityRole="button" accessibilityLabel="Dismiss verse tools" onPress={()=>closeVerse()} style={{flex:1}}/>
  <NativeView accessibilityViewIsModal style={{maxHeight:'86%',flexShrink:1,backgroundColor:c.panel,borderTopLeftRadius:30,borderTopRightRadius:30,borderCurve:'continuous',overflow:'hidden',width:'100%',maxWidth:760,alignSelf:'center'}}>
@@ -292,8 +293,10 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  </NativeView>
  {!!notice&&<NativeText accessibilityLiveRegion="polite" style={{...d.type.supporting,color:c.muted}}>{notice}</NativeText>}
  </ScrollView></NativeView></KeyboardAvoidingView></Modal>}
-  <Pressable accessibilityRole="switch" accessibilityState={{checked:continuous}} onPress={()=>{setContinuous(v=>!v);setAutoChapter(null);}} style={[S.chip,{borderColor:continuous?c.gold:c.border}]}><Text style={S.body}>{continuous?'Continuous listening · On':'Continuous listening · Off'}</Text><Text style={S.muted}>Advance to the next chapter in this book while the reader is open.</Text></Pressable>
+  <Pressable accessibilityRole="button" accessibilityState={{expanded:listeningOpen}} onPress={()=>{if(listeningOpen)setAutoChapter(null);setListeningOpen(v=>!v);}} style={{minHeight:44,flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:12,borderRadius:18,borderWidth:1,borderColor:c.border,backgroundColor:c.panel}}><Svg width={19} height={19} viewBox="0 0 24 24"><Path d="M7 4L20 12L7 20Z" stroke={c.gold} fill="none" strokeWidth={1.7} strokeLinejoin="round"/></Svg><Text style={{color:c.gold,fontWeight:'600',flex:1}}>{listeningOpen?'Close listening controls':'Listen to this chapter'}</Text><Text style={{color:c.gold,fontSize:21}}>{listeningOpen?'−':'+'}</Text></Pressable>
+  {listeningOpen&&<><Pressable accessibilityRole="switch" accessibilityState={{checked:continuous}} onPress={()=>{setContinuous(v=>!v);setAutoChapter(null);}} style={[S.chip,{borderColor:continuous?c.gold:c.border}]}><Text style={S.body}>{continuous?'Continuous listening · On':'Continuous listening · Off'}</Text><Text style={S.muted}>Advance to the next chapter in this book while the reader is open.</Text></Pressable>
   {recording?<View style={[S.card,{gap:10}]}><Text style={S.eyebrow}>TVT · RECORDED CHAPTER</Text><RecordedPlayer key={book+':'+chapter} source={recording} storageKey={scoped('pm.tvt.audio.v1.'+book+'.'+chapter,owner)} active={focused&&!authorStudio&&!selecting&&!activeVerse&&!plansOpen} autoPlay={continuous&&autoChapter===chapterKey} onNext={finishChapter} label="Scripture"/></View>:<NarrationControl key={edition+':'+book+':'+chapter} text={verses.map(([,t])=>t).join('\n')} language={edition.startsWith('Greek')?'el-GR':'en-US'} active={focused&&!authorStudio&&!selecting&&!activeVerse&&!plansOpen} autoPlay={continuous&&autoChapter===chapterKey} onComplete={finishChapter} large label="Listen to chapter" progressKey={scoped('pm.scripture.speech.v1.'+edition+'.'+book+'.'+chapter,owner)}/>}
+  </>}
   {toolsOpen&&<>
  {canAuthor&&<Pressable style={[S.card,{borderColor:'#dbb578'}]}
   onPress={()=>setAuthorStudio(true)}>
@@ -359,7 +362,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
    <View style={[S.card,{flex:1,paddingHorizontal:width>=760?28:4,gap:11},!parallel&&{backgroundColor:c.background,borderWidth:0,paddingVertical:6}]}>
     <Text style={[d.type.eyebrow,{color:c.muted}]}>{edition==='KJV Reference'?'King James Version':edition}</Text>
     {parallel&&<Text style={S.heading}>{title(book)} {chapter}</Text>}
-    {focusReading&&<Text style={[d.type.supporting,{color:c.muted}]}>Tap a verse number or its bookmark icon for notes, sharing and study.</Text>}
+    {focusReading&&<Text style={[d.type.supporting,{color:c.muted}]}>Tap a verse number to explore it.</Text>}
     {verses.map(([number,text],i)=>{
      const r={edition,book,chapter,number,text};
      const marked=saved.some(x=>refKey(x)===refKey(r));
