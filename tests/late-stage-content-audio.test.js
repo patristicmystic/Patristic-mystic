@@ -20,3 +20,41 @@ test('TVT audit compares parsed data exactly while reporting counts rather than 
  assert.equal(same({a:['x']},{a:['y']}),false);
  const s=read('scripts/audit-private-tvt.cjs');assert.ok(s.includes('parseTVTExport(data)')&&s.includes('const {parsed,...summary}=audit')&&s.includes('versesWithRedLetters'));
 });
+
+test('TVT audit fails closed for missing, malformed or different generated data and accepts only both exact matches',()=>{
+ const {compareGenerated,comparisonPassed}=require('../scripts/audit-private-tvt.cjs');
+ const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'pm-tvt-audit-'));
+ const parsed={verses:{MAT:{1:[['1','synthetic test']]}},details:{'MAT:1:1':{text:'synthetic test'}}};
+ try{
+  let comparison=compareGenerated(parsed,dir);
+  assert.equal(comparison['tvt.json'],'not generated');
+  assert.equal(comparisonPassed(comparison),false);
+  fs.writeFileSync(path.join(dir,'tvt.json'),JSON.stringify(parsed.verses));
+  assert.equal(comparisonPassed(compareGenerated(parsed,dir)),false);
+  fs.writeFileSync(path.join(dir,'tvtDetails.json'),'{bad json');
+  comparison=compareGenerated(parsed,dir);
+  assert.equal(comparison['tvtDetails.json'],'unreadable or invalid JSON');
+  assert.equal(comparisonPassed(comparison),false);
+  fs.writeFileSync(path.join(dir,'tvtDetails.json'),'{}');
+  assert.equal(comparison['tvt.json'],'exact structural match');
+  assert.equal(compareGenerated(parsed,dir)['tvtDetails.json'],'different');
+  assert.equal(comparisonPassed(compareGenerated(parsed,dir)),false);
+  fs.writeFileSync(path.join(dir,'tvtDetails.json'),JSON.stringify(parsed.details));
+  assert.equal(comparisonPassed(compareGenerated(parsed,dir)),true);
+  assert.equal(comparisonPassed({}),false);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('TVT audit CLI gates exit status and avoids echoing source parse errors',()=>{
+ const s=read('scripts/audit-private-tvt.cjs');
+ assert.ok(s.includes('if(!passed)process.exitCode=1'));
+ const {spawnSync}=require('node:child_process');
+ const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'pm-tvt-invalid-'));
+ try{
+  const source=path.join(dir,'TVT-NT.json');
+  fs.writeFileSync(source,'PRIVATE_TEST_MARKER');
+  const run=spawnSync(process.execPath,[path.join(root,'scripts/audit-private-tvt.cjs'),source],{encoding:'utf8'});
+  assert.equal(run.status,1);
+  assert.match(run.stderr,/TVT audit failed/);
+  assert.ok(!run.stderr.includes('PRIVATE_TEST_MARKER')&&!run.stdout.includes('PRIVATE_TEST_MARKER'));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
