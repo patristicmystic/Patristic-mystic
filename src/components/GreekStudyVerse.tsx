@@ -1,5 +1,5 @@
 
-import React,{useState} from 'react';
+import React,{useState,useMemo} from 'react';
 import {
  View,Text as RNText,Pressable,
  ScrollView,Modal,Platform
@@ -165,23 +165,18 @@ function InteractiveGreekVerse({
 
  const greek=String(edition).includes('Greek');
 
- const parts=String(text).split(
-  /([\u0370-\u03ff\u1f00-\u1fff\u0300-\u036f]+)/g
- );
-
- const words=parts.map(norm).filter(Boolean);
-
- const reference=[
-  book,chapter,verseNumber
- ].join(':');
-
- const tagged=morphologyIndex()[reference];
-
- // Grammatical data are shown only when
- // the complete normalized verse matches.
- const aligned=String(edition)==='Greek NT'&&
-  tagged&&tagged.length===words.length&&
-  tagged.every((t,i)=>t[0]===words[i]);
+ const parts=useMemo(()=>String(text).split(/([\u0370-\u03ff\u1f00-\u1fff\u0300-\u036f]+)/g),[text]);
+ const words=useMemo(()=>parts.map(norm).filter(Boolean),[parts]);
+ const reference=[book,chapter,verseNumber].join(':');
+ // Load contextual parsing only for an actual Greek NT word lookup,
+ // never while merely opening or scrolling an LXX or English chapter.
+ function contextualTag(index:number){
+  if(String(edition)!=='Greek NT')return undefined;
+  const tagged=morphologyIndex()[reference];
+  // Grammatical data are shown only when the complete normalized verse matches.
+  const aligned=tagged&&tagged.length===words.length&&tagged.every((t,i)=>t[0]===words[i]);
+  return aligned?tagged[index]:undefined;
+ }
 
  let position=0;
 
@@ -203,7 +198,7 @@ function InteractiveGreekVerse({
 
      return <RNText key={i}
       onPress={()=>{
-       const tag=aligned?tagged[index]:undefined;
+       const tag=contextualTag(index);
 
        setActive({
         word:part,
