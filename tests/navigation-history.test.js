@@ -5,16 +5,13 @@ const visible=['Home','BibleTab','BookTab','Liturgy','ChatWithFathers','AccountT
 test('six visible destinations stay in the requested order',()=>{
  const names=Array.from(root.matchAll(/<Tab\.Screen\s+name="([^"]+)"/g),m=>m[1]);
  assert.deepEqual(names.slice(0,6),visible);
- assert.match(root,/backBehavior="history"/);
+ assert.match(root,/backBehavior="fullHistory"/);
 });
-const filename=path.resolve(__dirname,'../src/navigation/chronologicalRouter.ts'),mod=new Module(filename,module);mod.filename=filename;mod.paths=module.paths;
-// The native package reexports TabRouter; use the same router package in Node tests.
-mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8').replace("'@react-navigation/native'","'@react-navigation/routers'"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,filename);
-const {chronologicalRouter}=mod.exports;
-const {TabActions,CommonActions}=require('@react-navigation/routers');
+// Exercise the upstream v7 router actually used by the app, not the legacy wrapper.
+const {TabRouter,TabActions,CommonActions}=require('@react-navigation/routers');
 const config={routeNames:[...visible,'Calendar','Lexicon'],routeParamList:{},routeGetIdList:{}};
 function roundTrip(visits){
- const router=chronologicalRouter({backBehavior:'history'});
+ const router=TabRouter({backBehavior:'fullHistory'});
  let state=router.getInitialState(config);
  for(const name of visits.slice(1)){state=router.getStateForAction(state,TabActions.jumpTo(name),config);assert.ok(state);}
  const actual=[state.routes[state.index].name];
@@ -27,7 +24,7 @@ test('repeated visits remain chronological',()=>roundTrip(['Home','BibleTab','Li
 test('walking across visible tabs reverses in visual order',()=>roundTrip(visible));
 
 test('ordinary navigate actions, route focus and repeated current tab preserve exact history',()=>{
- const router=chronologicalRouter({backBehavior:'history'});
+ const router=TabRouter({backBehavior:'fullHistory'});
  let state=router.getInitialState(config);
  state=router.getStateForAction(state,CommonActions.navigate('BibleTab'),config);
  state=router.getStateForAction(state,CommonActions.navigate('ChatWithFathers'),config);
@@ -40,7 +37,7 @@ test('ordinary navigate actions, route focus and repeated current tab preserve e
 });
 
 test('targeted tab back action pops exactly one prior visit and never invents Today',()=>{
- const router=chronologicalRouter({backBehavior:'history'});
+ const router=TabRouter({backBehavior:'fullHistory'});
  let state=router.getInitialState(config);
  for(const name of ['BookTab','ChatWithFathers','AccountTab'])state=router.getStateForAction(state,{...TabActions.jumpTo(name),target:state.key},config);
  for(const name of ['ChatWithFathers','BookTab','Home']){
