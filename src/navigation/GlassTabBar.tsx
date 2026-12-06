@@ -4,7 +4,8 @@ import * as Haptics from 'expo-haptics';
 import {TabActions} from '@react-navigation/native';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import {GlassBackdrop,useAppearance} from '../theme/Appearance';
-const names=['Home','BibleTab','BookTab','Liturgy','ChatWithFathers','AccountTab'];
+import {MAIN_TABS} from './mainTabSwipe';
+const names=MAIN_TABS;
 const labels=['Today','Bible','Book','Prayer','Fathers','Account'];
 // Illuminated-manuscript accents, kept local to icons rather than the app palette.
 const iconColors=['#F4CB70','#91C6E7','#F0AD8C','#B8D99C','#D6B4E8','#C4D0DB'];
