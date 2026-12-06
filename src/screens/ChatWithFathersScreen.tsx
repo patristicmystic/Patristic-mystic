@@ -218,14 +218,15 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const read=(title:string,url:string)=>{close();openStudyReading(navigation,title,url);};
   const openAccount=()=>{close();navigation.navigate('AccountTab');};
   const swipeBack=useEdgeBack(true,()=>{if(keyboardOpen){Keyboard.dismiss();return;}if(menuOpen){setMenuOpen(false);return;}if(details){setDetails(false);return;}close();});
+  const galleryBack=useEdgeBack(()=>showFatherGallery&&navigation.isFocused()&&navigation.canGoBack(),()=>navigation.goBack());
   const sendDisabled=loading||!inputText.trim()||(mode==='live'&&(!session||!consent));
 
   const action=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:12,opacity:pressed?.6:1})}><Text style={{color:c.gold,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
   return <>
-   <FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{
+   <View {...galleryBack} style={{flex:1}}><FathersGallery profiles={profiles} portraits={portraits} onSelect={(id:string)=>{
     if(inFlight.current)return;
     setProfile(id);nextAnswer.current=null;setMenuOpen(false);setMode('library');setInputText('');setErrorText('');setDetails(false);setExpandedSources({});setShowFatherGallery(false);
-   }}/>
+   }}/></View>
    <Modal visible={!showFatherGallery} presentationStyle="fullScreen" animationType={reduceMotion?'none':'fade'} onRequestClose={close}>
     <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}>
      <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={0} style={{flex:1,backgroundColor:c.background}}>
