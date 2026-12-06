@@ -127,6 +127,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
   route?.params?.collection,
   route?.params?.query,
   route?.params?.resume,
+  route?.params?.openRequest,
   loaded
  ]);
 
