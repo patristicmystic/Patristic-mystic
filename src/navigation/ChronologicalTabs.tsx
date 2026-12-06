@@ -8,8 +8,8 @@ import {recordVisit} from './visitHistory';
 function ChronologicalRouter(options:TabRouterOptions){
  const base=TabRouter({...options,backBehavior:'history'});
  type State=ReturnType<typeof base.getInitialState>;
- function visited(previous:State,next:State):State{
-  return {...next,history:recordVisit(previous.history,next.routes[next.index].key,next.routes.map(r=>r.key))};
+ function visited(previous:{history?:State['history']},next:State):State{
+  return {...next,history:recordVisit(previous.history??[],next.routes[next.index].key,next.routes.map(r=>r.key))};
  }
  return {...base,
   getStateForAction(...args:Parameters<typeof base.getStateForAction>){
