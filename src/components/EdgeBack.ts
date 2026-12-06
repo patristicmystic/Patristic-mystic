@@ -7,8 +7,8 @@ export function useEdgeBack(enabled:boolean|(()=>boolean),onBack:()=>void){
  const current=useRef({enabled,onBack});
  current.current={enabled,onBack};
  return useMemo(()=>PanResponder.create({
-  onMoveShouldSetPanResponderCapture:(_,g)=>Platform.OS==='ios'&&(typeof current.current.enabled==='function'?current.current.enabled():current.current.enabled)&&g.x0<=28&&g.dx>20&&Math.abs(g.dy)<g.dx*.55,
+  onMoveShouldSetPanResponderCapture:(_,g)=>Platform.OS==='ios'&&(typeof current.current.enabled==='function'?current.current.enabled():current.current.enabled)&&g.numberActiveTouches===1&&g.x0<=32&&g.dx>16&&Math.abs(g.dy)<g.dx*.55,
   onPanResponderTerminationRequest:()=>true,
-  onPanResponderRelease:(_,g)=>{if((typeof current.current.enabled==='function'?current.current.enabled():current.current.enabled)&&g.dx>=72&&Math.abs(g.dy)<g.dx*.75)current.current.onBack();},
+  onPanResponderRelease:(_,g)=>{if((typeof current.current.enabled==='function'?current.current.enabled():current.current.enabled)&&(g.dx>=56||(g.dx>=32&&g.vx>.55))&&Math.abs(g.dy)<g.dx*.75)current.current.onBack();},
  }).panHandlers,[]);
 }
