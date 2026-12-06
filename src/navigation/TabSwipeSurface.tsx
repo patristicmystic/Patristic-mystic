@@ -21,10 +21,17 @@ export const LocalHorizontalScroll=React.forwardRef<React.ComponentRef<typeof Sc
 export default function TabSwipeSurface({navigation,tab,children}:{navigation:TabNavigation|undefined;tab:MainTab;children:React.ReactNode}){
  const focused=useIsFocused(),{left}=useSafeAreaInsets();
  const [keyboard,setKeyboard]=useState(()=>Keyboard.isVisible());
- useEffect(()=>{const show=Keyboard.addListener('keyboardDidShow',()=>setKeyboard(true)),hide=Keyboard.addListener('keyboardDidHide',()=>setKeyboard(false));return()=>{show.remove();hide.remove();};},[]);
+ useEffect(()=>{
+  if(!focused)return;
+  setKeyboard(Keyboard.isVisible());
+  const show=Keyboard.addListener('keyboardDidShow',()=>setKeyboard(true)),hide=Keyboard.addListener('keyboardDidHide',()=>setKeyboard(false));
+  const willShow=Platform.OS==='ios'?Keyboard.addListener('keyboardWillShow',()=>setKeyboard(true)):undefined;
+  return()=>{show.remove();hide.remove();willShow?.remove();};
+ },[focused]);
  const enabled=focused&&!!navigation&&!keyboard;
  const latest=useRef({navigation,tab,enabled,left});latest.current={navigation,tab,enabled,left};
  const start=useRef({key:'',time:0,x:0,multi:false,slow:false,active:false});
+ useEffect(()=>{if(!enabled)start.current.active=false;},[enabled]);
  const pan=usePanGesture({
   enabled,runOnJS:true,hitSlop:{left:-48},activeOffsetX:[-24,24],failOffsetY:[-12,12],minPointers:1,maxPointers:1,
   cancelsTouchesInView:true,
@@ -34,7 +41,10 @@ export default function TabSwipeSurface({navigation,tab,children}:{navigation:Ta
   onActivate:e=>{const g=start.current;if(Date.now()-g.time>350||g.multi){g.slow=true;GestureStateManager.fail(e.handlerTag);return;}g.active=true;},
   onUpdate:e=>{if(e.numberOfPointers>1)start.current.multi=true;},
   onDeactivate:e=>{
-   const a=latest.current,g=start.current,n=a.navigation;if(!a.enabled||!n||Keyboard.isVisible())return;
+   const a=latest.current,g=start.current,n=a.navigation;
+   if(!g.active)return;
+   g.active=false; // Consume the gesture before any navigation event can re-enter.
+   if(!a.enabled||!n||Keyboard.isVisible())return;
    const state=n.getState(),current=state.routes[state.index];
    const target=neighboringTab(a.tab,e.translationX,e.translationY,e.velocityX,{canceled:e.canceled,multiTouch:g.multi,slowStart:g.slow,stale:current?.key!==g.key||current?.name!==a.tab,leftEdge:g.x<=Math.max(40,a.left+40)});
    if(!target)return;
