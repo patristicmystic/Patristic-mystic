@@ -121,7 +121,7 @@ function FathersStudy({navigation,route}:any) {
  useEffect(()=>{if(route?.params?.favoritesOnly){setShowFatherGallery(true);setDetails(false);setFavoriteRequest(v=>v+1);navigation.setParams({favoritesOnly:undefined});}},[route?.params?.favoritesOnly,navigation]);
  const [readingSize,setReadingSize]=useState(17);
  const [showGreek,setShowGreek]=useState(false);
- const [expandedSources,setExpandedSources]=useState<Record<string,boolean>>({});
+ const [expandedSources,setExpandedSources]=useState<Record<string,boolean>>({});const [listeningId,setListeningId]=useState<string|null>(null);
  const [reduceMotion,setReduceMotion]=useState(true);
  useEffect(()=>{let active=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(active)setReduceMotion(v)}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{active=false;sub.remove()};},[]);
  function displayAnswer(content:string){return showGreek?content:content.replace(/\nGreek: [^\n]+/g,'');}
@@ -162,7 +162,7 @@ function FathersStudy({navigation,route}:any) {
   const [loading, setLoading] = useState(false);
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
-  useEffect(()=>{answerOffsets.current={};nextAnswer.current=null;scrollViewRef.current?.scrollTo({y:0,animated:false});},[thread]);
+  useEffect(()=>{setListeningId(null);answerOffsets.current={};nextAnswer.current=null;scrollViewRef.current?.scrollTo({y:0,animated:false});},[thread]);
   function positionNewAnswer(){const id=nextAnswer.current;if(!id||answerOffsets.current[id]===undefined||keyboardOpenRef.current)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(nextAnswer.current!==id||keyboardOpenRef.current)return;scrollViewRef.current?.scrollTo({y:Math.max(0,answerOffsets.current[id]-12),animated:false});}));}
   useEffect(()=>{if(!keyboardOpen)positionNewAnswer();},[keyboardOpen,viewportHeight,latestId]);
   function showAnswer(id:string,y:number){answerOffsets.current[id]=y;positionNewAnswer();}
@@ -170,7 +170,7 @@ function FathersStudy({navigation,route}:any) {
 
   const handleSendMessage = async () => {
     if (!inputText.trim() || inFlight.current || (mode==='live'&&(!session||!consent))) return;
-    setDetails(false);setMenuOpen(false);
+    setListeningId(null);setDetails(false);setMenuOpen(false);
     Keyboard.dismiss();
     inFlight.current=true;
     const token=session?.access_token; const owner=session?.user.id; setErrorText('');
@@ -214,7 +214,7 @@ function FathersStudy({navigation,route}:any) {
   };
 
   const handleClearChat = () => {
-    nextAnswer.current=null;answerOffsets.current={};
+    setListeningId(null);nextAnswer.current=null;answerOffsets.current={};
     scrollViewRef.current?.scrollTo({y:0,animated:false});
     dispatch(clearThread(thread));
   };
@@ -222,8 +222,8 @@ function FathersStudy({navigation,route}:any) {
   const person=profiles.find(p=>p.id===profile);
   const portrait=resolveFatherPortrait(profile,profile,portraits);
   const author=findAuthor(person?.name||profile);
-  const close=()=>{Keyboard.dismiss();setDetails(false);setMenuOpen(false);setShowFatherGallery(true);};
-  const suspend=()=>{Keyboard.dismiss();setMenuOpen(false);};
+  const close=()=>{setListeningId(null);Keyboard.dismiss();setDetails(false);setMenuOpen(false);setShowFatherGallery(true);};
+  const suspend=()=>{setListeningId(null);Keyboard.dismiss();setMenuOpen(false);};
   const read=(title:string,url:string)=>{suspend();openStudyReading(navigation,title,url);};
   const openAccount=()=>{suspend();navigation.navigate('AccountTab');};
   const swipeBack=useEdgeBack(focused&&!showFatherGallery,()=>{if(keyboardOpen){Keyboard.dismiss();return;}if(menuOpen){setMenuOpen(false);return;}if(details){setDetails(false);return;}close();});
@@ -290,16 +290,18 @@ function FathersStudy({navigation,route}:any) {
            {msg.role==='user'&&<GlassBackdrop radius={24}/>}
            <Text selectable style={{fontSize:readingSize,lineHeight:readingSize*1.56,color:c.text,fontFamily:msg.role==='father'&&Platform.OS==='ios'?'Georgia':undefined}}>{msg.role==='father'&&mode==='library'?displayAnswer(msg.content):msg.content}</Text>
            {msg.role==='father'&&mode==='library'&&<View style={{gap:4,marginTop:12,borderTopWidth:1,borderColor:c.border,paddingTop:10}}>
-            <Pressable accessibilityRole="button" accessibilityState={{expanded:!!expandedSources[msg.id]}} onPress={()=>{nextAnswer.current=null;setExpandedSources(old=>({...old,[msg.id]:!old[msg.id]}));}} style={{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text style={{...d.type.headline,color:c.gold}}>Sources {msg.links?.length?'('+msg.links.length+')':''}</Text><Text style={{color:c.gold,fontSize:19}}>{expandedSources[msg.id]?'−':'+'}</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityState={{expanded:!!expandedSources[msg.id]}} onPress={()=>{nextAnswer.current=null;setExpandedSources(old=>({...old,[msg.id]:!old[msg.id]}));}} style={{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text style={{...d.type.headline,color:c.gold}}>Study sources {msg.links?.length?'('+msg.links.length+')':''}</Text><Text style={{color:c.gold,fontSize:19}}>{expandedSources[msg.id]?'−':'+'}</Text></Pressable>
             {expandedSources[msg.id]&&<>
+            {!!msg.source&&<Text selectable style={{...d.type.supporting,color:c.muted,lineHeight:20}}>{msg.source}</Text>}
             {!!msg.links?.length&&msg.links.map((link,index)=><Pressable key={'source-'+index} accessibilityRole="link" onPress={()=>{suspend();if(link.kind==='scripture')navigation.navigate('BibleTab',{studyReference:{book:link.book,chapter:link.chapter,verse:link.verse,edition:link.edition}});else navigation.navigate('Home',{screen:'AncientLibrary',params:{workId:link.workId,readingPage:link.page,query:'',collection:link.collection||'All'}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{link.label} ›</Text></Pressable>)}
             {!msg.links?.length&&(msg.source||'').split('; ').map((label,index)=>{const m=label.match(/^(.+?) (\d+):(\d+) \((?:Greek NT|Brenton LXX)/);if(!m)return null;const code=findBook(m[1]);if(!code)return null;const ref=m[1]+' '+m[2]+':'+m[3];return <Pressable key={index} accessibilityRole="link" onPress={()=>{suspend();navigation.navigate('Home',{screen:'BibleLibrary',params:{studyReference:{book:code,chapter:m[2],verse:m[3],edition:isNewTestament(code)?'Greek NT':'Brenton'}}})}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{ref} ›</Text></Pressable>})}
+            {!msg.links?.some(link=>link.kind==='work')&&<Text style={{...d.type.eyebrow,color:c.muted,paddingTop:8}}>RELATED READING · NOT ANSWER CITATIONS</Text>}
             {!msg.links?.some(link=>link.kind==='work')&&(readingLinks[profile]||[]).filter(([,url])=>!url.includes('biblegateway.com')).map(([title,url],i)=><Pressable key={i+':'+url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{title} ↗</Text></Pressable>)}
             </>}
             <Pressable accessibilityRole="button" onPress={()=>void Share.share({message:msg.content+(msg.source?'\n\nSources: '+msg.source:'')}).catch(()=>{})} style={{minHeight:44,alignSelf:'flex-start',justifyContent:'center'}}><Text style={{color:c.muted,fontWeight:'600'}}>Share study with sources</Text></Pressable>
            </View>}
-           {msg.role==='father'&&<NarrationControl text={mode==='library'?displayAnswer(msg.content):msg.content} active={focused&&!showFatherGallery&&!loading} voiceProfile="study" label="Listen to study"/>}
-           {!!msg.source&&mode!=='library'&&<Text selectable style={{...d.type.supporting,color:c.muted,marginTop:10}}>Sources: {msg.source}</Text>}{msg.role==='father'&&mode==='live'&&<Pressable accessibilityRole="button" onPress={()=>reportAnswer(msg.content)} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><Text style={{color:c.muted,fontSize:12}}>Report answer</Text></Pressable>}
+           {msg.role==='father'&&<View style={{gap:8,paddingTop:10}}><Pressable accessibilityRole="button" accessibilityState={{expanded:listeningId===msg.id}} onPress={()=>{nextAnswer.current=null;setListeningId(v=>v===msg.id?null:msg.id);}} style={{minHeight:44,alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:14,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.quiet}}><Svg width={19} height={19} viewBox="0 0 24 24"><Path d="M3 14V11A9 9 0 0 1 21 11V14 M3 13H7V20H3Z M17 13H21V20H17Z" stroke={c.gold} strokeWidth={1.4} fill="none" strokeLinejoin="round"/></Svg><Text style={{color:c.gold,fontWeight:'600'}}>{listeningId===msg.id?'Close audio':'Listen to study'}</Text></Pressable>{listeningId===msg.id&&<NarrationControl text={mode==='library'?displayAnswer(msg.content):msg.content} active={focused&&!showFatherGallery&&!loading} voiceProfile="study" label="Play study"/>}</View>}
+           {!!msg.source&&mode!=='library'&&<Text selectable style={{...d.type.supporting,color:c.muted,marginTop:10}}>AI-provided references · verify against primary texts: {msg.source}</Text>}{msg.role==='father'&&mode==='live'&&<Pressable accessibilityRole="button" onPress={()=>reportAnswer(msg.content)} style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}><Text style={{color:c.muted,fontSize:12}}>Report answer</Text></Pressable>}
           </View>
          </View>)}
          {loading&&!!pending&&<View style={{alignSelf:'flex-end',maxWidth:'88%',padding:14,borderRadius:16,backgroundColor:c.raised}}><Text style={{color:c.text,fontSize:16,lineHeight:24}}>{pending}</Text></View>}
