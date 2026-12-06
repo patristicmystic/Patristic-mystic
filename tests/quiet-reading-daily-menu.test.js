@@ -13,7 +13,7 @@ test('drawer uses visible priority destinations and retains remaining routes wit
  const s=read('src/components/SanctuaryDrawer.tsx');
  assert.ok(s.includes('BEGIN HERE')&&s.includes('accessibilityLabel="Open Settings"')&&s.includes("title:'Wisdom',route:'PatristicWisdom'"));
  for(const route of ['BibleTab','Liturgy','Journey','ChatWithFathers','SacredSpaces','PersonalSanctuary','Teachings','Shop','AncientLibrary','Psalter','Admin','ResearchLibrary'])assert.ok(s.includes("route:'"+route+"'"),route);
- assert.ok(!s.includes('toggleGroup(')&&s.includes("flexBasis:'47%'"));
+ assert.ok(!s.includes('toggleGroup(')&&s.includes("flexBasis:largeText?'100%':'47%'"));
 });
 test('quiet Scripture reading retains chapter swipe and gives footnotes direct entry',()=>{
  const s=read('src/screens/BibleLibraryScreen.tsx');
