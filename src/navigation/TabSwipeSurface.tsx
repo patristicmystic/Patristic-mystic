@@ -6,7 +6,7 @@ import {TabActions,useIsFocused} from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import {MAIN_TABS,neighboringTab,type MainTab} from './mainTabSwipe';
 
-type TabNavigation={getState:()=>{key:string;index:number;routes:readonly {name:string;key:string}[]};dispatch:(action:ReturnType<typeof TabActions.jumpTo>&{target:string})=>void;emit:(event:{type:'tabPress';target:string;canPreventDefault:true})=>{defaultPrevented?:boolean}};
+type TabNavigation={getState:()=>{key:string;index:number;routes:readonly {name:string;key:string}[]};dispatch:(action:ReturnType<typeof TabActions.jumpTo>&{target:string})=>void;emit?:(event:{type:'tabPress';target:string;canPreventDefault:true})=>{defaultPrevented?:boolean}};
 const Context=createContext<ReturnType<typeof usePanGesture>|null>(null);
 export const useMainTabGesture=()=>useContext(Context);
 
@@ -39,8 +39,8 @@ export default function TabSwipeSurface({navigation,tab,children}:{navigation:Ta
    const target=neighboringTab(a.tab,e.translationX,e.translationY,e.velocityX,{canceled:e.canceled,multiTouch:g.multi,slowStart:g.slow,stale:current?.key!==g.key||current?.name!==a.tab,leftEdge:g.x<=Math.max(40,a.left+40)});
    if(!target)return;
    const route=state.routes.find(r=>r.name===target);if(!route||!MAIN_TABS.includes(target))return;
-   const event=n.emit({type:'tabPress',target:route.key,canPreventDefault:true});
-   if(event.defaultPrevented)return;
+   const event=n.emit?.({type:'tabPress',target:route.key,canPreventDefault:true});
+   if(event?.defaultPrevented)return;
    if(Platform.OS!=='web')void Haptics.selectionAsync().catch(()=>{});
    n.dispatch({...TabActions.jumpTo(target),target:state.key});
   }
