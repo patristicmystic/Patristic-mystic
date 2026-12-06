@@ -4,12 +4,11 @@
     {
       "label": "Open Patristic Mystic preview",
       "type": "shell",
-      "command": "npm ci && npm run preview:device",
+      "command": "npm run preview:device",
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "runOptions": {
-        "runOn": "folderOpen",
         "instanceLimit": 1
       },
       "presentation": {
