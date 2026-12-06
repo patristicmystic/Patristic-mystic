@@ -1,25 +1,12 @@
 // Local, read-only recording inventory and human review gate. No provider calls.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..');
-const sha=value=>crypto.createHash('sha256').update(value).digest('hex');
+const {readReviews,inspectRecording}=require('./narration-review.cjs');
 function inventory(tracks,dir){
- const ids=new Set();
- const result={expected:tracks.length,missing:0,invalid:0,textMismatch:0,matched:0,reviewed:0,unreviewed:0};
- let reviews={};
- try{const raw=JSON.parse(fs.readFileSync(path.join(dir,'reviewed.json'),'utf8'));if(raw&&typeof raw==='object'&&!Array.isArray(raw))reviews=raw;}catch{}
+ const ids=new Set(),result={expected:tracks.length,missing:0,invalid:0,textMismatch:0,matched:0,reviewed:0,unreviewed:0},reviews=readReviews(dir);
  for(const t of tracks){
   if(!t||typeof t.id!=='string'||!/^[A-Za-z0-9-]+$/.test(t.id)||ids.has(t.id)||typeof t.text!=='string'||!t.text.trim())throw Error('Invalid narration inventory');
-  ids.add(t.id);
-  const file=path.join(dir,t.id+'.mp3');
-  if(!fs.existsSync(file)){result.missing++;continue;}
-  if(!fs.statSync(file).isFile()||fs.statSync(file).size<=1024){result.invalid++;continue;}
-  const expected=sha(t.text);let stamp='';
-  try{stamp=fs.readFileSync(file+'.text.sha256','utf8').trim();}catch{}
-  if(stamp!==expected){result.textMismatch++;continue;}
-  result.matched++;
-  const review=Object.prototype.hasOwnProperty.call(reviews,t.id)?reviews[t.id]:null;
-  if(review?.textSha256===expected&&review?.audioSha256===sha(fs.readFileSync(file))&&review?.approved===true)result.reviewed++;
-  else result.unreviewed++;
+  ids.add(t.id);const {status}=inspectRecording(dir,t.id,t.text,reviews);result[status]++;if(status==='reviewed'||status==='unreviewed')result.matched++;
  }
  return {...result,passed:result.expected>0&&result.reviewed===result.expected};
 }
