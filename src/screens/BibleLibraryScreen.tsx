@@ -16,6 +16,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React,{useState} from 'react';
 import {useIsFocused} from '@react-navigation/native';
 import {useEdgeBack} from '../components/EdgeBack';
+import {canPopTab,popTab} from '../navigation/tabBack';
 import {api,useAuth} from '../auth/Auth';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
 import {useWindowDimensions,Linking,Alert,Share,Modal,ScrollView,KeyboardAvoidingView,Platform,AccessibilityInfo,BackHandler} from 'react-native';
@@ -225,7 +226,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  function dismissReader(){if(activeVerse)setActiveVerse(null);else if(selecting)closePicker();else if(editionsOpen)setEditionsOpen(false);else if(plansOpen||parallel||toolsOpen)changeMode('Read');else if(showSaved)setShowSaved(false);else if(searched){setSearched(false);setResults([]);}}
  const localReaderBack=canDismissReader()||(authorStudio&&canAuthor);
  React.useLayoutEffect(()=>{if(route?.name==='BibleTab')return;navigation.setOptions({gestureEnabled:!localReaderBack});return()=>navigation.setOptions({gestureEnabled:true});},[navigation,route?.name,localReaderBack]);
- const readerEdge=useEdgeBack(()=>focused&&(canDismissReader()||(route?.name==='BibleTab'&&navigation.canGoBack())),()=>{if(canDismissReader())dismissReader();else if(navigation.canGoBack())navigation.goBack();});
+ const readerEdge=useEdgeBack(()=>focused&&(canDismissReader()||(route?.name==='BibleTab'&&canPopTab(navigation))),()=>{if(canDismissReader())dismissReader();else if(route?.name==='BibleTab')popTab(navigation);});
  React.useEffect(()=>{if(!focused||route?.name!=='BibleTab')return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(!canDismissReader())return false;dismissReader();return true});return()=>sub.remove();},[focused,route?.name,selecting,editionsOpen,plansOpen,parallel,toolsOpen,showSaved,searched,activeVerse]);
  const passagePicker=selecting?<BiblePassagePicker edition={pickerEdition||edition} book={book} chapter={chapter} onClose={closePicker} onSelect={selectPassage}/>:null;
 
