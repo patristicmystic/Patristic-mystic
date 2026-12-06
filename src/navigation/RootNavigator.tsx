@@ -57,7 +57,7 @@ import ChatWithFathersScreen from '@screens/ChatWithFathersScreen';
 import { palette } from '../config/ministry';
 import { SanctuaryHome, Academy, Teachings, Account, Shop } from '../screens/MinistryScreens';
 
-const Tab = createBottomTabNavigator();
+const Tab = createChronologicalTabNavigator();
 const Stack = createNativeStackNavigator();
 
 // Home Stack Navigator
@@ -150,7 +150,7 @@ export const RootNavigator = () => {
   return (
     <Tab.Navigator
       safeAreaInsets={{bottom:0}}
-      backBehavior="order"
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.gold,
