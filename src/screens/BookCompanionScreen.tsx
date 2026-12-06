@@ -18,7 +18,7 @@ import {parseAudiobook,type Audiobook} from '../data/audiobook';
 import {File,Paths} from 'expo-file-system';
 import {palette as p} from '../config/ministry';
 export default function BookCompanionScreen(props:any){const {session}=useAuth();return <BookScreen key={session?.user.id||'guest'} owner={session?.user.id||'guest'} navigation={props.navigation} request={props.route?.params?.bookRequest} needsTopInset={props.route?.name==='BookTab'}/>;}
-function BookScreen({owner,request,needsTopInset,navigation}:{navigation:any;owner:string;request?:{id:number;mode:'Read'|'Listen'|'Study';play?:boolean;trackId?:string};needsTopInset:boolean}){
+function BookScreen({owner,request,needsTopInset,navigation}:{navigation:any;owner:string;request?:{id:number;mode:'Library'|'Read'|'Listen'|'Study';play?:boolean;trackId?:string};needsTopInset:boolean}){
  const {colors:c}=useAppearance();const scroll=useRef<React.ComponentRef<typeof NativeScrollView>>(null);
  const focused=useIsFocused();const backRef=useRef<(()=>void)|null>(null);const [localBack,setLocalBack]=useState(false);
  const registerBack=React.useCallback((fn:(()=>void)|null)=>{backRef.current=fn;setLocalBack(!!fn);},[]);
