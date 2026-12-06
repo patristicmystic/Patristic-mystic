@@ -44,16 +44,16 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
  const edgeBack=useEdgeBack(!!open,()=>setOpen(null));
  const tabBack=useEdgeBack(()=>focused&&!open&&!journeyOpen&&canPopTab(navigation),()=>{popTab(navigation);});
  const current=hours[selected];
- const psalms=current.psalms.map(psalm=>({psalm,verses:psalmBook?brenton[psalmBook]?.[psalm]||[]:[]}));
+ const psalms=useMemo(()=>current.psalms.map(psalm=>({psalm,verses:psalmBook?brenton[psalmBook]?.[psalm]||[]:[]})),[current]);
  const scripturePrayer=psalmBook?brenton[psalmBook]?.['118']?.find(([n])=>String(n)==='18')?.[1]:undefined;
  const items=useMemo(()=>[...prayerSections.map(p=>p.id==='morning'&&!traditional?{...p,paragraphs:modernMorning,detail:'Editorial adaptation · traditional rule'}:p),{id:'scripture',title:'Before reading Scripture',detail:'Psalm 118:18 · Brenton LXX',paragraphs:scripturePrayer?[scripturePrayer]:[]},{id:'jesus',title:'The Jesus Prayer',detail:'Traditional prayer',paragraphs:['Lord Jesus Christ, Son of God, have mercy on me, a sinner.']}],[scripturePrayer,traditional]);
  const normalized=query.trim().toLocaleLowerCase();
  const matching=useMemo(()=>new Set(items.filter(item=>item.paragraphs.length>0&&(!normalized||[item.title,item.detail,...item.paragraphs].some(text=>text.toLocaleLowerCase().includes(normalized)))).map(item=>item.id)),[items,normalized]);
  const entry=items.find(x=>x.id===open);
- const paragraphs=open==='hour'?[current.prayer,...psalms.flatMap(p=>['Psalm '+p.psalm,...p.verses.map(([,t])=>t)])]:entry?.paragraphs||[];
+ const paragraphs=useMemo(()=>open==='hour'?[current.prayer,...psalms.flatMap(p=>['Psalm '+p.psalm,...p.verses.map(([,t])=>t)])]:entry?.paragraphs||[],[open,current,psalms,entry]);
  const source=open==='morning'&&!traditional?modernMorningCredit+' Prayer-book Psalms are adapted from the RSV, not Brenton.':open==='hour'?'Hapgood, Service Book (1906) · Brenton Septuagint. Selected texts, not the complete office.':open==='scripture'?'Brenton Septuagint · Psalm 118:18':open==='jesus'?'Traditional Jesus Prayer':'Orthodox Daily Prayers · St. Tikhon’s Seminary Press, 1982. Prayer-book Psalms follow Septuagint numbering and use an adapted RSV text, not Brenton. Follow local pastoral guidance for liturgical rubrics.';
  const title=open==='hour'?current.name:entry?.title||'Prayer';
- const spoken=paragraphs.map(x=>x.replace(/_[^_]+_/g,' ').trim()).filter(Boolean).join('\n\n');
+ const spoken=useMemo(()=>paragraphs.map(x=>x.replace(/_[^_]+_/g,' ').trim()).filter(Boolean).join('\n\n'),[paragraphs]);
  function changeSize(delta:number){if(!sizeReady)return;const next=Math.min(32,Math.max(16,size+delta));setSize(next);void AsyncStorage.setItem('pm.prayer.font.v1',String(next)).catch(()=>{});}
  useEffect(()=>{if(!focused||!appActive||journeyOpen||!quiet||seconds===0)return;const t=setTimeout(()=>setSeconds(v=>Math.max(0,v-1)),1000);return()=>clearTimeout(t)},[quiet,seconds,focused,appActive,journeyOpen]);
  useEffect(()=>{if(!focused||!appActive||journeyOpen)setQuiet(false)},[focused,appActive,journeyOpen]);
