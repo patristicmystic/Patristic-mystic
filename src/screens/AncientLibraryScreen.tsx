@@ -1,5 +1,8 @@
 import {annotateHistoricalWork,historicalCitation,type HistoricalWork} from '../data/historicalCitation';
 import {BrandSignature} from '../components/BrandIdentity';
+import LibraryBookCover from '../components/LibraryBookCover';
+import catalog from '../data/libraryCatalog.json';
+const selectedPassages=new Set(catalog.filter(w=>w.selection).map(w=>w.id));
 import NarrationControl from '../components/NarrationControl';
 import ChapterSwipeRow from '../components/ChapterSwipeRow';
 import {Alert as SourceAlert} from 'react-native';
@@ -35,9 +38,10 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
  const {colors:c}=useAppearance();const focused=useIsFocused();
  const {width,fontScale}=useWindowDimensions();
 
- const usableWidth=Math.min(width,1050)-40;
+ const [shelfWidth,setShelfWidth]=useState(0);
+ const usableWidth=shelfWidth||Math.max(1,Math.min(width,1050)-48);
 
- const columns=fontScale>1.2?1:width>=850?2:1;
+ const columns=fontScale>1.2?1:usableWidth>=650?3:usableWidth>=360?2:1;
 
  const cardWidth=(
   usableWidth-(columns-1)*12
@@ -301,7 +305,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
 
   <BrandSignature/>
 
-  <Text style={{
+  <Text accessibilityRole="header" style={{
    ...d.type.title,color:c.text
   }}>Ancient Library</Text>
 
@@ -312,7 +316,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
 
   {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
   <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{button(savedOnly?'Browse all works':'Saved pages · '+saved.length,()=>{setSavedOnly(v=>!v);setInput('');setQuery('')})}</View>
-  {savedOnly?<View style={{gap:10}}>{saved.length?saved.map(m=>{const w=library.find(x=>x.id===m.id);return w?<Pressable key={m.id+':'+m.page} accessibilityRole="button" onPress={()=>open(w,m.page)} style={surface}><Text style={{...d.type.section,color:c.text}}>{w.title}</Text><Text style={{color:c.muted}}>{w.author} · page {m.page+1}</Text></Pressable>:null}):<Text style={{color:c.muted}}>Bookmark a reading page to find it here.</Text>}</View>:<>
+  {savedOnly?<View style={{gap:10}}>{saved.length?saved.map(m=>{const w=library.find(x=>x.id===m.id);return w?<Pressable key={m.id+':'+m.page} accessibilityRole="button" onPress={()=>open(w,m.page)} style={[surface,{flexDirection:'row',alignItems:'center'}]}><LibraryBookCover author={w.author} title={w.title} collection={w.collection} selection={selectedPassages.has(w.id)} width={54} compact/><View style={{flex:1,gap:5}}><Text style={{...d.type.section,color:c.text}}>{w.title}</Text><Text style={{color:c.muted}}>{w.author} · page {m.page+1}</Text></View></Pressable>:null}):<Text style={{color:c.muted}}>Bookmark a reading page to find it here.</Text>}</View>:<>
   <View style={surface}>
    <TextInput
     value={input}
@@ -405,7 +409,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
    {matches.length>limit&&button(
     'More results',()=>setLimit(limit+25)
    )}
-  </>:<View style={{
+  </>:<View onLayout={e=>setShelfWidth(e.nativeEvent.layout.width)} style={{
    flexDirection:'row',
    flexWrap:'wrap',gap:12
   }}>
@@ -416,10 +420,10 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
      style={[
       surface,{
        width:columns===1?'100%':cardWidth,minWidth:0,
-       minHeight:100,borderWidth:1,borderColor:c.border,borderRadius:12,padding:15
+       minHeight:100,borderWidth:1,borderColor:c.border,borderRadius:12,padding:12,flexDirection:columns===1?'row':'column',alignItems:columns===1?'center':'stretch'
       }
      ]}>
-     <Text style={{
+     <View style={{alignItems:'center'}}><LibraryBookCover author={work.author} title={work.title} collection={work.collection} selection={selectedPassages.has(work.id)} width={columns===1?62:Math.min(190,Math.max(90,cardWidth-26))} compact={columns===1}/></View><View style={{flex:columns===1?1:undefined,gap:5}}><Text style={{
       color:c.gold,fontSize:12
      }}>{work.author}</Text>
      <Text style={{
@@ -427,8 +431,8 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
       lineHeight:29,fontFamily:serif
      }}>{work.title}</Text>
      <Text style={{color:c.muted,fontSize:12}}>
-      {positions[work.id]!==undefined?'Continue · page '+(positions[work.id]+1):'Read original work ›'}
-     </Text>
+      {selectedPassages.has(work.id)?'Selected passage':'Collected text'} · {positions[work.id]!==undefined?'Continue · page '+(positions[work.id]+1):'Read ›'}
+     </Text></View>
     </Pressable>
    )}
   </View>}
