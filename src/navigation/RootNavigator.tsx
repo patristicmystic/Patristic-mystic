@@ -121,6 +121,7 @@ const HomeStackNavigator = () => {
       <Stack.Screen name="Psalter" component={PsalterScreen} options={{headerShown:true}} />
       <Stack.Screen name="SaintDetail" component={SaintDetailScreen} />
       <Stack.Screen name="ScriptureDetail" component={ScriptureDetailScreen} />
+      <Stack.Screen name="Membership" getComponent={()=>require('../screens/MembershipScreen').default} options={{headerShown:true,title:'Invite & membership'}} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{headerShown:true,title:'Settings'}} />
     </Stack.Navigator>
   );
