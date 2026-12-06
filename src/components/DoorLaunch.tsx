@@ -65,12 +65,12 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
   const animation=Animated.sequence([
-   Animated.timing(arrival,{toValue:1,duration:240,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false}),
-   Animated.timing(value,{toValue:1,duration:1600,easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false}),
-   Animated.timing(travel,{toValue:1,duration:720,easing:Easing.inOut(Easing.cubic),useNativeDriver:true,isInteraction:false})
+   Animated.timing(arrival,{toValue:1,duration:160,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false}),
+   Animated.timing(value,{toValue:1,duration:860,easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false}),
+   Animated.timing(travel,{toValue:1,duration:460,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false})
   ]);
   animation.start(({finished})=>{if(finished)finish()});
-  const deadline=setTimeout(finish,3400);
+  const deadline=setTimeout(finish,2200);
   const state=AppState.addEventListener('change',next=>{if(next==='background')finish()});
   return()=>{clearTimeout(deadline);state.remove();animation.stop()};
  },[ready,motion,value,arrival,travel,finish]);
@@ -80,17 +80,17 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  // aperture reveals the actual live Home, not a screenshot or a second splash.
  const leafStyle={transform:[{translateX:hinge},{scaleX:value.interpolate({inputRange:[0,.14,.48,.82,1],outputRange:[1,.96,.55,.025,.025],extrapolate:'clamp'})},{translateX:-hinge}]};
  const lightStyle={opacity:value.interpolate({inputRange:[0,.16,.62,.87],outputRange:[1,1,.3,0],extrapolate:'clamp'})};
- const overlayStyle={opacity:travel.interpolate({inputRange:[0,.30,1],outputRange:[1,1,0],extrapolate:'clamp'})};
+ const overlayStyle={opacity:travel.interpolate({inputRange:[0,.12,1],outputRange:[1,1,0],extrapolate:'clamp'})};
  const portalScale=travel.interpolate({inputRange:[0,1],outputRange:[1,Math.min(2.4,Math.max(1.55,width/(size*417/1254)*1.10))]});
  const marginX=Math.max(0,(width-size)/2),marginY=Math.max(0,(height-size)/2);
  return <Animated.View accessibilityViewIsModal style={[styles.overlay,overlayStyle]}>
   <StatusBar barStyle="light-content"/>
-  <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{backgroundColor:background,opacity:value.interpolate({inputRange:[0,.04],outputRange:[1,0],extrapolate:'clamp'})}]}/>
+  <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{backgroundColor:background,opacity:value.interpolate({inputRange:[0,.22,.8],outputRange:[1,1,0],extrapolate:'clamp'})}]}/>
   <View pointerEvents="none" style={{position:'absolute',left:0,top:0,bottom:0,width:marginX,backgroundColor:background}}/>
   <View pointerEvents="none" style={{position:'absolute',right:0,top:0,bottom:0,width:marginX,backgroundColor:background}}/>
   <View pointerEvents="none" style={{position:'absolute',left:0,right:0,top:0,height:marginY,backgroundColor:background}}/>
   <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:marginY,backgroundColor:background}}/>
-  <Animated.View pointerEvents="none" style={{position:'absolute',left:(width-size)/2,top:(height-size)/2,width:size,height:size,opacity:arrival.interpolate({inputRange:[0,1],outputRange:[.65,1]}),transform:[{scale:Animated.multiply(portalScale,arrival.interpolate({inputRange:[0,1],outputRange:[.96,1]}))}]}}>
+  <Animated.View pointerEvents="none" style={{position:'absolute',left:(width-size)/2,top:(height-size)/2,width:size,height:size,opacity:arrival.interpolate({inputRange:[0,1],outputRange:[.92,1]}),transform:[{scale:Animated.multiply(portalScale,arrival.interpolate({inputRange:[0,1],outputRange:[.99,1]}))}]}}>
    <Image source={logo} resizeMode="contain" onLoadEnd={onArtworkReady} style={{position:'absolute',width:size,height:size,opacity:0}} accessible={false}/>
    <Animated.View style={[StyleSheet.absoluteFill,lightStyle]}><PortalLight/></Animated.View>
    <Animated.View style={[StyleSheet.absoluteFill,leafStyle]}>
