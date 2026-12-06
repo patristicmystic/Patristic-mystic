@@ -2,11 +2,11 @@
 // Retain the existing semantic keys so all readers inherit the same design.
 export const earlyChurchPalettes={
  dark:{
-  background:'#15170E',panel:'#23251A',gold:'#F4CB70',text:'#FFF5DF',
+  background:'#12140E',panel:'#202318',gold:'#F4CB70',text:'#FFF5DF',
   muted:'#D1C4A8',border:'#655737',inverse:'#201A0D',raised:'#38321E',quiet:'#1C1F13',
   onHero:'#FFF5DF',hero:'#252617',heroLine:'#B88B43',
-  lapis:'#EED19A',lapisWash:'#37301F',emerald:'#C2D1A1',emeraldWash:'#313D25',
-  porphyry:'#E4C4A1',porphyryWash:'#443323',crimson:'#F2B6A2',crimsonWash:'#472D23',
+  lapis:'#AFCBE9',lapisWash:'#263749',emerald:'#A9D3A8',emeraldWash:'#2A3F2D',
+  porphyry:'#D5B7DA',porphyryWash:'#3E2E46',crimson:'#F0B1A5',crimsonWash:'#4B2A30',
   amber:'#F4CB70',amberWash:'#40331D',
  },
  light:{
@@ -24,7 +24,7 @@ export const sectionTones:Record<string,ChurchTone>={
  Home:'amber',BibleTab:'lapis',BibleLibrary:'lapis',BookTab:'crimson',BookCompanion:'crimson',
  Liturgy:'emerald',ChatWithFathers:'porphyry',AccountTab:'lapis',PersonalSanctuary:'porphyry',
  SacredSpaces:'amber',Journey:'emerald',Academy:'emerald',ResearchLibrary:'lapis',AncientLibrary:'porphyry',
- Teachings:'crimson',Shop:'amber',Calendar:'lapis',Lexicon:'lapis'
+ Teachings:'crimson',Psalter:'emerald',Shop:'amber',Calendar:'lapis',Lexicon:'lapis'
 };
 export function sectionColor(colors:ChurchColors,route:string){
  const tone=sectionTones[route]||'amber';
