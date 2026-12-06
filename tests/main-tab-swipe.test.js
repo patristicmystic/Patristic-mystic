@@ -22,3 +22,19 @@ test('main page swipe shares bar order, respects reduced motion, navigation even
  assert.ok(chapter.includes('block:parent??undefined')&&surface.includes('useNativeGesture({block:parent??undefined'));
  for(const p of ['src/components/SanctuaryCarousel.tsx','src/components/FathersGallery.tsx','src/screens/LiturgyScreen.tsx','src/screens/TodayDashboard.tsx'])assert.ok(read(p).includes('<LocalHorizontalScroll'));
 });
+
+test('page gestures listen for keyboard only while focused and consume activation before dispatch',()=>{
+ const s=read('src/navigation/TabSwipeSurface.tsx');
+ const effect=s.slice(s.indexOf('useEffect(()=>{'),s.indexOf('const enabled='));
+ assert.ok(effect.includes('if(!focused)return;')&&effect.includes('setKeyboard(Keyboard.isVisible())')&&effect.includes("'keyboardWillShow'")&&effect.includes('willShow?.remove()')&&effect.includes('},[focused])'));
+ assert.ok(s.includes('if(!enabled)start.current.active=false'));
+ const release=s.slice(s.indexOf('onDeactivate:'),s.indexOf('return <Context.Provider'));
+ const active=release.indexOf('if(!g.active)return;'),consume=release.indexOf('g.active=false'),event=release.indexOf('n.emit?.'),dispatch=release.indexOf('n.dispatch(');
+ assert.ok(active>=0&&consume>active&&event>consume&&dispatch>event);
+});
+test('prayer reader preserves passage and narration data across unrelated renders',()=>{
+ const s=read('src/screens/LiturgyScreen.tsx');
+ assert.ok(s.includes('const psalms=useMemo(()=>current.psalms.map')&&s.includes('[current]);'));
+ assert.ok(s.includes("const paragraphs=useMemo(()=>open==='hour'")&&s.includes('[open,current,psalms,entry]'));
+ assert.ok(s.includes('const spoken=useMemo(()=>paragraphs.map')&&s.includes('[paragraphs]);'));
+});
