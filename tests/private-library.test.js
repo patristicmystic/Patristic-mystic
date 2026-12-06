@@ -39,3 +39,5 @@ test('TVT OSIS cross references preserve numbered book names and ranges',()=>{
  assert.equal(ntCrossReference('Ps.23.1'),null);
  assert.equal(ntCrossReference('invalid'),null);
 });
+
+test('TVT structural validator rejects redistributed chapter counts and malformed optional metadata',()=>{const {parseTVTExport}=load('../src/data/privateLibrary.ts');for(const mutate of [d=>{d.tvt.books[0].chapters--;d.tvt.books[1].chapters++;},d=>{d.tvt.verses[0].notes=[null]},d=>{d.tvt.verses[0].xrefs=[{}]},d=>{d.tvt.verses[0].segments=[null]}]){const d=fixture();mutate(d);assert.throws(()=>parseTVTExport(d.tvt));}const d=fixture();assert.equal(Object.keys(parseTVTExport(d.tvt).details).length,7953);});
