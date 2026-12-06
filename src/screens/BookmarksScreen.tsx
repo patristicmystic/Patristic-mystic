@@ -1,5 +1,5 @@
-import React,{useState,useCallback,useMemo} from 'react';
-import {Text,View,Pressable,TextInput} from 'react-native';
+import React,{useState,useCallback,useMemo,useRef} from 'react';
+import {Text,View,Pressable,TextInput,Alert} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useFocusEffect} from '@react-navigation/native';
 import {Page} from './MinistryScreens';
@@ -22,6 +22,8 @@ function Library({navigation,owner}:any){
   if(session){setRemoteStatus('Loading account research…');void api('/rest/v1/research_bookmarks?select=record_id&user_id=eq.'+encodeURIComponent(owner),'GET',undefined,session.access_token).then(rows=>{if(!Array.isArray(rows))throw Error('Invalid research response');if(live){setIds([...new Set<string>(rows.map(r=>r.record_id).filter((x:unknown):x is string=>typeof x==='string'))]);setRemoteStatus('');}}).catch(()=>{if(live)setRemoteStatus('Account research unavailable. Device saves are unaffected.');});}
   return()=>{live=false};
  },[owner,session?.access_token,refresh]));
+ const removalLock=useRef(false),[removing,setRemoving]=useState(false);
+ function removeResearch(id:string){if(!session||removalLock.current)return;Alert.alert('Remove saved research?','This removes the bookmark from your account, not the study itself.',[{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:()=>{if(removalLock.current)return;removalLock.current=true;setRemoving(true);void api('/rest/v1/research_bookmarks?record_id=eq.'+encodeURIComponent(id)+'&user_id=eq.'+encodeURIComponent(owner),'DELETE',undefined,session.access_token).then(()=>setIds(old=>old.filter(x=>x!==id))).catch(()=>setRemoteStatus('Unable to remove this bookmark. Please try again.')).finally(()=>{removalLock.current=false;setRemoving(false);});}}]);}
  const matches=(text:string)=>text.toLowerCase().includes(query.trim().toLowerCase());
  const visible=useMemo(()=>verses.filter(v=>(filter==='All'||filter==='Scripture'||filter==='Highlights'&&v.highlight||filter==='Notes'&&!!v.note.trim())&&matches([bibleBookName(v.book),v.chapter+':'+v.verse,v.edition,v.text,v.note].join(' '))),[verses,filter,query]);
  const panel={padding:15,borderWidth:1,borderColor:c.border,borderRadius:20,backgroundColor:c.panel,gap:8};
@@ -40,7 +42,7 @@ function Library({navigation,owner}:any){
  {['All','Scripture','Highlights','Notes'].includes(filter)&&!visible.length&&<Text style={{...d.type.supporting,color:c.muted}}>No matching saved Scripture. Tap a verse in the Bible to bookmark, highlight or add a note.</Text>}
  {unavailable>0&&<Text style={{...d.type.supporting,color:c.muted}}>Some saved references require an unavailable edition. They remain stored on your device.</Text>}
  </>}
- {(filter==='All'||filter==='Research')&&<View style={{gap:8}}><Text style={{...d.type.section,color:c.text}}>Account research</Text>{!session?button('Sign in',()=>navigation.getParent()?.navigate('AccountTab')):<>{!!remoteStatus&&<Text style={{color:c.muted}}>{remoteStatus}</Text>}{records.filter(r=>ids.includes(r.id)&&matches(r.title+' '+r.scripture)).map(r=><View key={r.id} style={panel}><Text style={{...d.type.section,color:c.text}}>{r.title}</Text><Text style={{...d.type.body,color:c.muted}}>{r.scripture}</Text>{button('Study lesson',()=>navigation.navigate('Journey',{id:r.id}))}{button('Manage research',()=>navigation.navigate('Research'))}</View>)}{!remoteStatus&&!ids.length&&<Text style={{color:c.muted}}>No account research bookmarks yet.</Text>}</>}</View>}
+ {(filter==='All'||filter==='Research')&&<View style={{gap:8}}><Text style={{...d.type.section,color:c.text}}>Account research</Text>{!session?button('Sign in',()=>navigation.getParent()?.navigate('AccountTab')):<>{!!remoteStatus&&<Text style={{color:c.muted}}>{remoteStatus}</Text>}{records.filter(r=>ids.includes(r.id)&&matches(r.title+' '+r.scripture)).map(r=><View key={r.id} style={panel}><Text style={{...d.type.section,color:c.text}}>{r.title}</Text><Text style={{...d.type.body,color:c.muted}}>{r.scripture}</Text>{button('Study lesson',()=>navigation.navigate('Journey',{id:r.id}))}<Pressable accessibilityRole="button" disabled={removing} onPress={()=>removeResearch(r.id)} style={{minHeight:44,justifyContent:'center',opacity:removing?.5:1}}><Text style={{color:c.muted}}>Remove bookmark</Text></Pressable></View>)}{!remoteStatus&&!ids.length&&<Text style={{color:c.muted}}>No account research bookmarks yet.</Text>}</>}</View>}
  <Text style={{...d.type.supporting,color:c.muted}}>Device saves are separate from account research. Notes are not automatically shared or uploaded. Matching editions must be installed to open saved passages.</Text>
  </Page>;
 }
