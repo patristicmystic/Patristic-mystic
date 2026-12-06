@@ -18,7 +18,7 @@ import {useIsFocused} from '@react-navigation/native';
 import {useEdgeBack} from '../components/EdgeBack';
 import {api,useAuth} from '../auth/Auth';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
-import {useWindowDimensions,Linking,Alert,Share,Modal,ScrollView,KeyboardAvoidingView,Platform,AccessibilityInfo} from 'react-native';
+import {useWindowDimensions,Linking,Alert,Share,Modal,ScrollView,KeyboardAvoidingView,Platform,AccessibilityInfo,BackHandler} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {useAppearance} from '../theme/Appearance';
 import {Page,S} from './MinistryScreens';
@@ -221,6 +221,10 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  function selectPassage(b:string,ch:string,ed:string){
   setPlansOpen(false);setFocusReading(true);setToolsOpen(false);setEdition(ed);setBook(b);setChapter(ch);setFocusVerse(undefined);setActiveVerse(null);setNotice('');setResults([]);setSearched(false);setParallel(false);closePicker();
  }
+ const canDismissReader=()=>selecting||editionsOpen||plansOpen||parallel||toolsOpen||showSaved||searched||!!activeVerse;
+ function dismissReader(){if(activeVerse)setActiveVerse(null);else if(selecting)closePicker();else if(editionsOpen)setEditionsOpen(false);else if(plansOpen||parallel||toolsOpen)changeMode('Read');else if(showSaved)setShowSaved(false);else if(searched){setSearched(false);setResults([]);}}
+ const readerEdge=useEdgeBack(()=>focused&&route?.name==='BibleTab'&&canDismissReader(),dismissReader);
+ React.useEffect(()=>{if(!focused||route?.name!=='BibleTab')return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(!canDismissReader())return false;dismissReader();return true});return()=>sub.remove();},[focused,route?.name,selecting,editionsOpen,plansOpen,parallel,toolsOpen,showSaved,searched,activeVerse]);
  const passagePicker=selecting?<BiblePassagePicker edition={pickerEdition||edition} book={book} chapter={chapter} onClose={closePicker} onSelect={selectPassage}/>:null;
 
  if(authorStudio&&canAuthor)return <TVTStudio ownerId={owner}
@@ -230,16 +234,16 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
   }))}
   onClose={()=>setAuthorStudio(false)}/>;
 
- return <Page key={[edition,book,chapter,focusVerse||''].join(':')}>
+ return <NativeView {...readerEdge} style={{flex:1,minHeight:0,backgroundColor:c.background}}><Page key={[edition,book,chapter,focusVerse||''].join(':')}>
   <View style={{gap:12}}>
    <Text style={S.eyebrow}>SCRIPTURE</Text>{!hasTVT&&<PrivateLibraryImport compact/>}
    <View style={{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-    <Pressable accessibilityRole="button" onPress={()=>setSelecting(v=>!v)} style={{flex:1,minHeight:48,justifyContent:'center'}}><Text style={S.title}>{title(book)} {chapter} ▾</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={()=>setSelecting(v=>!v)} style={{flexGrow:1,flexShrink:1,minWidth:120,minHeight:48,justifyContent:'center'}}><Text style={S.title}>{title(book)} {chapter} ▾</Text></Pressable>
     <Pressable accessibilityRole="button" onPress={()=>setEditionsOpen(v=>!v)} style={S.chip}><Text style={S.body}>{edition==='KJV Reference'?'KJV':edition} ▾</Text></Pressable>
    </View>
    {editionsOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{publicEditions.map(e=><Pressable key={e} accessibilityRole="button" onPress={()=>{changeEdition(e);setEditionsOpen(false)}} style={S.chip}><Text style={S.body}>{e}</Text></Pressable>)}</View>}
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,alignItems:'center'}}>{[['Read',()=>changeMode('Read'),focusReading&&!plansOpen],['Study',()=>changeMode('Study'),!focusReading&&toolsOpen&&!parallel&&!plansOpen],['Compare',()=>changeMode('Compare'),parallel],['Plans',()=>changeMode('Plans'),plansOpen]].map(([label,fn,selected])=><Pressable key={String(label)} accessibilityRole="button" accessibilityState={{selected:!!selected}} onPress={fn as ()=>void} style={[S.chip,{flexGrow:1},selected?{borderColor:c.gold,backgroundColor:c.raised}:null]}><Text style={[S.body,{fontSize:14,color:selected?c.gold:c.text,fontWeight:selected?'600':'400'}]}>{String(label)}</Text></Pressable>)}</View>
-   {!plansOpen&&<View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>‹</Text></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={size<=16} style={[S.chip,{opacity:size<=16?.4:1}]} onPress={()=>adjustSize(-2)}><Text style={S.body}>A−</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={size>=32} style={[S.chip,{opacity:size>=32?.4:1}]} onPress={()=>adjustSize(2)}><Text style={S.body}>A+</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>{setChapter(chapters[index+1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>›</Text></Pressable></View>}
+   {!plansOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.chip,{opacity:index<=0?.4:1}]} onPress={()=>{setChapter(chapters[index-1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>‹</Text></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={size<=16} style={[S.chip,{opacity:size<=16?.4:1}]} onPress={()=>adjustSize(-2)}><Text style={S.body}>A−</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={size>=32} style={[S.chip,{opacity:size>=32?.4:1}]} onPress={()=>adjustSize(2)}><Text style={S.body}>A+</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1} style={[S.chip,{opacity:index>=chapters.length-1?.4:1}]} onPress={()=>{setChapter(chapters[index+1]);setFocusVerse(undefined);setActiveVerse(null)}}><Text style={S.body}>›</Text></Pressable></View>}
    {passagePicker}
   </View>
   {plansOpen?<ReadingPlans owner={owner} onRead={openVerse}/>:<>
@@ -364,5 +368,5 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
   {!!nasbCredit&&<Text style={S.muted}>{nasbCredit}</Text>}
   {hasTVT?<Text style={S.muted}>The Torn Veil Translation (TVT) · Torn Veil Ministries. Base text: SBL Greek New Testament. Cross references from OpenBible.info (CC BY). Pre-publication private preview.</Text>:<Text style={S.muted}>TVT is available after installing the private author export. KJV Reference and Brenton remain available offline.</Text>}
   </>}
- </Page>
+ </Page></NativeView>
 }
