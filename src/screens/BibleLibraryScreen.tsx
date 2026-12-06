@@ -210,16 +210,19 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  const index=chapters.indexOf(chapter);
  const chapterKey=edition+':'+book+':'+chapter;
  const readerScroll=useRef<React.ComponentRef<typeof ScrollView>>(null);
- const didPosition=useRef('');
  const targetKey=chapterKey+':'+(focusVerse||'');
- const currentTarget=useRef(targetKey);if(currentTarget.current!==targetKey){currentTarget.current=targetKey;didPosition.current='';}
- const locateVerse=(number:string,node:React.ComponentRef<typeof NativeView>|null)=>{
-  if(!node||number!==focusVerse||currentTarget.current!==targetKey||didPosition.current===targetKey)return;
-  const scroll=readerScroll.current;
-  const inner=scroll?.getInnerViewNode();
-  if(!inner)return;
-  node.measureLayout(inner,(_x,y)=>{if(currentTarget.current!==targetKey||didPosition.current===targetKey)return;didPosition.current=targetKey;scroll?.scrollTo({y:Math.max(0,y-16),animated:false});},()=>{});
- };
+ // Each coordinate comes from its immediate native layout parent. Summing
+ // those offsets avoids passing a native tag to Fabric's imperative layout API.
+ const positions=useRef<{key:string;outer?:number;column?:number;verse?:number;done:boolean}>({key:targetKey,done:false});
+ if(positions.current.key!==targetKey)positions.current={key:targetKey,done:false};
+ function positionVerse(){
+  const p=positions.current;
+  if(p.key!==targetKey||p.done||!focusVerse||p.outer===undefined||p.column===undefined||p.verse===undefined)return;
+  requestAnimationFrame(()=>{if(positions.current!==p||p.done||!readerScroll.current)return;p.done=true;readerScroll.current.scrollTo({y:Math.max(0,p.outer!+p.column!+p.verse!-16),animated:false});});
+ }
+ function recordVerseLayout(part:'outer'|'column'|'verse',y:number){
+  const p=positions.current;if(p.key!==targetKey||p.done||!Number.isFinite(y))return;p[part]=y;positionVerse();
+ }
  const savedKeys=useMemo(()=>new Set(saved.map(refKey)),[saved]);
 
  function moveChapter(direction:number){const target=chapters[index+direction];if(!target||activeVerse||selecting||authorStudio||plansOpen)return;setAutoChapter(null);setFocusVerse(undefined);setChapter(target);setNotice('');}
@@ -271,7 +274,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
   }))}
   onClose={()=>setAuthorStudio(false)}/>;
 
- return <NativeView {...readerEdge} style={{flex:1,minHeight:0,backgroundColor:c.background}}><Page scrollRef={readerScroll} key={targetKey}>
+ return <NativeView {...readerEdge} style={{flex:1,minHeight:0,backgroundColor:c.background}}><Page scrollRef={readerScroll} onContentSizeChange={positionVerse} key={targetKey}>
   <View style={{gap:12}}>
    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text accessibilityRole="header" style={{...d.type.title,color:c.text,flex:1}}>Scripture</Text><Pressable accessibilityRole="button" accessibilityState={{expanded:readingSettings||!focusReading}} onPress={()=>{if(!focusReading){changeMode('Read');setReadingSettings(false);setShowSaved(false);setSearched(false);}else setReadingSettings(v=>!v);}} style={{minHeight:44,paddingHorizontal:12,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{readingSettings||!focusReading?'Close tools −':'Reading tools +'}</Text></Pressable></View>{!hasTVT&&toolsOpen&&<PrivateLibraryImport compact/>}
    <NativeView {...chapterPan.panHandlers} style={{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap',borderBottomWidth:1,borderColor:c.border,paddingVertical:4}}>
@@ -372,8 +375,8 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
    Chapter comparison. Verse numbering and textual
    divisions may differ between editions.
   </Text>}
-  <View style={{flexDirection:parallel&&width>=760?'row':'column',gap:16,width:'100%',maxWidth:parallel?1100:760,alignSelf:'center'}}>
-   <View style={[S.card,{flex:1,paddingHorizontal:width>=760?28:4,gap:11},!parallel&&{backgroundColor:c.background,borderWidth:0,paddingVertical:6}]}>
+  <View onLayout={focusVerse?e=>recordVerseLayout('outer',e.nativeEvent.layout.y):undefined} style={{flexDirection:parallel&&width>=760?'row':'column',gap:16,width:'100%',maxWidth:parallel?1100:760,alignSelf:'center'}}>
+   <View onLayout={focusVerse?e=>recordVerseLayout('column',e.nativeEvent.layout.y):undefined} style={[S.card,{flex:1,paddingHorizontal:width>=760?28:4,gap:11},!parallel&&{backgroundColor:c.background,borderWidth:0,paddingVertical:6}]}>
     <Text style={[d.type.eyebrow,{color:c.muted}]}>{edition==='KJV Reference'?'King James Version':edition}</Text>
     {parallel&&<Text style={S.heading}>{title(book)} {chapter}</Text>}
     {focusReading&&readingSettings&&<Text style={[d.type.supporting,{color:c.muted}]}>Tap a verse number to explore it.</Text>}
@@ -381,7 +384,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
      const r={edition,book,chapter,number,text};
      const marked=savedKeys.has(refKey(r));
      const detail=edition===TVT?tvtDetail(book,chapter,String(number)):undefined;
-     return <React.Fragment key={String(number)+':'+i}>{detail?.heading&&<Text accessibilityRole="header" style={[S.heading,{color:c.gold,marginTop:12}]}>{detail.heading}</Text>}{detail?.passage_note&&<Text style={[S.muted,{lineHeight:20}]}>{detail.passage_note}</Text>}<NativeView collapsable={focusVerse!==String(number)} ref={focusVerse===String(number)?node=>{if(node&&didPosition.current!==targetKey)requestAnimationFrame(()=>locateVerse(String(number),node));}:undefined}
+     return <React.Fragment key={String(number)+':'+i}>{detail?.heading&&<Text accessibilityRole="header" style={[S.heading,{color:c.gold,marginTop:12}]}>{detail.heading}</Text>}{detail?.passage_note&&<Text style={[S.muted,{lineHeight:20}]}>{detail.passage_note}</Text>}<NativeView onLayout={focusVerse===String(number)?e=>recordVerseLayout('verse',e.nativeEvent.layout.y):undefined}
       style={{flexDirection:'row',gap:4,alignItems:'flex-start',borderRadius:10,paddingVertical:3,backgroundColor:annotations[refKey(r)]?.highlight?(highlightColors.find(h=>h.name===annotations[refKey(r)]?.highlightColor)?.[dark?'dark':'light']||c.raised):focusVerse===String(number)?c.raised:'transparent',borderLeftWidth:focusVerse===String(number)?2:0,borderLeftColor:c.gold}}>
       <GreekStudyVerse TextComponent={NativeText} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} selectable style={{flex:1,fontFamily:ReadingPlatform.OS==='ios'?'Georgia':'serif',
        color:c.text,fontSize:size,lineHeight:size*1.65}}>
