@@ -75,7 +75,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
    if(found.length){Alert.alert('Already copied','An account copy exists. Edit that copy in your account journal.');return;}
    if(activeOwner.current!==owner)return;
    const kind=e.category==='Prayer'||e.category==='Thanksgiving'?'prayer':['Spiritual Encounter','Dream or spiritual impression','Testimony'].includes(e.category)?'encounter':e.category==='Answered prayer'?'prayer':'study';
-   const rows=await api('/rest/v1/sanctuary_entries','POST',{kind,title:e.title,body:e.body,device_source_id:e.id,created_at:e.created},token);
+   const rows=await api('/rest/v1/sanctuary_entries','POST',{user_id:owner,kind,title:e.title,body:e.body,device_source_id:e.id,created_at:e.created},token);
    if(!Array.isArray(rows)||!rows[0])throw Error('Copy not confirmed');
    Alert.alert('Copied to account','The original device reflection is retained. Open your account journal to view the cloud copy.');
   }catch{Alert.alert('Copy not confirmed','Your device reflection is unchanged. Check the account journal before retrying.');}
@@ -130,7 +130,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
   const next=[item,...entries.filter(x=>x.id!==item.id)];
   if(await persist(next)){
    reset();setSection('journal');
-   setNotice('Journal entry saved on this device.');
+   setFilter('All');setQuery('');setNotice('Journal entry saved on this device.');
   }
  }
 
@@ -196,7 +196,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
    <Pressable disabled={!ready||busy}
     style={[S.button,{opacity:ready&&!busy?1:.5}]}
     onPress={()=>void save()}>
-    <Text style={S.buttonText}>Save Reflection</Text>
+    <Text style={S.buttonText}>{busy?'Saving…':!ready?'Journal storage not ready':'Save Reflection'}</Text>
    </Pressable>
 
    {(editing||title||body)&&<Pressable accessibilityRole="button" disabled={busy} style={S.chip}
