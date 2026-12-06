@@ -13,7 +13,7 @@ test('bundled quote checks reuse immutable source identities without trusting ot
 });
 test('Account exposes clear settings hierarchy and limits journal rendering while keeping full reflections',()=>{
  const s=read('src/screens/MinistryScreens.tsx');
- for(const title of ['Appearance and preferences','Account and profile','Reading synchronization','Account journal'])assert.ok(s.includes('<AccountSection title="'+title+'"'));
+ for(const title of ['Appearance','Account and profile','Reading synchronization','Account journal'])assert.ok(s.includes('<AccountSection title="'+title+'"'));assert.ok(s.includes("screen:'Settings'")&&s.includes("screen:'Shop'"));
  assert.ok(s.includes('entries.slice(0,entryLimit).map')&&s.includes('setEntryLimit(v=>v+12)')&&s.includes('Read full reflection'));
  assert.ok(s.includes('verifiedJournalRows(x,session.user.id)')&&s.includes('verifiedJournalDeletion(deleted,session.user.id,e.id)'));
 });
