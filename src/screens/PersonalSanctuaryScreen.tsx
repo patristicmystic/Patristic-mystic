@@ -74,7 +74,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  useEffect(()=>{if(!draftReady||!draftLoaded.current)return;if(!editing&&(title.trim()||body.trim())&&!newEntryId.current)newEntryId.current=Date.now().toString()+Math.random().toString(36).slice(2);pendingDraft.current=title.trim()||body.trim()||editing?JSON.stringify({category,title,body,editing,newId:newEntryId.current}):null;const timer=setTimeout(flushDraft,300);return()=>clearTimeout(timer);},[draftReady,category,title,body,editing]);
  useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state!=='active')flushDraft();});return()=>{sub.remove();flushDraft();};},[draftKey]);
  async function copyToAccount(e:Entry){
-  if(copyLock.current||busy||!session||session.user.id!==owner||activeOwner.current!==owner)return;
+  if(copyLock.current||writeLock.current||busy||!session||session.user.id!==owner||activeOwner.current!==owner)return;
   if(!e.title.trim()||e.title.length>200||e.body.length>20000){Alert.alert('Reflection too long','Use a title of up to 200 characters and a reflection of up to 20,000 characters.');return;}
   copyLock.current=true;setBusy(true);
   try{
@@ -104,7 +104,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  },[storageKey,restoreAttempt]);
 
  async function persist(next:Entry[]){
-  if(!ready||busy||writeLock.current)return false;
+  if(!ready||busy||writeLock.current||copyLock.current)return false;
   writeLock.current=true;setBusy(true);
   try{
    const snapshot=JSON.stringify(next);
@@ -129,6 +129,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
 
  async function save(){
   if(!ready||!draftReady||busy)return;
+  if(writeLock.current||copyLock.current)return;
   if(!title.trim()||!body.trim()){
    setNotice('Enter a title and journal reflection.');
    return;
