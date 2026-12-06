@@ -42,3 +42,14 @@ No release is approved by this checklist. Do not publish, submit, merge to main,
 
 ## Owner device report — 2026-12-06
 Owner submitted 11 results after receiving preview instructions for 9315d76; exact installed SHA and OS were not explicitly confirmed. Passed: six main-page swipes, Daily Bread, School of Sonship, Secret Place/guided prayer, Fathers/apostolic timeline, portrait/landscape. Issues: door opening/loading speed, Bible chapter swiping/verse selection, complete book reader/narration, account/private journal, overall appearance/smoothness. These are area-level reports, not specific reproducible errors. Do not infer root cause or mark fixed without device retest. Prioritize these five areas; preserve passed behavior. Obtain precise symptom or recording where needed. Release remains blocked.
+
+## Local content and narration review gates (added 2026-12-06)
+After preparing the actual approved private sources, run:
+```sh
+npm run book:audit
+npm run tvt:audit
+npm run audio:audit -- book
+npm run audio:audit -- tvt
+```
+The first two commands compare parsed content against generated local data and fail on missing or differing packages. The audio commands require all 29 book narration sections or 260 TVT chapter recordings with matching text stamps, plus a local human review record bound to the exact text and audio hashes. Missing or stale review records fail. These checks do not establish translation accuracy, EPUB fidelity, sound quality or licensing. Actual listening and independent source comparison remain necessary.
+After listening to a recording in full, the reviewer may add its entry to `reviewed.json` inside `private-book-audio/` or `private-scripture-audio/`, using the recording's ID as the key and `approved: true`, `textSha256` (from the corresponding .text.sha256 file) and `audioSha256` (computed with sha256sum or shasum -a 256). Never create approval records for audio not reviewed against the approved source. Both directories are gitignored. Do not publish the source, recordings or review records. No approval to generate or purchase recordings is implied.
