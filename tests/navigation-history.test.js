@@ -1,18 +1,23 @@
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),Module=require('node:module');
-const filename=path.resolve(__dirname,'../src/navigation/visitHistory.ts'),mod=new Module(filename,module);mod.filename=filename;mod.paths=module.paths;mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,filename);
-const {recordVisit}=mod.exports;
-const keys=['Today','Bible','Prayer','Fathers','Book','Account'];
-test('back history retains repeated visits in strict reverse chronological order',()=>{
- let history=[];
- for(const key of ['Today','Bible','Prayer','Bible','Fathers'])history=recordVisit(history,key,keys);
- assert.deepEqual(history.map(x=>x.key),['Today','Bible','Prayer','Bible','Fathers']);
- assert.deepEqual(history.map(x=>x.key).reverse(),['Fathers','Bible','Prayer','Bible','Today']);
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const source=fs.readFileSync(path.resolve(__dirname,'../src/navigation/RootNavigator.tsx'),'utf8');
+const root=source.slice(source.indexOf('export const RootNavigator'));
+const visible=['Home','BibleTab','BookTab','Liturgy','ChatWithFathers','AccountTab'];
+test('main tabs follow the requested left-to-right order and native ordered back behavior',()=>{
+ const names=Array.from(root.matchAll(/<Tab\.Screen\s+name="([^"]+)"/g),m=>m[1]);
+ assert.deepEqual(names.slice(0,6),visible);
+ assert.ok(names.slice(6).every(n=>['Calendar','Lexicon'].includes(n)));
+ assert.match(root,/backBehavior="order"/);
+ assert.match(source,/const Tab = createBottomTabNavigator\(\)/);
 });
-test('reselecting the current destination does not add a fake visit',()=>{
- let h=recordVisit([], 'Today',keys);h=recordVisit(h,'Bible',keys);h=recordVisit(h,'Bible',keys);
- assert.deepEqual(h.map(x=>x.key),['Today','Bible']);
-});
-test('unavailable routes are removed without introducing adjacent duplicates',()=>{
- const h=['Today','Bible','obsolete','Bible'].map(key=>({type:'route',key}));
- assert.deepEqual(recordVisit(h,'Fathers',keys).map(x=>x.key),['Today','Bible','Fathers']);
+test('native tab router returns to the previous visible tab even when that tab was skipped',()=>{
+ const {TabRouter,TabActions,CommonActions}=require('@react-navigation/routers');
+ const router=TabRouter({backBehavior:'order'});
+ const routeNames=[...visible,'Calendar','Lexicon'];
+ const config={routeNames,routeParamList:{},routeGetIdList:{}};
+ let state=router.getInitialState(config);
+ state=router.getStateForAction(state,TabActions.jumpTo('AccountTab'),config);
+ const reversed=[state.routes[state.index].name];
+ for(let i=0;i<5;i++){state=router.getStateForAction(state,CommonActions.goBack(),config);assert.ok(state);reversed.push(state.routes[state.index].name);}
+ assert.deepEqual(reversed,[...visible].reverse());
+ assert.equal(router.getStateForAction(state,CommonActions.goBack(),config),null);
 });
