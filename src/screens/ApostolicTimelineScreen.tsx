@@ -1,24 +1,45 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {ScrollView,View,Text,Pressable,Platform} from 'react-native';
+import Svg,{Path} from 'react-native-svg';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import {preferredNT} from '../data/scriptureCorpus';
 import timeline from '../data/apostolicTimeline.json';
 import WitnessPortrait from '../components/WitnessPortrait';
-import SanctuaryCarousel from '../components/SanctuaryCarousel';
 type Event={id:string;period:string;title:string;theme:string;summary:string;source:string;bible?:string[];workId?:string;page?:number;certainty:string};
 const events:Event[]=timeline;
+const serif=Platform.OS==='ios'?'Georgia':'serif';
 export default function ApostolicTimelineScreen({navigation,route}:any){
- const {colors:c}=useAppearance();const requested=events.find(e=>e.id===route?.params?.eventId)?.id||events[0].id;
- const [selected,setSelected]=useState(requested),[overview,setOverview]=useState(false);
- useEffect(()=>setSelected(requested),[requested]);
- const event=events.find(e=>e.id===selected)||events[0],index=events.indexOf(event);
- const openSource=()=>{if(event.bible)navigation.navigate('BibleLibrary',{studyReference:{book:event.bible[0],chapter:event.bible[1],verse:event.bible[2],edition:preferredNT}});else if(event.workId)navigation.navigate('AncientLibrary',{workId:event.workId,readingPage:event.page??0,collection:'Christian'});};
- return <ScrollView directionalLockEnabled style={{flex:1,backgroundColor:c.background}} contentContainerStyle={{padding:18,gap:12,width:'100%',maxWidth:820,alignSelf:'center',paddingBottom:48}}>
- <View style={{gap:8,padding:18,borderRadius:24,backgroundColor:c.hero,borderWidth:1,borderColor:c.heroLine}}><Text style={{...d.type.eyebrow,color:'#F4CB70'}}>THE WITNESSES OF THE FAITH</Text><Text accessibilityRole="header" style={{...d.type.title,color:c.onHero}}>From Christ to the early Church</Text><Text style={{...d.type.supporting,color:'#E8D9B9'}}>Explore the story of the early faith.</Text></View>
- <SanctuaryCarousel fullPage key={requested} label="witness" items={events} selectedIndex={index} onIndexChange={i=>{if(events[i])setSelected(events[i].id);}} keyFor={e=>e.id} renderItem={e=><Pressable accessibilityRole="button" accessibilityState={{selected:selected===e.id}} onPress={()=>setSelected(e.id)} style={{flex:1,gap:12,padding:17,borderRadius:24,borderWidth:selected===e.id?2:1,borderColor:selected===e.id?c.gold:c.border,backgroundColor:[c.amberWash,c.lapisWash,c.porphyryWash,c.emeraldWash][events.indexOf(e)%4]}}><View style={{flexDirection:'row',alignItems:'center',gap:12}}><WitnessPortrait name={e.title} id={e.id} size={84}/><View style={{flex:1,gap:6}}><Text style={{...d.type.eyebrow,color:c.gold}}>{e.period}</Text><Text style={{...d.type.section,color:c.text}}>{e.title}</Text></View></View><Text style={{...d.type.body,color:c.text}}>{e.theme}</Text><Text style={{color:c.gold,fontWeight:'700'}}>{selected===e.id?'Reading now':'Read about this witness ›'}</Text></Pressable>}/>
- <View style={{padding:18,borderRadius:24,backgroundColor:c.panel,borderWidth:1,borderColor:c.border,gap:12}}><Text style={{...d.type.eyebrow,color:c.gold}}>LIFE AND TEACHING</Text><Text style={{...d.type.title,color:c.text}}>{event.title}</Text><Text selectable style={{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:19,lineHeight:29,color:c.text}}>{event.summary}</Text><Text style={{...d.type.supporting,color:c.muted}}>{event.certainty}</Text><Text selectable style={{...d.type.supporting,color:c.gold}}>{event.source}</Text>{(event.bible||event.workId)&&<Pressable accessibilityRole="button" onPress={openSource} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>{event.bible?'Read Scripture ›':'Open related primary work ›'}</Text></Pressable>}</View>
- <Pressable accessibilityRole="button" accessibilityState={{expanded:overview}} onPress={()=>setOverview(v=>!v)} style={{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{...d.type.section,color:c.text}}>All witnesses</Text><Text style={{color:c.gold,fontSize:24}}>{overview?'−':'+'}</Text></Pressable>
- {overview&&events.map((e,i)=><Pressable key={e.id} accessibilityRole="button" accessibilityState={{selected:selected===e.id}} onPress={()=>setSelected(e.id)} style={{flexDirection:'row',alignItems:'center',gap:12,minHeight:66,borderBottomWidth:1,borderColor:c.border,paddingVertical:8}}><View style={{width:34,alignItems:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>{String(i+1).padStart(2,'0')}</Text></View><WitnessPortrait name={e.title} id={e.id} size={44}/><View style={{flex:1,gap:3}}><Text style={{...d.type.headline,color:c.text}}>{e.title}</Text><Text style={{...d.type.supporting,color:c.muted}}>{e.period}</Text></View><Text style={{color:c.gold,fontSize:20}}>{selected===e.id?'✓':'›'}</Text></Pressable>)}
- <Text style={{...d.type.supporting,color:c.muted}}>Periods are approximate. Chronology is not proof of direct discipleship. Summaries are editorial; portraits are traditional iconography, not contemporary likenesses. Consult the original sources in context.</Text>
+ const {colors:c}=useAppearance();
+ const requested=events.find(e=>e.id===route?.params?.eventId)?.id;
+ const [selected,setSelected]=useState<string|null>(requested??null);
+ const scroll=useRef<React.ComponentRef<typeof ScrollView>>(null);
+ const positioned=useRef<string|null>(null);
+ useEffect(()=>{setSelected(requested??null);positioned.current=null;},[requested]);
+ function openSource(event:Event){if(event.bible)navigation.navigate('BibleLibrary',{studyReference:{book:event.bible[0],chapter:event.bible[1],verse:event.bible[2],edition:preferredNT}});else if(event.workId)navigation.navigate('AncientLibrary',{workId:event.workId,readingPage:event.page??0,collection:'Christian'});}
+ return <ScrollView ref={scroll} directionalLockEnabled style={{flex:1,backgroundColor:c.background}} contentInsetAdjustmentBehavior="never" contentContainerStyle={{paddingHorizontal:18,paddingTop:18,paddingBottom:48,width:'100%',maxWidth:760,alignSelf:'center'}}>
+ <View style={{gap:6,paddingBottom:24}}><Text accessibilityRole="header" style={{fontFamily:serif,fontSize:29,lineHeight:36,color:c.text}}>From Christ to the early Church</Text><Text style={{...d.type.supporting,color:c.muted}}>Walk through the centuries with the witnesses of the faith.</Text></View>
+ {events.map((e,i)=>{
+ const expanded=selected===e.id,first=i===0,last=i===events.length-1;
+ return <View key={e.id} onLayout={e.id===requested?ev=>{const y=ev.nativeEvent.layout.y;if(positioned.current!==requested){positioned.current=requested??null;requestAnimationFrame(()=>scroll.current?.scrollTo({y:Math.max(0,y-12),animated:false}));}}:undefined} style={{flexDirection:'row',gap:12}}>
+  <View accessible={false} style={{width:64,alignItems:'center',alignSelf:'stretch'}}>
+   {!first&&<View style={{position:'absolute',top:0,bottom:0,width:1,backgroundColor:c.gold,opacity:.55}}/>}
+   {first&&<View style={{position:'absolute',top:32,bottom:0,width:1,backgroundColor:c.gold,opacity:.55}}/>}
+   {last&&<View style={{position:'absolute',top:32,bottom:0,width:3,backgroundColor:c.background}}/>}
+   <View style={{marginTop:8,backgroundColor:c.background,borderRadius:34,padding:3,borderWidth:1,borderColor:c.gold}}>
+    {first?<View style={{width:54,height:54,borderRadius:27,backgroundColor:c.hero,alignItems:'center',justifyContent:'center'}}><Svg width={34} height={34} viewBox="0 0 32 32"><Path d="M16 3V29 M6 12H26" stroke="#E5C78C" strokeWidth={2} strokeLinecap="round" fill="none"/></Svg></View>:<WitnessPortrait name={e.title} id={e.id} size={54}/>}
+   </View>
+   <View style={{position:'absolute',top:39,right:-12,width:12,height:1,backgroundColor:c.gold,opacity:.55}}/>
+  </View>
+  <View style={{flex:1,paddingBottom:20}}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={e.title+', '+e.period} onPress={()=>setSelected(expanded?null:e.id)} style={({pressed})=>({paddingVertical:9,paddingHorizontal:12,gap:5,borderRadius:16,backgroundColor:expanded?c.panel:c.background,opacity:pressed?.65:1})}>
+    <Text style={{fontSize:12,color:c.gold,fontWeight:'600'}}>{e.period}</Text>
+    <View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Text style={{fontFamily:serif,fontSize:22,lineHeight:29,color:c.text,flex:1}}>{e.title}</Text><Text style={{color:c.gold,fontSize:19}}>{expanded?'−':'+'}</Text></View>
+    <Text style={{...d.type.supporting,color:c.muted}}>{e.theme}</Text>
+   </Pressable>
+   {expanded&&<View style={{padding:12,gap:10}}><Text selectable style={{fontFamily:serif,fontSize:19,lineHeight:28,color:c.text}}>{e.summary}</Text><Text style={{...d.type.supporting,color:c.muted}}>{e.certainty}</Text><Text selectable style={{...d.type.supporting,color:c.gold}}>{e.source}</Text>{(e.bible||e.workId)&&<Pressable accessibilityRole="button" onPress={()=>openSource(e)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{e.bible?'Read Scripture ›':'Read the primary work ›'}</Text></Pressable>}</View>}
+  </View>
+ </View>;
+ })}
+ <Text style={{...d.type.supporting,color:c.muted,paddingTop:8}}>Approximate chronology of texts and witnesses, not a documented chain of discipleship. Dates and attributions are sometimes disputed. Portraits are traditional iconography; symbols stand in where artwork is unavailable.</Text>
  </ScrollView>;
 }
