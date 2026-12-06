@@ -59,7 +59,7 @@ export async function api(
   const controller = new AbortController();
   // Bound slow reads and beta community actions. A timed-out write is not
   // assumed to have failed; the caller must refresh before trying again.
-  const deadline = path.startsWith('/auth/') ? 12000 : method === 'GET' || path.startsWith('/rest/v1/pm_circle_') || path.startsWith('/rest/v1/pm_fellowship_') ? 20000 : undefined;
+  const deadline = path.startsWith('/auth/') ? 12000 : method === 'GET' || path.startsWith('/rest/v1/sanctuary_entries') || path.startsWith('/rest/v1/pm_circle_') || path.startsWith('/rest/v1/pm_fellowship_') ? 20000 : undefined;
   const timeout = deadline === undefined ? undefined : setTimeout(() => controller.abort(), deadline);
 
   try {
