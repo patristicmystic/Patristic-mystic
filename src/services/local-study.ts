@@ -8,19 +8,20 @@ type Result={text:string;sources?:string;links?:StudyLink[]};
 type Topic={pattern:RegExp;label:string;refs:[string,string,string,string][]};
 const topics:Topic[]=[
  {pattern:/adam|recapitulat|incarnat|become human|creation|restore|logos|paradise|receive the word/i,label:'Creation and restoration in Christ',refs:[['Genesis','GEN','1','26'],['John','JHN','1','14'],['Romans','ROM','5','18'],['1 Corinthians','1CO','15','45'],['Colossians','COL','1','16']]},
- {pattern:/pray|silence|mercy|compassion|quiet|darkness|seek god/i,label:'Prayer and mercy',refs:[['Matthew','MAT','6','6'],['Luke','LUK','6','36'],['Romans','ROM','8','26'],['1 Thessalonians','1TH','5','17']]},
+ {pattern:/pray|silence|mercy|compassion|quiet|darkness|seek god|contemplat/i,label:'Prayer and mercy',refs:[['Matthew','MAT','6','6'],['Luke','LUK','6','36'],['Romans','ROM','8','26'],['1 Thessalonians','1TH','5','17']]},
  {pattern:/unity|suffer|faithful|virtue|holiness|gospel daily|endurance/i,label:'Faithfulness and life together',refs:[['John','JHN','17','21'],['Ephesians','EPH','4','3'],['1 Peter','1PE','2','21'],['Galatians','GAL','5','22']]},
- {pattern:/hear|voice|discern|prophe|revelation|vision|dream|encounter/i,label:'Hearing God and discernment',refs:[['Romans','ROM','8','16'],['1 Thessalonians','1TH','5','21'],['1 Corinthians','1CO','14','29'],['1 John','1JN','4','1'],['John','JHN','10','27']]},
+ {pattern:/hear(?:ing|s|d)?\b|voice|discern|prophe|revelation|vision|dream|encounter/i,label:'Hearing God and discernment',refs:[['Romans','ROM','8','16'],['1 Thessalonians','1TH','5','21'],['1 Corinthians','1CO','14','29'],['1 John','1JN','4','1'],['John','JHN','10','27']]},
  {pattern:/sonship|adopt|sons? of god|son of god|father.s love|inheritance/i,label:'Adoption and inheritance',refs:[['Romans','ROM','8','15'],['Romans','ROM','8','16'],['Galatians','GAL','4','6'],['Galatians','GAL','4','7'],['John','JHN','1','12']]},
  {pattern:/union|theosis|deif|participat|abid|divine nature|divine life|likeness|spiritual growth/i,label:'Union and divine participation',refs:[['John','JHN','15','5'],['John','JHN','17','23'],['2 Peter','2PE','1','4'],['2 Corinthians','2CO','3','18'],['Galatians','GAL','2','20']]},
  {pattern:/temple|sanctuary|veil|priest/i,label:'Temple and priesthood',refs:[['1 Corinthians','1CO','3','16'],['1 Corinthians','1CO','6','19'],['John','JHN','2','21'],['Hebrews','HEB','10','19'],['1 Peter','1PE','2','5']]},
  {pattern:/resurrect|immortal|death|glorif/i,label:'Resurrection and hope',refs:[['Romans','ROM','8','23'],['1 Corinthians','1CO','15','53'],['Philippians','PHP','3','21']]},
- {pattern:/grace|salvation|sin|justif|faith|works/i,label:'Grace and life in Christ',refs:[['Romans','ROM','6','11'],['Romans','ROM','5','1'],['Galatians','GAL','2','16'],['Ephesians','EPH','2','8']]}
+ {pattern:/grace|salvation|sin(?:s|ful|ning|ner(?:s)?)?\b|justif|faith|works/i,label:'Grace and life in Christ',refs:[['Romans','ROM','6','11'],['Romans','ROM','5','1'],['Galatians','GAL','2','16'],['Ephesians','EPH','2','8']]}
 ];
 function rankTopics(q:string){
  const emphasis:Record<string,RegExp>={'Creation and restoration in Christ':/\b(adam|recapitulation|incarnation|logos|creation|restore|restoration|paradise)\b/gi,'Prayer and mercy':/\b(prayer|pray|mercy|compassion|silence|contemplation)\b/gi,'Faithfulness and life together':/\b(unity|suffering|endurance|virtue|holiness|faithfulness)\b/gi,'Hearing God and discernment':/\b(voice|hearing|hear|discernment|discern|prophecy|visions?|dreams?|encounters?)\b/gi,'Adoption and inheritance':/\b(sonship|adoption|inheritance|sons? of god|children of god)\b/gi,'Union and divine participation':/\b(union|theosis|deification|participation|abiding|divine nature|divine life)\b/gi,'Temple and priesthood':/\b(temple|priesthood|sanctuary|veil|tabernacle|priest)\b/gi,'Resurrection and hope':/\b(resurrection|immortality|immortal|death|glorification)\b/gi,'Grace and life in Christ':/\b(grace|salvation|justification|faith|works|sin)\b/gi};
- return topics.filter(t=>t.pattern.test(q)||q.match(emphasis[t.label])).map(t=>({t,score:(q.match(emphasis[t.label])?.length||0)*4+(t.pattern.test(q)?1:0)})).sort((a,b)=>b.score-a.score).map(x=>x.t);
+ return topics.map(t=>{const strong=q.match(emphasis[t.label])?.length||0;const weak=new RegExp('\\b(?:'+t.pattern.source+')[a-z]*\\b','i').test(q)?1:0;return {t,score:strong*4+weak};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).map(x=>x.t);
 }
+function inheritedTopic(question:string){return /^(?:why(?: is that| so)?|how(?: so| does that work)?|explain(?: that| this| more)?|tell me more|what does that mean|can you elaborate|could you elaborate)[?.!\s]*$/i.test(question.trim());}
 export function collectStudyEvidence(question:string,profile:string,author:string|undefined,previous:string[]):StudyEvidence[]{
  const q=question.trim();
  const corpus=scriptureCorpus;
@@ -28,7 +29,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
  const old=corpus['Brenton']||{};
  const english=corpus[preferredNT]||{};
  const directTopics=rankTopics(q);
- const matches=directTopics.length?directTopics:/^(why|how|explain|tell me more|what about|can you)/i.test(q)?rankTopics(previous.slice(-1).join(' ')):[];
+ const matches=directTopics.length?directTopics:inheritedTopic(q)?rankTopics(previous.slice(-1).join(' ')):[];
  const topic=matches[0];
  const evidence:StudyEvidence[]=[];const verseKeys=new Set<string>();
  const ownEvidence:StudyEvidence[]=[];
@@ -51,7 +52,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   for(let n=first;n<=last;n++)addVerse(code,match[2],String(n));
  }
  if(evidence.length<5)for(const match of matches.slice(0,1))for(const [,code,ch,v] of match.refs)addVerse(code,ch,v);
- const words=Array.from(new Set((q+(directTopics.length?'':' '+previous.slice(-1).join(' '))).toLowerCase().match(/[a-z]{4,}/g)||[])).filter(w=>!['what','does','about','that','this','have','with','from','would','could','should','which','tell','explain','teach','think','writings','question','please','more','meaning','said','says','according','father','fathers','teacher','christian'].includes(w)).slice(0,6);
+ const words=Array.from(new Set((q+(!directTopics.length&&inheritedTopic(q)?' '+previous.slice(-1).join(' '):'')).toLowerCase().match(/[a-z]{4,}/g)||[])).filter(w=>!['what','does','about','that','this','have','with','from','would','could','should','which','tell','explain','teach','think','writings','question','please','more','meaning','said','says','according','father','fathers','teacher','christian'].includes(w)).slice(0,6);
  if(words.length){
   const aliases:Record<string,string>={irenaeus:'Irenaeus',athanasius:'Athanasius',ignatius:'Ignatius of Antioch',basil:'Basil the Great'};
   const selected=aliases[profile]||author;
@@ -83,7 +84,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
 export function localStudy(question:string,profile:string,author:string|undefined,previous:string[]):Result{
  const evidence=collectStudyEvidence(question,profile,author,previous);
  const own=evidence.some(x=>x.label.includes(' · selected teacher'));
- const paul=profile.toLowerCase()==='paul';const topic=rankTopics(question)[0]||(/^(why|how|explain|tell me more|what about|can you)/i.test(question)?rankTopics(previous.slice(-1).join(' '))[0]:undefined);const sonship=topic?.label==='Adoption and inheritance';const syntheses:Record<string,string>={
+ const paul=profile.toLowerCase()==='paul';const topic=rankTopics(question)[0]||(inheritedTopic(question)?rankTopics(previous.slice(-1).join(' '))[0]:undefined);const sonship=topic?.label==='Adoption and inheritance';const syntheses:Record<string,string>={
  'Creation and restoration in Christ':'Read creation and redemption together without collapsing them. Genesis 1:26 presents humanity in God’s image; John 1:14 announces the Word becoming flesh. Romans 5:18 and 1 Corinthians 15:45 place Christ in relation to Adam. In Christian interpretation, the incarnate Son restores humanity through his death and resurrection. Restoration does not mean humanity becomes the uncreated divine essence.',
  'Prayer and mercy':'Prayer is a relationship with the Father, not a performance for others (Matthew 6:6). Romans 8:26 describes the Spirit helping our weakness. Luke 6:36 connects the life of prayer with mercy toward others. Continual prayer in 1 Thessalonians 5:17 is a posture of dependence and communion, not a requirement to maintain uninterrupted verbal speech.',
  'Faithfulness and life together':'John 17:21 and Ephesians 4:3 connect Christian unity to Christ and the Spirit. Unity is not the erasure of personal distinction, nor a license to ignore truth. Galatians 5:22 describes the Spirit’s fruit; 1 Peter 2:21 presents Christ as the pattern of faithful endurance.',
