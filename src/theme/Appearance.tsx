@@ -2,7 +2,7 @@ import {useAuth} from '../auth/Auth';
 import DashboardSvg,{Path as DashboardPath,Defs as GlassDefs,LinearGradient as GlassGradient,Stop as GlassStop,Rect as GlassRect} from 'react-native-svg';
 import {useFocusEffect as useDashboardFocus} from '@react-navigation/native';
 
-import React,{createContext,useContext,useState,useEffect} from 'react';
+import React,{createContext,useContext,useState,useEffect,useCallback,useMemo} from 'react';
 import * as RN from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {NavigationContainer,DefaultTheme,DarkTheme} from '@react-navigation/native';
@@ -59,17 +59,14 @@ export function AppearanceProvider({children}:{
 
  const dark=mode==='system'?system!=='light':mode==='dark';
 
- function change(next:Mode){
+ const change=useCallback((next:Mode)=>{
   setMode(next);
   AsyncStorage.setItem('pm.appearance.v1',next)
    .catch(()=>RN.Alert.alert('Appearance',
     'Unable to save preference.'));
- }
-
- return <Context.Provider value={{
-  mode,dark,colors:palettes[dark?'dark':'light'],
-  change,ready,reduceTransparency
- }}>{children}</Context.Provider>;
+ },[]);
+ const value=useMemo(()=>({mode,dark,colors:palettes[dark?'dark':'light'],change,ready,reduceTransparency}),[mode,dark,change,ready,reduceTransparency]);
+ return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
 export function NavigationAppearance({children}:{
@@ -78,12 +75,8 @@ export function NavigationAppearance({children}:{
  const {dark,colors:c}=useAppearance();
  const base=dark?DarkTheme:DefaultTheme;
 
- return <NavigationContainer theme={{
-  ...base,
-  colors:{...base.colors,
-   primary:c.gold,background:c.background,
-   card:c.panel,text:c.text,border:c.border}
- }}>
+ const theme=useMemo(()=>({...base,colors:{...base.colors,primary:c.gold,background:c.background,card:c.panel,text:c.text,border:c.border}}),[base,c]);
+ return <NavigationContainer theme={theme}>
   <RN.StatusBar barStyle={dark?'light-content':'dark-content'}/>
   {children}
  </NavigationContainer>;
@@ -120,6 +113,8 @@ const borders=[
  '#d4c5b9','#e8dfd7','#d5c4a5'
 ];
 
+const semanticColors=new WeakMap<object,Set<string>>();
+function paletteColors(c:typeof palettes.dark){let found=semanticColors.get(c);if(!found){found=new Set(Object.values(c).map(color=>color.toLowerCase()));semanticColors.set(c,found);}return found;}
 function adapt(style:any,c:typeof palettes.dark):any{
  if(typeof style==='function')
   return (state:any)=>adapt(style(state),c);
@@ -133,7 +128,7 @@ function adapt(style:any,c:typeof palettes.dark):any{
    const v=value.toLowerCase();
    // Explicit semantic colors from the active palette must not be remapped.
    // Legacy style constants are still translated below.
-   if(Object.values(c).some(color=>color.toLowerCase()===v))return [key,value];
+   if(paletteColors(c).has(v))return [key,value];
 
    if(key.toLowerCase().includes('border')){
     if(v.startsWith('rgba(219,190,135'))return [key,c.border];
@@ -198,7 +193,7 @@ export function GlassBackdrop({radius=26,tone='surface'}:{radius?:number;tone?:'
  return <RN.View pointerEvents="none" accessible={false} style={[style,{overflow:'hidden',borderCurve:'continuous'}]}>
   {native?<GlassView colorScheme={darkGlass?'dark':'light'} glassEffectStyle="regular" style={style}/>
    :<RN.View style={[style,{backgroundColor:hero?(reduceTransparency?'#2C2D1C':'rgba(35,34,19,.82)'):c.panel}]}/>}
-  {!reduceTransparency&&<DashboardSvg width="100%" height="100%" style={RN.StyleSheet.absoluteFill}>
+  {!reduceTransparency&&!native&&<DashboardSvg width="100%" height="100%" style={RN.StyleSheet.absoluteFill}>
    <GlassDefs><GlassGradient id="glassReflection" x1="0%" y1="0%" x2="75%" y2="100%">
     <GlassStop offset="0%" stopColor={darkGlass?'#FFF0C8':'#FFFFFF'} stopOpacity={darkGlass?.13:.54}/>
     <GlassStop offset="42%" stopColor={darkGlass?'#D7AE60':'#FFF3D6'} stopOpacity={.025}/>
