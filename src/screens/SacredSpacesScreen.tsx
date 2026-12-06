@@ -4,6 +4,7 @@ import {Image,View as NativeView,Text as NativeText,Pressable as NativePressable
 import React,{useState,useEffect,useRef} from 'react';
 import SacredSpaceModel from '../components/SacredSpaceModel';
 import {stationView} from '../data/sacredStationViews';
+import HolyPlaceViewer from '../components/HolyPlaceViewer';
 import {useEdgeBack} from '../components/EdgeBack';
 import {preferredNT} from '../data/scriptureCorpus';
 import NarrationControl from '../components/NarrationControl';
@@ -221,7 +222,7 @@ function SacredTour(){
  const [space,setSpaceRaw]=useState(0);const touched=useRef(false);const [locationReady,setLocationReady]=useState(false);const [locationNotice,setLocationNotice]=useState('');const [locationRetry,setLocationRetry]=useState(0);const locationKey='pm.sacred.location.v1.'+owner;const locationWrites=useRef(Promise.resolve());
  function setSpace(i:number){touched.current=true;setSpaceRaw(i);}
  const [floorPlan,setFloorPlan]=useState(false);
- const [immersive,setImmersive]=useState(false);const [tourDiagram,setTourDiagram]=useState(false);const [failedView,setFailedView]=useState('');const [viewRetry,setViewRetry]=useState(0);
+ const [immersive,setImmersive]=useState(false);const [tourDiagram,setTourDiagram]=useState(false);const [insideHolyPlace,setInsideHolyPlace]=useState(false);const [failedView,setFailedView]=useState('');const [viewRetry,setViewRetry]=useState(0);
  const [reduceMotion,setReduceMotion]=useState(true);
  useEffect(()=>{let live=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(live)setReduceMotion(v)}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{live=false;sub.remove();};},[]);
  const immersiveBack=useEdgeBack(immersive,()=>setImmersive(false));
@@ -244,7 +245,7 @@ function SacredTour(){
  const current=spaces[space];
  const stop=current.stops[station];
  const selectedView=stationView(space,stop.name);const sceneArt=selectedView||artwork[space];const sceneKey=sceneArt.uri+':'+viewRetry;
- const startTour=()=>{setTourDiagram(false);setImmersive(true);};
+ const startTour=()=>{setTourDiagram(false);setInsideHolyPlace(false);setImmersive(true);};
  const visitedCount=current.stops.filter(x=>visited.includes(current.title+':'+x.name)).length;
  const remaining=current.stops.findIndex((x,i)=>i>=station&&!visited.includes(current.title+':'+x.name));const nextUnstudied=remaining>=0?remaining:current.stops.findIndex(x=>!visited.includes(current.title+':'+x.name));
  const key=current.title+':'+stop.name;
@@ -342,6 +343,8 @@ function SacredTour(){
    {immersive&&<SafeAreaView {...immersiveBack} edges={['top','left','right','bottom']} style={{flex:1,backgroundColor:c.background}}>
     <NativeView style={{flexDirection:'row',gap:12,alignItems:'center',padding:16,borderBottomWidth:1,borderColor:c.border}}><NativePressable accessibilityRole="button" onPress={()=>setImmersive(false)} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>‹ Back</NativeText></NativePressable><NativeText numberOfLines={2} style={{flex:1,color:c.text,fontSize:19,fontWeight:'600'}}>{current.title}</NativeText></NativeView>
     <ScrollView contentContainerStyle={{padding:18,gap:16,width:'100%',maxWidth:820,alignSelf:'center'}}>
+      {space===1&&<NativePressable accessibilityRole="button" accessibilityState={{expanded:insideHolyPlace}} onPress={()=>setInsideHolyPlace(v=>!v)} style={{minHeight:52,borderRadius:16,backgroundColor:c.gold,justifyContent:'center',alignItems:'center',padding:12}}><NativeText style={{color:c.inverse,fontWeight:'700'}}>{insideHolyPlace?'Close first-person view':'Step inside the Holy Place ›'}</NativeText></NativePressable>}
+      {space===1&&insideHolyPlace&&<HolyPlaceViewer/>}
       <NativeView style={{backgroundColor:'#14120F',borderRadius:24,overflow:'hidden'}}>
        {failedView!==sceneKey?<Image key={sceneKey} source={{uri:sceneArt.uri}} resizeMode="contain" style={{width:'100%',height:Math.min(440,Math.max(220,height*.38)),backgroundColor:'#14120F'}} accessibilityLabel={sceneArt.credit} onError={()=>setFailedView(sceneKey)}/>:<NativeView style={{padding:24,minHeight:180,justifyContent:'center',gap:12}}><NativeText style={{color:'#FFF4DF'}}>Visual reference unavailable. The station readings remain available.</NativeText><NativePressable accessibilityRole="button" onPress={()=>setViewRetry(v=>v+1)} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:'#E5C78C'}}>Retry image ›</NativeText></NativePressable></NativeView>}
        <NativeView style={{padding:16,gap:7}}><NativeText style={{color:'#E5C78C',fontSize:11,fontWeight:'600',letterSpacing:1.3}}>{selectedView?.kind||'Historical visual reference'}</NativeText><NativeText style={{fontFamily:'Georgia',fontSize:27,lineHeight:33,color:'#FFF4DF'}}>{stop.name}</NativeText><NativeText style={{color:'#D6C4A5',lineHeight:20}}>{selectedView?.caption||'Overview artwork, not a photograph of this ancient station or a free-walking reconstruction.'}</NativeText><NativePressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(sceneArt.file)).catch(()=>Alert.alert('Unable to open image source'))}><NativeText style={{color:'#E5C78C',fontSize:12,lineHeight:18}}>{sceneArt.credit} ↗</NativeText></NativePressable>{selectedView?.license&&<NativePressable accessibilityRole="link" onPress={()=>void Linking.openURL(selectedView.license!).catch(()=>Alert.alert('Unable to open license'))}><NativeText style={{color:'#D6C4A5',fontSize:12}}>Photo license · CC BY-SA 3.0 ↗</NativeText></NativePressable>}</NativeView>
