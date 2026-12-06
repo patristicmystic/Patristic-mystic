@@ -1,0 +1,9 @@
+# Visual and performance polish — December 6, 2026
+Previous verified source 6acef3b, workflow 47692611315: 225/225 tests, iOS bundle and navigation checks passed; 3 moderate dependency findings, zero high/critical. Diagnostics identified exact fractional strings in DailyBreadBackdrop.tsx.
+- 22b8022 normalizes SVG numeric attributes in the original Daily Bread backdrop, including .56 and .72. No warning suppression or artwork substitution. Device confirmation of warnings and appearance required.
+- 88eb7cf prevents viewport reset from immediately overwriting departing legacy text-reader offset with zero. Does not change EPUB location storage.
+- 63a4eec memoizes shared glass backdrop, caches numeric registered style IDs per palette, serializes appearance preference writes. No measured frame-rate claims.
+- 26e0444/fa2e23d show active privately installed EPUB cover on Today using local file existence checks (no manuscript parsing). Existing fallback retained. Ordinary Read shortcut uses featured library if EPUB artwork exists; user taps Read/continue ebook. Specific quotation links continue to text study edition. 4c0bac8/a417e0f reset featured shelf and support Library request type.
+- b45e770 regression guards. Current consolidated CI pending. No new dependencies or private file upload.
+Next: confirm final CI and test entire accumulated candidate on iPad/iPhone; verify Daily Bread appearance/warnings, cover and library, EPUB positions, Bible gestures, playback, journals, Sacred Spaces, all tab gestures and light/dark appearance. Full textual accuracy and rights audit, studio-quality audio and photorealistic models remain open. No production merge, publication, paid builds or store submission without explicit approval.
+Update from Codespaces after stopping Expo: git switch feature/navigation-security-candidate; git pull --ff-only; npm ci; npm run typecheck && npm run test:server && npm run preview:device.
