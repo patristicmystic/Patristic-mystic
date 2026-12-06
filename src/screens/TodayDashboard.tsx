@@ -13,6 +13,7 @@ import {useEdgeBack} from '../components/EdgeBack';
 import {canPopTab,popTab} from '../navigation/tabBack';
 import {sectionColor} from '../theme/earlyChurchPalette';
 import PatristicWordModal from '../components/PatristicWordModal';
+import DailyEncounter from '../components/DailyEncounter';
 import {useLaunchReady} from '../components/LaunchReady';
 import {findDailyWordTrack,localDayKey,patristicMysticWord} from '../data/patristicMysticWord';
 import {useAuth} from '../auth/Auth';
@@ -70,6 +71,7 @@ const collections:Record<string,Item[]>={
  {title:'The Hours',detail:'Daily prayer',icon:'prayer',route:'Liturgy',tab:true},
  {title:'Calendar',detail:'Daily calendar',icon:'book',route:'Calendar',tab:true},
  {title:'Daily resources',detail:'Readings and reflections',icon:'book',route:'Daily'},
+ {title:'The Psalter',detail:'Brenton Psalms and reading plans',icon:'book',route:'Psalter'},
  {title:'Church Fathers',detail:'Guided theology',icon:'fathers',route:'Academy',params:{pillar:'Church Fathers'}}
  ],
  Ministry:[
@@ -239,6 +241,7 @@ function Dashboard({navigation}:any){
   </View>
 
   {page==='Today'?<>
+   <DailyEncounter owner={owner} date={now} active={focused&&page==='Today'} onRead={v=>navigation.getParent()?.navigate('BibleTab',{studyReference:{edition:v.edition,book:v.book,chapter:v.chapter,verse:v.verse}})} onPrayer={()=>navigation.getParent()?.navigate('Liturgy')} onPsalter={()=>navigation.navigate('Psalter')} onCalendar={()=>navigation.getParent()?.navigate('Calendar')} onFather={()=>navigation.getParent()?.navigate('ChatWithFathers')} onJournal={()=>navigation.navigate('PersonalSanctuary')}/>
    <View style={{borderRadius:28,borderCurve:'continuous',overflow:'hidden',backgroundColor:c.hero,borderWidth:1,borderColor:c.heroLine}}>
     <Image source={require('../../assets/images/original-banner.webp')} resizeMode="cover" style={{width:'100%',height:tablet?200:142}} accessible={false}/>
     <View style={{padding:tablet?26:18,gap:8,alignItems:'center'}}>
