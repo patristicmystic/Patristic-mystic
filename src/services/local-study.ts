@@ -1,6 +1,6 @@
 import ignatiusReviewed from '../data/ignatiusReviewed.json';
 import {scriptureCorpus,preferredNT} from '../data/scriptureCorpus';
-import {resolveBook,findBook,isNewTestament,bibleBookName} from '../data/scriptureBooks';
+import {resolveBook,studyReferences,isNewTestament,bibleBookName} from '../data/scriptureBooks';
 // Device-only source lookup. This is retrieval, NOT a generative model.
 type Work={id:string;author:string;title:string;edition:string;collection?:string;pages:string[]};
 export type StudyLink={kind:'scripture';book:string;chapter:string;verse:string;edition:string;label:string}|{kind:'work';workId:string;page:number;label:string;collection?:'Christian'|'Jewish'};
@@ -41,16 +41,15 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const paul=profile.toLowerCase()==='paul'&&['ROM','1CO','2CO','GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM'].includes(code);const label=bibleBookName(code)+' '+ch+':'+v+(paul?' · Pauline letter (Greek NT) ':nt?' · New Testament (Greek NT)':' · Brenton LXX');
   const englishBook=nt?resolveBook(english,code):undefined;
   const englishText=englishBook?english[englishBook]?.[ch]?.find(row=>String(row[0])===v)?.[1]:undefined;
-  const key=code+':'+ch+':'+v;if(verseKeys.has(key))return;verseKeys.add(key);evidence.push({label,excerpt:englishText?preferredNT+': '+englishText+'\nGreek: '+verse:verse,link:{kind:'scripture',book:code,chapter:ch,verse:v,edition:nt&&englishText?preferredNT:nt?'Greek NT':'Brenton',label:bibleBookName(code)+' '+ch+':'+v}});
+  const key=bibleBookName(code)+':'+ch+':'+v;if(verseKeys.has(key))return;verseKeys.add(key);evidence.push({label,excerpt:englishText?preferredNT+': '+englishText+'\nGreek: '+verse:verse,link:{kind:'scripture',book:code,chapter:ch,verse:v,edition:nt&&englishText?preferredNT:nt?'Greek NT':'Brenton',label:bibleBookName(code)+' '+ch+':'+v}});
  }
  // Explicit references take priority over topical matches; resolve book names against installed metadata.
- const references=q.matchAll(/\b((?:[123]\s*)?[A-Za-z]+(?:\s+[A-Za-z]+){0,2})\s+(\d{1,3}):(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?/g);
- for(const match of references){
-  const parts=match[1].trim().split(/\s+/);let code:string|undefined;
-  for(let i=0;i<parts.length&&!code;i++)code=findBook(parts.slice(i).join(' '));
-  if(!code)continue;
-  const first=Number(match[3]),last=Math.min(first+4,Number(match[4]||first));
-  for(let n=first;n<=last;n++)addVerse(code,match[2],String(n));
+ const references=studyReferences(q);
+ const explicit=references.length?references:inheritedTopic(q)?studyReferences(previous.slice(-1).join(' ')):[];
+ // Bound offline retrieval while preserving the requested book and chapter.
+ for(const ref of explicit.slice(0,5)){
+  const first=Number(ref.verse),last=Math.min(first+4,Number(ref.endVerse));
+  for(let n=first;n<=last;n++)addVerse(ref.book,ref.chapter,String(n));
  }
  if(evidence.length<5)for(const match of matches.slice(0,1))for(const [,code,ch,v] of match.refs)addVerse(code,ch,v);
  const words=Array.from(new Set((q+(!directTopics.length&&inheritedTopic(q)?' '+previous.slice(-1).join(' '):'')).toLowerCase().match(/[a-z]{4,}/g)||[])).filter(w=>!['what','does','about','that','this','have','with','from','would','could','should','which','tell','explain','teach','think','writings','question','please','more','meaning','said','says','according','father','fathers','teacher','christian'].includes(w)).slice(0,6);
