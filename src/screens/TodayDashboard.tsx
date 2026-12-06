@@ -14,7 +14,7 @@ import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appeara
 import {dailyScripture,wordOfDay,verifiedBookWords} from '../data/dailyScripture';
 import {File,Paths} from 'expo-file-system';
 import {parseAudiobook} from '../data/audiobook';
-import {bundledBook,isCompleteBook} from '../data/bundledBook';
+import {bundledBook,isCompleteBook,privateDeviceBook} from '../data/bundledBook';
 
 const logo=require('../../assets/images/original-door.webp');
 const serif=Platform.OS==='ios'?'Georgia':'serif';
@@ -106,9 +106,9 @@ function Dashboard({navigation}:any){
   return ()=>{active=false;};
  },[]));
 
- const [bookWords,setBookWords]=useState(()=>verifiedBookWords(bundledBook));
+ const [bookWords,setBookWords]=useState(()=>verifiedBookWords(privateDeviceBook||bundledBook));
  const [now,setNow]=useState(()=>new Date());
- useFocusEffect(useCallback(()=>{let active=true;setNow(new Date());const timer=setInterval(()=>{if(active)setNow(new Date());},60000);async function restoreWords(){if(isCompleteBook(bundledBook))return;try{const file=new File(Paths.document,'pm-complete-book-v2.json');if(!file.exists)return;const book=parseAudiobook(await file.text());if(active&&isCompleteBook(book))setBookWords(verifiedBookWords(book));}catch{}}void restoreWords();return()=>{active=false;clearInterval(timer);};},[]));
+ useFocusEffect(useCallback(()=>{let active=true;setNow(new Date());const timer=setInterval(()=>{if(active)setNow(new Date());},60000);async function restoreWords(){if(isCompleteBook(privateDeviceBook||bundledBook))return;try{const file=new File(Paths.document,'pm-complete-book-v2.json');if(!file.exists)return;const book=parseAudiobook(await file.text());if(active&&isCompleteBook(book))setBookWords(verifiedBookWords(book));}catch{}}void restoreWords();return()=>{active=false;clearInterval(timer);};},[]));
  const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
  const date=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const verse=dailyScripture(now);
