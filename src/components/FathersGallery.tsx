@@ -1,14 +1,12 @@
 import {useAuth} from '../auth/Auth';
-import {BrandMark} from './BrandIdentity';
 import {resolveFatherPortrait} from './FatherPortraits';
-import SanctuaryCarousel from './SanctuaryCarousel';
 
 import React,{useState,useEffect,useRef,useMemo} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg,{Path} from 'react-native-svg';
 import {
  View,Text,Image,TextInput,Pressable,
- ScrollView,Platform,useWindowDimensions
+ ScrollView,Platform
 } from 'react-native';
 
 import {SafeAreaView} from
@@ -17,10 +15,9 @@ import {SafeAreaView} from
 import {useNavigation} from
  '@react-navigation/native';
 
-import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from
+import {useAppearance,sanctuaryDesign as d} from
  '../theme/Appearance';
 
-const door=require('../../assets/images/original-door.webp');
 const themes:Record<string,string>={paul:'Sonship · Grace',john:'Abiding · Divine life',peter:'Hope · Holiness',mary:'Incarnation · Discipleship',ignatius:'Christ · Unity',irenaeus:'Adam · Restoration',athanasius:'Incarnation · Theosis',basil:'Life in the Spirit',gregory:'Divine likeness',cyril:'Union with Christ',isaac:'Prayer · Mercy',ephrem:'Paradise · Symbolism',maximus:'Logos · Participation',chrysostom:'Scripture · Pastoral life'};
 const library=[...require(
  '../data/ancient-library.json'
@@ -70,8 +67,7 @@ export default function FathersGallery(props:any){
 }
 function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
 
- const {colors:c,dark}=useAppearance();
- const {width,fontScale}=useWindowDimensions();
+ const {colors:c}=useAppearance();
 
  const [query,setQuery]=useState('');
  const [favorites,setFavorites]=useState<string[]>([]);
@@ -94,7 +90,6 @@ function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
  const people=useMemo(()=>makeProfiles(profiles),[profiles]);
  const roles:Record<string,string>={paul:'Apostle',john:'Apostle',peter:'Apostle',mary:'Biblical witness',ignatius:'Apostolic Father',irenaeus:'Early Father',athanasius:'Bishop · Theologian',basil:'Cappadocian Father',gregory:'Cappadocian Father',cyril:'Bishop · Theologian',isaac:'Ascetic · Syriac tradition',ephrem:'Poet · Syriac tradition',maximus:'Theologian · Confessor',chrysostom:'Bishop · Preacher'};
  const groups:Record<string,string[]>={'Apostles':['paul','john','peter'],'Early Church':['ignatius','irenaeus'],'Later Fathers':['athanasius','basil','gregory','cyril','isaac','ephrem','maximus','chrysostom'],'Biblical witness':['mary']};
- const featured=people.filter(p=>['paul','john','irenaeus','athanasius','chrysostom'].includes(p.id));
 
  const visible=people.filter(p=>(filter==='All'||(onlyFavorites?favorites.includes(p.id):groups[filter]?.includes(p.id)))&&
   (p.name+' '+p.style+' '+(themes[p.id]||'')+' '+(roles[p.id]||''))
@@ -102,14 +97,6 @@ function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
    .includes(query.toLowerCase().trim())
  );
 
- const usable=Math.min(width,1100)-d.space.edge*2;
-
- const columns=fontScale>1.25?1:width>=900?3:width>=600?2:width>=360?2:1;
- const compact=columns>1&&width<600;
-
- const cardWidth=Math.floor((usable-(columns-1)*12)/columns);
-
- const portraitTones=['#3A4731','#3F3047','#443323','#293E4C','#4B3027'];
  const serif=Platform.OS==='ios'
   ?'Georgia':'serif';
 
