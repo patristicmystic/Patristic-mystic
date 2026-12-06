@@ -1,3 +1,4 @@
+import {LocalHorizontalScroll} from '../navigation/TabSwipeSurface';
 import {useAuth} from '../auth/Auth';
 import {resolveFatherPortrait} from './FatherPortraits';
 
@@ -131,7 +132,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
      borderRadius:18,borderWidth:1,borderColor:c.border
     }}/>
 
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled contentContainerStyle={{gap:7}}>{['All','Apostles','Early Church','Later Fathers','Biblical witness','Favorites'].map(item=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:filter===item}} onPress={()=>setFilter(item)} style={{minHeight:44,paddingHorizontal:14,borderRadius:22,borderWidth:1,borderColor:filter===item?c.gold:c.border,backgroundColor:filter===item?c.gold:c.panel,justifyContent:'center'}}><Text style={{fontSize:14,color:filter===item?c.inverse:c.text,fontWeight:'600'}}>{item==='Favorites'?'Favorites ('+favorites.filter(id=>people.some(p=>p.id===id)).length+')':item}</Text></Pressable>)}</ScrollView>
+   <LocalHorizontalScroll horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled contentContainerStyle={{gap:7}}>{['All','Apostles','Early Church','Later Fathers','Biblical witness','Favorites'].map(item=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:filter===item}} onPress={()=>setFilter(item)} style={{minHeight:44,paddingHorizontal:14,borderRadius:22,borderWidth:1,borderColor:filter===item?c.gold:c.border,backgroundColor:filter===item?c.gold:c.panel,justifyContent:'center'}}><Text style={{fontSize:14,color:filter===item?c.inverse:c.text,fontWeight:'600'}}>{item==='Favorites'?'Favorites ('+favorites.filter(id=>people.some(p=>p.id===id)).length+')':item}</Text></Pressable>)}</LocalHorizontalScroll>
    {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
    <View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:8}}><Text style={{...d.type.section,color:c.text}}>The witnesses</Text><Text style={{...d.type.supporting,color:c.muted}}>{visible.length} profiles</Text></View>
 
