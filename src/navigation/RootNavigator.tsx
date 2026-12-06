@@ -39,7 +39,7 @@ function SacredIcon({name,color,size}: {name:string;color:string;size:number}) {
   );
 }
 
-import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
+import {createChronologicalTabNavigator} from './ChronologicalTabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import HomeScreen from '@screens/HomeScreen';
@@ -161,13 +161,13 @@ export const RootNavigator = () => {
         tabBarStyle: {
           marginHorizontal:horizontalMargin,
           marginBottom: Math.max(insets.bottom,height<450?4:10),
-          borderRadius: 26,
+          borderRadius: 30,
           borderCurve:'continuous',
           borderWidth: 1,
           borderColor: palette.border,
           borderTopWidth:1,
           shadowColor:'#000',
-          shadowOpacity: .12,
+          shadowOpacity: .17,
           shadowRadius: 12,
           shadowOffset:{width:0,height:4},
           elevation: 0,
@@ -176,7 +176,7 @@ export const RootNavigator = () => {
           paddingBottom: 4,
           height:barHeight,
         },
-        tabBarItemStyle:{minWidth:0,borderRadius:22,marginHorizontal:compact?0:2,marginVertical:2},
+        tabBarItemStyle:{minWidth:0,borderRadius:26,marginHorizontal:compact?0:2,marginVertical:2},
         tabBarActiveBackgroundColor:palette.raised,
         tabBarAllowFontScaling:true,
         tabBarLabelStyle: {
