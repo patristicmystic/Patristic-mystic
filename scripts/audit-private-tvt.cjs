@@ -11,18 +11,27 @@ function audit(raw){
 }
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value;}
 function same(a,b){return JSON.stringify(canonical(a))===JSON.stringify(canonical(b));}
+function compareGenerated(parsed,generated){
+ const comparison={};
+ for(const [filename,expected] of [['tvt.json',parsed.verses],['tvtDetails.json',parsed.details]]){
+  const file=path.join(generated,filename);
+  if(!fs.existsSync(file)){comparison[filename]='not generated';continue;}
+  try{comparison[filename]=same(JSON.parse(fs.readFileSync(file,'utf8')),expected)?'exact structural match':'different';}
+  catch{comparison[filename]='unreadable or invalid JSON';}
+ }
+ return comparison;
+}
+function comparisonPassed(comparison){
+ return ['tvt.json','tvtDetails.json'].every(filename=>comparison[filename]==='exact structural match');
+}
 if(require.main===module){
  try{
   const source=path.resolve(process.argv[2]||path.join(root,'private-scripture','TVT-NT.json'));
   const {parsed,...summary}=audit(fs.readFileSync(source,'utf8'));
-  const generated=path.join(root,'src/data/generated');
-  const comparison={};
-  for(const [filename,expected] of [['tvt.json',parsed.verses],['tvtDetails.json',parsed.details]]){
-   const file=path.join(generated,filename);
-   comparison[filename]=!fs.existsSync(file)?'not generated':same(JSON.parse(fs.readFileSync(file,'utf8')),expected)?'exact structural match':'different';
-  }
-  console.log(JSON.stringify({...summary,generated:comparison,scope:'Structural checks and exact generated-data comparison only; translation and citation context require human review.'},null,2));
-  if(Object.values(comparison).includes('different'))process.exitCode=1;
- }catch(e){console.error('TVT audit failed. '+(e instanceof Error?e.message:'Invalid source.'));process.exitCode=1;}
+  const comparison=compareGenerated(parsed,path.join(root,'src/data/generated'));
+  const passed=comparisonPassed(comparison);
+  console.log(JSON.stringify({...summary,generated:comparison,passed,scope:'Structural checks and exact generated-data comparison only; translation and citation context require human review.'},null,2));
+  if(!passed)process.exitCode=1;
+ }catch{console.error('TVT audit failed: source unavailable, unreadable or structurally invalid. No source text printed.');process.exitCode=1;}
 }
-module.exports={audit,same};
+module.exports={audit,same,compareGenerated,comparisonPassed};
