@@ -129,7 +129,7 @@ const spaces:Space[]=[
  ]},
 {
  title:'Second Temple',era:'Herodian period',
- intro:'An illustrative introduction to the Herodian sanctuary. Josephus is a first-century witness; Mishnah Middot was compiled around AD 200 and preserves later rabbinic traditions about the Temple.',
+ intro:'An illustrative introduction to the Herodian sanctuary. Josephus is a first-century witness; Mishnah Middot belongs to the Mishnah, redacted around AD 200, and preserves rabbinic traditions about the Temple. These sources are not identical architectural plans.',
  zones:[
  {x:15,y:15,w:330,h:225,label:'OUTER COURT'},
  {x:65,y:30,w:230,h:180,label:'INNER COURTS'},
@@ -142,7 +142,7 @@ const spaces:Space[]=[
  theology:'Compare the Gospel accounts of Jesus teaching in the temple.'},
  {name:'Court of Women',x:180,y:187,
  history:'An inner court accessible to ritually qualified Jewish men and women.',
- refs:'Mishnah Middot 2',
+ refs:'Mishnah Middot 2.5; Josephus, Jewish War 5.5.2',
  theology:'Read Luke 2:22–38 in its temple setting.'},
  {name:'Court of Israel',x:180,y:155,
  history:'A more restricted court within the sanctuary complex.',
@@ -158,7 +158,7 @@ const spaces:Space[]=[
  theology:'John 2:19–21 identifies Jesus’ body with the temple.'},
  {name:'Holy of Holies',x:180,y:45,
  history:'Josephus describes the innermost chamber as empty. Unlike the First Temple narrative, this description does not place the ark inside the Herodian sanctuary. Access was restricted to the high priest on the prescribed occasion, not an ordinary worshipper.',
- refs:'Josephus, Jewish War 5.5.5',
+ refs:'Josephus, Jewish War 5.5.5; Leviticus 16',
  theology:'Distinguish Second Temple history from the earlier ark traditions.'}
  ]},
 {
@@ -310,7 +310,7 @@ function SacredTour(){
    <Text style={S.body}>{stop.history}</Text>
    <Text style={S.eyebrow}>READING REFERENCES</Text>
    <Text selectable style={S.body}>{stop.refs}</Text>
-   <NativeView style={{gap:4}}>{stop.refs.split(';').map((ref,i)=>{const m=ref.trim().match(/^((?:[123]\s+)?[A-Za-z]+(?:\s+[A-Za-z]+)*)\s+(\d+)(?::(\d+))?/);const code=m?findBook(m[1]):undefined;if(!m||!code)return null;const label=m[1]+' '+m[2]+(m[3]?':'+m[3]:'');return <NativePressable key={i} accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BibleTab',{studyReference:{book:code,chapter:m[2],verse:m[3]||'1',edition:isNewTestament(code)?preferredNT:'Brenton'}})} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Read {label} ›</NativeText></NativePressable>})}{space===3&&<NativePressable accessibilityRole="button" onPress={()=>navigation.navigate('AncientLibrary',{workId:'josephus-war',readingPage:130,collection:'Jewish'})} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Josephus · Jewish War 5.5 (in-app) ›</NativeText></NativePressable>}</NativeView>
+   <NativeView style={{gap:4}}>{stop.refs.split(';').map((ref,i)=>{const m=ref.trim().match(/^((?:[123]\s+)?[A-Za-z]+(?:\s+[A-Za-z]+)*)\s+(\d+)(?::(\d+))?/);const code=m?findBook(m[1]):undefined;if(!m||!code)return null;const label=m[1]+' '+m[2]+(m[3]?':'+m[3]:'');return <NativePressable key={i} accessibilityRole="button" onPress={()=>navigation.getParent()?.navigate('BibleTab',{studyReference:{book:code,chapter:m[2],verse:m[3]||'1',edition:isNewTestament(code)?preferredNT:'Brenton'}})} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Read {label} ›</NativeText></NativePressable>})}{space===3&&[0,1,4,5].includes(station)&&<NativePressable accessibilityRole="button" onPress={()=>navigation.navigate('AncientLibrary',{workId:'josephus-war',readingPage:station>=4?131:130,collection:'Jewish'})} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold,fontWeight:'600'}}>Josephus · Jewish War {station>=4?'5.5.5':station===1?'5.5.2':'5.5.1–2'} (in-app) ›</NativeText></NativePressable>}</NativeView>
    <Text style={S.eyebrow}>CHRISTIAN THEOLOGICAL CONNECTION</Text>
    <Text style={S.body}>{stop.theology}</Text>
    <NarrationControl text={stop.name+'\n\n'+stop.history+'\n\n'+stop.theology} voiceProfile="study" label="Listen to station" active={!immersive&&!photoOpen&&!panorama}/>
