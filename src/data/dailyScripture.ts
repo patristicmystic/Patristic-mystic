@@ -1,6 +1,6 @@
 import {resolveBook,bibleBookName} from './scriptureBooks';
 import {scriptureCorpus as corpus,preferredNT,TVT,hasTVT} from './scriptureCorpus';
-import {bundledBook} from './bundledBook';
+import {bundledBook,privateDeviceBook} from './bundledBook';
 import type {Audiobook} from './audiobook';
 import wisdom from './dailyWisdom.json';
 const refs=[['JHN','8','12'],['ROM','8','14'],['GAL','4','6'],['2CO','3','18'],['2PE','1','4'],['JHN','17','23'],['EPH','2','22'],['1CO','3','16'],['HEB','10','19'],['1JN','3','1'],['JHN','15','4'],['ROM','8','15'],['EXO','25','8'],['GEN','1','26']];
@@ -31,7 +31,7 @@ function selectScripture(edition:string,choices:string[][],index:number){
  }
  return null;
 }
-export function wordOfDay(date=new Date(),bookWords=bundledWords){
+export function wordOfDay(date=new Date(),bookWords=privateDeviceBook?verifiedBookWords(privateDeviceBook):bundledWords){
  const day=dayIndex(date);
  const nt=refs.filter(r=>!['EXO','GEN'].includes(r[0])),ot=[['EXO','25','8'],['GEN','1','26'],['PSA','26','4'],['PSA','33','9'],['ISA','6','3'],['WIS','7','26'],['PSA','83','2'],['ISA','40','31']];
  const sources=[
