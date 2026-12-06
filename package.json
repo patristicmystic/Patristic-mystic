@@ -33,7 +33,8 @@
     "presubmit:ios": "npm run security:check",
     "presubmit:android": "npm run security:check",
     "tvt:audit": "node scripts/audit-private-tvt.cjs",
-    "book:audit": "node scripts/audit-private-book.cjs"
+    "book:audit": "node scripts/audit-private-book.cjs",
+    "audio:audit": "node scripts/audit-local-narration.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.18",
