@@ -59,6 +59,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  const [filter,setFilter]=useState('All');
  const [notice,setNotice]=useState('');
  const [ready,setReady]=useState(false);
+ const [restoreAttempt,setRestoreAttempt]=useState(0);
  const [busy,setBusy]=useState(false);
  const [deleting,setDeleting]=useState<string|null>(null);
  const [backup,setBackup]=useState(false);
@@ -83,15 +84,14 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  }
 
  useEffect(()=>{
+  let live=true;setReady(false);
   AsyncStorage.getItem(storageKey).then(raw=>{
    const data=raw?JSON.parse(raw):[];
-   if(!Array.isArray(data))throw new Error('Invalid journal');
-   setEntries(data);
-   setReady(true);
-  }).catch(()=>setNotice(
-   'Unable to load journals. Saving is disabled to protect existing entries.'
-  ));
- },[]);
+   if(!Array.isArray(data)||!data.every(e=>e&&typeof e.id==='string'&&typeof e.title==='string'&&typeof e.body==='string'))throw new Error('Invalid journal');
+   if(live){setEntries(data);setReady(true);setNotice('');}
+  }).catch(()=>{if(live)setNotice('Unable to load journals. Saving is disabled to protect existing entries. Retry loading below.');});
+  return()=>{live=false};
+ },[storageKey,restoreAttempt]);
 
  async function persist(next:Entry[]){
   if(!ready||busy||writeLock.current)return false;
@@ -164,6 +164,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
   </View>
   <View style={{flexDirection:'row',gap:8}}>{(['journal','write'] as const).map(item=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:section===item}} onPress={()=>setSection(item)} style={[S.chip,{flex:1,borderColor:section===item?c.gold:c.border,backgroundColor:section===item?c.raised:c.panel}]}><Text style={{color:section===item?c.gold:c.text,fontWeight:'600'}}>{item==='journal'?'Reflections':'Write'}</Text></Pressable>)}</View>
   {!!notice&&<Text accessibilityLiveRegion="polite" style={S.body}>{notice}</Text>}
+  {!ready&&!!notice&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>{setNotice('');setRestoreAttempt(v=>v+1)}}><Text style={S.body}>Retry loading journal</Text></Pressable>}
   {section==='write'?<View style={S.card}>
    <Text style={S.heading}>
     {editing?'Edit Reflection':'New Reflection'}
