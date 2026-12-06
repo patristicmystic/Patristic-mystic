@@ -6,10 +6,10 @@ A code change is not a device test. Check off each item only after its acceptanc
 
 | Priority | Workstream | Acceptance criteria | Status |
 |---|---|---|---|
-| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | Playback coordination and voice ranking: CI passed (47596364303); device/studio checks pending |
-| 2 | Navigation/layout | Left-edge back in readers and modals; safe areas; large text; keyboard; no clipping on small iPhone and iPad | Adaptive tab bar and Bible panel back gestures committed; cumulative CI and device checks pending |
-| 3 | Fathers | New answers start at top; relevant Scripture; distinguish selected author's writings from related authors; accurate citations; offline and optional live AI | Code refinements; device and editorial review needed |
-| 4 | Journey | Offline completion survives relaunch; sync after reconnect; account isolation | Automated tests exist; device test needed |
+| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | Playback coordination CI passed (47596364303); device speech initially failed, repair committed 043b688; user confirms voice playback works; studio/quality checks pending |
+| 2 | Navigation/layout | Left-edge back in readers and modals; safe areas; large text; keyboard; no clipping on small iPhone and iPad | Sacred Spaces swipe passed on device; user reports incomplete coverage elsewhere; expanded gesture coverage committed; retest pending |
+| 3 | Fathers | New answers start at top; relevant Scripture; distinguish selected author's writings from related authors; accurate citations; offline and optional live AI | User confirms Fathers response starts at top; research/editorial review pending |
+| 4 | Journey | Offline completion survives relaunch; sync after reconnect; account isolation | User confirms progress persists after closing and reopening; account sync and offline/reconnect still need testing |
 | 5 | Sacred Spaces | Clear models, responsive rotation/zoom, visible landmarks, history and typology distinguished; realistic assets with attribution | In progress; current models illustrative |
 | 6 | Prayer | Modern-English offline morning prayers, traditional option, sources and permission audit; narration | Adaptation exists; official OCA wording not licensed/verified |
 | 7 | Visual polish | Consistent gold/ivory and dark themes; readable type; smooth door arrival/opening; no obstructive overlays | Device review needed |
@@ -35,3 +35,10 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Bible tab supports left-edge and Android hardware back to dismiss reader panels without leaving the Bible.
 - Passage heading and chapter controls can wrap on narrow screens.
 - Test gestures, larger text, landscape and iPad split view on physical devices before marking complete.
+
+## Reported device results
+- PASS: Sacred Spaces left-edge swipe-back (not all pages).
+- PASS: Fathers responses start at the top.
+- PASS: device voice playback after correction.
+- PASS: Journey progress survives reopening.
+- OPEN: swipe-back across other pages. Expanded local/tab back handlers; native stack remains responsible for ordinary pushed pages. Protect unsaved TVT editor text from local back gesture; no blanket gesture captures on a root with no history.
