@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import prayerSections from '../data/orthodoxPrayers.json';
 import {modernMorning,modernMorningCredit} from '../data/modernMorning';
 import {useEdgeBack} from '../components/EdgeBack';
+import {canPopTab,popTab} from '../navigation/tabBack';
 import NarrationControl from '../components/NarrationControl';
 import {useIsFocused} from '@react-navigation/native';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
@@ -35,7 +36,7 @@ export const LiturgyScreen:React.FC<any>=({navigation})=>{
  const [selected,setSelected]=useState(currentIndex),[open,setOpen]=useState<string|null>(null),[size,setSize]=useState(21),[quiet,setQuiet]=useState(false),[seconds,setSeconds]=useState(60);
  const [traditional,setTraditional]=useState(false);
  const edgeBack=useEdgeBack(!!open,()=>setOpen(null));
- const tabBack=useEdgeBack(()=>focused&&!open&&navigation.canGoBack(),()=>navigation.goBack());
+ const tabBack=useEdgeBack(()=>focused&&!open&&canPopTab(navigation),()=>{popTab(navigation);});
  const current=hours[selected];
  const psalms=current.psalms.map(psalm=>({psalm,verses:psalmBook?brenton[psalmBook]?.[psalm]||[]:[]}));
  const scripturePrayer=psalmBook?brenton[psalmBook]?.['118']?.find(([n])=>String(n)==='18')?.[1]:undefined;
