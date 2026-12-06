@@ -1,0 +1,21 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+test('immersive and regular station views share linked readings and theological context',()=>{
+ const s=read('src/screens/SacredSpacesScreen.tsx'),modal=s.slice(s.indexOf('<Modal visible={immersive}'));
+ assert.equal((s.match(/\{stationReferences\(\)\}/g)||[]).length,2);
+ assert.ok(modal.includes('CHRISTIAN THEOLOGICAL CONNECTION')&&modal.includes('{stop.theology}'));
+ assert.ok(s.includes("setImmersive(false);navigation.getParent()?.navigate('BibleTab'")&&s.includes("setImmersive(false);navigation.navigate('AncientLibrary'"));
+ assert.ok(s.includes("animationType={reduceMotion?'none':'fade'}"));
+});
+test('study progress protects malformed or unconfirmed saved data and offers retry',()=>{
+ const s=read('src/screens/SacredSpacesScreen.tsx');
+ assert.ok(s.includes("throw Error('Invalid study progress')")&&s.includes('if(await AsyncStorage.getItem(progressKey)!==snapshot)'));
+ assert.ok(s.includes("setLoaded(false);setNotice('Study progress could not be confirmed")&&s.includes('Reload study progress'));
+ assert.ok(s.includes('[owner,progressRetry]')&&s.includes('{progressFeedback()}'));
+});
+test('illustrative tabernacle includes distinguishable entrance and twelve bread elements',()=>{
+ const s=read('src/components/SacredSpaceModel.tsx');
+ assert.ok(s.includes("const gateColors=['#42658E',purple,'#943B44',linen]")&&s.includes('gateColors[i%gateColors.length]'));
+ assert.ok(s.includes('for(let i=0;i<12;i++)add(box(1.25+(i%6)*.09')&&s.includes('Math.floor(i/6)'));
+ assert.ok(s.includes('illustrative, not surveyed or photorealistic'));
+});
