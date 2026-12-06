@@ -31,3 +31,11 @@ test('local one-file installer preserves source data and refuses conflicting edi
   d.tvt.verses.pop();assert.throws(()=>splitLibrary(JSON.stringify(d)));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('TVT OSIS cross references preserve numbered book names and ranges',()=>{
+ const {ntCrossReference}=load('../src/data/scriptureBooks.ts');
+ assert.deepEqual(ntCrossReference('1John.1.1-1John.1.2'),{book:'1JO',chapter:'1',verse:'1',label:'1 John 1:1–2'});
+ assert.deepEqual(ntCrossReference('John.17.21'),{book:'JOH',chapter:'17',verse:'21',label:'John 17:21'});
+ assert.equal(ntCrossReference('Ps.23.1'),null);
+ assert.equal(ntCrossReference('invalid'),null);
+});
