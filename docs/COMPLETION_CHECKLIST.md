@@ -58,3 +58,8 @@ A code change is not a device test. Check off each item only after its acceptanc
 - User specified Today → Bible → Book → Prayer → Fathers → Account. Main-tab swipe-back now uses native ordered behavior, even when tabs were skipped. Auxiliary Calendar and Greek tabs are outside the six visible positions.
 - Inside a reader, modal or lesson, close the local panel or pop the native stack first. A root-level swipe follows the fixed tab order, not visit history. The earlier experimental chronological router has been removed.
 - Added a native router test for Account → Fathers → Prayer → Book → Bible → Today. Device confirmation pending.
+
+### Final user clarification — actual back history, not fixed tab order
+- Six visible tabs remain Today, Bible, Book, Prayer, Fathers, Account. Swiping closes local panels first, then follows chronological tab visits (including repeated tabs), not the fixed visual order. Earlier ordered-mode approach is superseded.
+- Added chronological router tests for direct jumps, repeated visits, ordinary navigate actions and focus. Repaired navigator import after initial build error. Combined build/device checks pending.
+- Refined shared native glass with accessible fallback, floating tab radius, Today hero and glass shortcuts, daily Scripture when a book quotation is featured, and visible Path of Sonship. Kept original door art, added native-driven final portal glide into live Home. Reduced Motion remains supported. Visual and animation device QA pending.
