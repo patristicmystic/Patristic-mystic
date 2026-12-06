@@ -5,7 +5,7 @@ import {useAppearance} from '../theme/Appearance';
 export default function SanctuaryCarousel<T>({items,renderItem,keyFor,label,selectedIndex,onIndexChange}:{items:readonly T[];renderItem:(item:T,index:number)=>React.ReactNode;keyFor:(item:T,index:number)=>string;label:string;selectedIndex?:number;onIndexChange?:(index:number)=>void}){
  const {colors:c}=useAppearance(),{width,fontScale}=useWindowDimensions();
  const [measured,setMeasured]=useState(0),[index,setIndex]=useState(selectedIndex??0);
- const scroll=useRef<ScrollView>(null),lastReported=useRef(selectedIndex??0);
+ const scroll=useRef<React.ComponentRef<typeof ScrollView>>(null),lastReported=useRef(selectedIndex??0);
  const viewport=measured||Math.max(1,width-40),cardWidth=Math.max(1,Math.min(viewport-(fontScale>1.3?0:24),440)),stride=cardWidth+12;
  const clamp=(i:number)=>Math.max(0,Math.min(items.length-1,i));
  const current=clamp(index);
