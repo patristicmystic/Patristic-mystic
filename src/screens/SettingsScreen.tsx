@@ -12,7 +12,7 @@ export const SettingsScreen:React.FC<any>=({navigation})=>{
  const {colors:c}=useAppearance();
  const [widgetBusy,setWidgetBusy]=React.useState(false),[widgetMessage,setWidgetMessage]=React.useState('');
  const widgetLock=React.useRef(false);const [diagnostics,setDiagnostics]=React.useState(false);
- const timing=diagnostics?launchTiming.snapshot():{};const timingLabels:Record<LaunchStage,string>={rootLayout:'Root layout',artwork:'Door artwork',redux:'State restored',account:'Account restored',library:'Library restored',splashHidden:'Native splash hidden',interactive:'Opening finished'};
+ const timing:Partial<Record<LaunchStage,number>>=diagnostics?launchTiming.snapshot():{};const timingLabels:Record<LaunchStage,string>={rootLayout:'Root layout',artwork:'Door artwork',redux:'State restored',account:'Account restored',library:'Library restored',splashHidden:'Native splash hidden',interactive:'Opening finished'};
  const [voiceSection,setVoiceSection]=React.useState<'book'|'scripture'|'prayer'|'study'|null>(null);
  const nativeWidget=Platform.OS==='ios'&&Constants.executionEnvironment!==ExecutionEnvironment.StoreClient;
  async function refreshWidget(){if(widgetLock.current||!nativeWidget)return;widgetLock.current=true;setWidgetBusy(true);try{const ok=await refreshScriptureWidget(true);setWidgetMessage(ok?'Timeline updated. iOS controls when widgets redraw.':'Unable to update the widget timeline. Check that the native widget extension is installed.');}catch{setWidgetMessage('Unable to refresh widgets.');}finally{widgetLock.current=false;setWidgetBusy(false);}}
