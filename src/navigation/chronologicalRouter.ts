@@ -15,7 +15,16 @@ export function chronologicalRouter(options:TabRouterOptions){
  }
  return {...base,
   getStateForAction(...args:Parameters<typeof base.getStateForAction>){
-   const [state,action]=args;const next=base.getStateForAction(...args);
+   const [state,action]=args;
+   if(action.type==='GO_BACK'&&state.stale===false){
+    // Pop the actual prior visit explicitly, without an initial-route fallback.
+    const history=record(state,state).history.slice(0,-1);
+    if(!history.length)return null;
+    const index=state.routes.findIndex(r=>r.key===history[history.length-1].key);
+    if(index<0)return null;
+    return {...state,index,history};
+   }
+   const next=base.getStateForAction(...args);
    if(next?.stale===false&&(action.type==='NAVIGATE'||action.type==='JUMP_TO'))return record(state,next);
    return next;
   },
