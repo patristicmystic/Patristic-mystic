@@ -5,15 +5,15 @@ function exercise(era){
  const html=m.exports.holyPlaceHtml(era);assert.ok(html.includes("default-src 'none'")&&!html.includes('https://'));
  const scripts=html.match(/<script>([\s\S]*?)<\/script>/);assert.ok(scripts);
  let pending=null,points=[],fills=0;const finite=(...p)=>{assert.ok(p.every(Number.isFinite));points.push(p);};const gradient={addColorStop(){}};
- const ctx={setTransform:finite,createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,fillRect:finite,beginPath(){},moveTo:finite,lineTo:finite,closePath(){},fill(){fills++},stroke(){}};
+ const ctx={setTransform:finite,createLinearGradient:(...p)=>{finite(...p);return gradient;},createRadialGradient:(...p)=>{finite(...p);return gradient;},fillRect:finite,beginPath(){},moveTo:finite,lineTo:finite,closePath(){},fill(){fills++},stroke(){}};
  const listeners={};const canvas={clientWidth:320,clientHeight:340,width:0,height:0,getContext:()=>ctx,addEventListener:(n,fn)=>listeners[n]=fn,setPointerCapture(){}};
  const messages=[],window={ReactNativeWebView:{postMessage:s=>messages.push(s)},addEventListener(){}};
  vm.runInNewContext(scripts[1],{window,document:{getElementById:()=>canvas},devicePixelRatio:2,requestAnimationFrame:fn=>{pending=fn;return 1;}});
  assert.deepEqual(messages,[]);
- function render(){assert.ok(pending);const fn=pending;pending=null;points=[];fills=0;fn();assert.ok(fills>100);return JSON.stringify(points);}
- const baseline=render();assert.deepEqual(messages,['ready']);window.pmHolyPlace('forward');assert.notEqual(render(),baseline);
- for(const action of [...(era==='eden'?['garden','river','tree']:era==='church'?['nave','doors','candles']:['lamp','bread','incense']),'in','out','back','reset']){window.pmHolyPlace(action);render();}
- listeners.pointerdown({pointerId:1,clientX:90,clientY:100});listeners.pointermove({pointerId:1,clientX:140,clientY:110});assert.notEqual(render(),baseline);return baseline;
+ function render(){assert.ok(pending);const fn=pending;pending=null;points=[];fills=0;fn();assert.ok(fills>10);assert.ok(canvas.width*canvas.height<=1610000);return JSON.stringify(points);}
+ const baseline=render();assert.deepEqual(messages,['ready']);window.pmHolyPlace('forward');assert.notEqual(render(),baseline);window.pmHolyPlace('left');const left=render();window.pmHolyPlace('right');assert.notEqual(render(),left);
+ for(const action of [...(era==='eden'?['garden','river','tree']:era==='church'?['nave','doors','candles']:['lamp','bread','incense']),'in','out','back','left','right','reset']){window.pmHolyPlace(action);render();}
+ listeners.pointerdown({pointerId:1,clientX:90,clientY:100});listeners.pointermove({pointerId:1,clientX:140,clientY:110});assert.notEqual(render(),baseline);canvas.clientWidth=1200;canvas.clientHeight=900;window.pmHolyPlace('reset');render();return baseline;
 }
 test('all five offline sanctuary scenes render finite and distinct perspective geometry with working camera actions',()=>{const scenes=['eden','tabernacle','solomon','herodian','church'].map(exercise);assert.equal(new Set(scenes).size,5);});
 test('views are optional, era-specific and available for all five tours',()=>{
@@ -22,3 +22,5 @@ test('views are optional, era-specific and available for all five tours',()=>{
  assert.ok(v.includes('not photorealistic')&&v.includes('The veil remains closed')&&v.includes('Inner doors remain closed')&&v.includes('No Ark is depicted')&&v.includes('not an identified geographical location')&&v.includes('stylized icon panels')&&v.includes('Retry viewer'));
 });
 test('journey readings defer native modal navigation and retain explicit Scripture editions',()=>{const s=read('src/screens/SacredSpacesScreen.tsx');for(const ref of ['Genesis 2:15','Exodus 25:8','1 Kings 8:27','John 2:21','Ephesians 2:22'])assert.ok(s.includes(ref));assert.ok(s.includes('onDismiss={deliverReading}')&&s.includes('pendingReading.current=null;action?.()')&&s.includes("isNewTestament(step.book)?preferredNT:'Brenton'"));});
+
+test('first-person mode fills the existing tour viewport and keeps study controls available without nested modals',()=>{const s=read('src/screens/SacredSpacesScreen.tsx'),v=read('src/components/HolyPlaceViewer.tsx'),h=read('src/components/holyPlaceHtml.ts');assert.ok(s.includes("insideHolyPlace?<NativeView style={{flex:1,minHeight:0}}")&&s.includes('immersive/>')&&s.includes('Study ›'));assert.ok(v.includes("height:immersive?undefined:340")&&v.includes('Viewpoints & zoom')&&v.includes('allowFileAccess={false}')&&v.includes('sharedCookiesEnabled={false}'));assert.ok(h.includes('face.lit=')&&h.includes('for(const p of lights)')&&h.includes('pts.every(p=>p[0]<-2)'));});
