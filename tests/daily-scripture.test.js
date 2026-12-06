@@ -21,3 +21,5 @@ test('available Word of the Day sources rotate evenly, including device-installe
  assert.deepEqual(new Set(rotation),sources);
  assert.equal(verifiedBookWords({...example,tracks:[]}).length,0);
 });
+
+test('verified author excerpts invalidate when the source edition changes, including in-place corrections',()=>{const {verifiedBookWords}=load('../src/data/dailyScripture.ts');const q=require('../src/data/dailyWisdom.json')[0].quote;const book=require('./helpers/complete-book-fixture.cjs')(q);const first=verifiedBookWords(book);assert.ok(first.some(w=>w.text===q));assert.equal(verifiedBookWords(book),first);book.tracks=book.tracks.map(t=>({...t,text:t.text.split(q).join('Corrected wording not matching the quotation.')}));assert.ok(!verifiedBookWords(book).some(w=>w.text===q));const replacement=require('./helpers/complete-book-fixture.cjs')(q);assert.ok(verifiedBookWords(replacement).some(w=>w.text===q));});
