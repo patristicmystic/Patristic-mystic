@@ -1,6 +1,6 @@
 import {resolveBook,bibleBookName} from './scriptureBooks';
 import {scriptureCorpus as corpus,preferredNT,TVT,hasTVT} from './scriptureCorpus';
-import {bundledBook,privateDeviceBook} from './bundledBook';
+import {bundledBook,privateDeviceBook,isCompleteBook} from './bundledBook';
 import type {Audiobook} from './audiobook';
 import wisdom from './dailyWisdom.json';
 const refs=[['JHN','8','12'],['ROM','8','14'],['GAL','4','6'],['2CO','3','18'],['2PE','1','4'],['JHN','17','23'],['EPH','2','22'],['1CO','3','16'],['HEB','10','19'],['1JN','3','1'],['JHN','15','4'],['ROM','8','15'],['EXO','25','8'],['GEN','1','26']];
@@ -23,8 +23,8 @@ export function dailyScripture(date=new Date(),publicOnly=false){
 const dayIndex=(date:Date)=>Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);
 const mod=(n:number,d:number)=>((n%d)+d)%d;
 const norm=(s:string)=>s.replace(/\s+/g,' ').trim();
-export function verifiedBookWords(book:Audiobook|null){return wisdom.flatMap(q=>{
- const track=book?.tracks.find(t=>norm(t.text).includes(norm(q.quote)));
+export function verifiedBookWords(book:Audiobook|null){if(!isCompleteBook(book))return [];return wisdom.flatMap(q=>{
+ const track=book.tracks.find(t=>norm(t.text).includes(norm(q.quote)));
  return track?[{kind:'book' as const,text:q.quote,label:q.chapter+' · A House Not Made With Hands',trackId:track.id,source:'A House Not Made With Hands'}]:[];
 });}
 const bundledWords=verifiedBookWords(bundledBook);
