@@ -1,3 +1,4 @@
+import {LocalHorizontalScroll} from '../navigation/TabSwipeSurface';
 
 import React,{useState,useCallback,useRef,useEffect} from 'react';
 import ActualBookCover,{useImportedBookCover} from '../components/ActualBookCover';
@@ -363,9 +364,9 @@ function Dashboard({navigation}:any){
 
    <View style={{gap:d.space.md}}>
     {heading('Explore the ancient faith')}
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" contentContainerStyle={{gap:14,paddingVertical:4}}>
+    <LocalHorizontalScroll horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" contentContainerStyle={{gap:14,paddingVertical:4}}>
      {([{item:collections.Formation[0],image:require('../../assets/images/fathers/paul.jpg')},{item:collections.Formation[1],image:require('../../assets/images/fathers/john.jpg')},{item:collections.Formation[2],image:require('../../assets/images/fathers/irenaeus.jpg')},{item:collections.Ministry[0],image:require('../../assets/images/original-banner.webp')}]).map(({item,image})=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={{width:tablet?270:210,gap:8}}><View style={{height:156,borderRadius:20,overflow:'hidden',backgroundColor:c.quiet,borderWidth:1,borderColor:c.border}}><Image source={image} resizeMode={item.route==='Teachings'?'cover':'contain'} style={{width:'100%',height:'100%'}}/></View><Text style={[d.type.section,{color:c.text}]}>{item.title}</Text><Text style={[d.type.supporting,{color:c.muted}]}>{item.detail} ›</Text></Pressable>)}
-    </ScrollView>
+    </LocalHorizontalScroll>
     <Pressable accessibilityRole="button" onPress={()=>switchPage('Explore')} style={{minHeight:44,alignItems:'center',justifyContent:'center'}}>
      <Text style={[d.type.headline,{color:c.gold}]}>Explore all collections  ›</Text>
     </Pressable>
