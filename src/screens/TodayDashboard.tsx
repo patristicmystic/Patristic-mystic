@@ -25,7 +25,7 @@ import SanctuaryCarousel from '../components/SanctuaryCarousel';
 import WitnessPortrait from '../components/WitnessPortrait';
 import timeline from '../data/apostolicTimeline.json';
 import {dailyWords,type DailyWord} from '../data/patristicMysticWord';
-import {verifiedDailyFatherWords,type HistoricalWork} from '../data/historicalCitation';
+import {verifiedBundledDailyFatherWords as verifiedDailyFatherWords,type HistoricalWork} from '../data/historicalCitation';
 import DailyBreadBackdrop from '../components/DailyBreadBackdrop';
 import {canStartEdgeBack,shouldFinishEdgeBack} from '../services/edgeBackGesture';
 import {dailyStreak,streakKey,validCheckins} from '../data/dailyStreak';
