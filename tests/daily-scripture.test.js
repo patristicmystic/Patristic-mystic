@@ -10,7 +10,8 @@ test('Word of the Day uses real installed verses or exact book excerpts, never m
 test('available Word of the Day sources rotate evenly, including device-installed book excerpts',()=>{
  const {verifiedBookWords}=load('../src/data/dailyScripture.ts');
  const wisdom=require('../src/data/dailyWisdom.json');
- const example={format:'pm-audiobook-v1',title:'Test fixture',edition:'test',tracks:[{id:'chapter-1',title:'Example',text:wisdom[0].quote}]};
+ const example=require('./helpers/complete-book-fixture.cjs')(wisdom[0].quote);
+ assert.equal(verifiedBookWords({...example,tracks:example.tracks.slice(0,1)}).length,0);
  const words=verifiedBookWords(example);
  assert.ok(words.length>0);
  const sources=new Set([words[0].source,'Septuagint · Brenton']);
