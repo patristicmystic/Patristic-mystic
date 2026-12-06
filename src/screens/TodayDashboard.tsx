@@ -8,7 +8,8 @@ import {View,Text,Image,Pressable,ScrollView,Animated,AccessibilityInfo,Platform
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {useFocusEffect} from '@react-navigation/native';
+import {useFocusEffect,useIsFocused} from '@react-navigation/native';
+import {useEdgeBack} from '../components/EdgeBack';
 import {useAuth} from '../auth/Auth';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import {dailyScripture,wordOfDay,verifiedBookWords} from '../data/dailyScripture';
@@ -83,6 +84,8 @@ function Dashboard({navigation}:any){
  const insets=useSafeAreaInsets();
  const tablet=width>=760;
  const [page,setPage]=useState('Today');
+ const focused=useIsFocused();
+ const dashboardBack=useEdgeBack(()=>focused&&(page!=='Today'||navigation.getParent()?.canGoBack()===true),()=>{if(page!=='Today')switchPage('Today');else if(navigation.getParent()?.canGoBack())navigation.getParent()?.goBack();});
  const scrollY=useRef(new Animated.Value(0)).current;
  const scrollRef=useRef<React.ComponentRef<typeof Animated.ScrollView>>(null);
  function switchPage(next:string){setPage(next);scrollRef.current?.scrollTo({y:0,animated:false});}
@@ -193,7 +196,7 @@ function Dashboard({navigation}:any){
  function openBook(mode:'Read'|'Listen'|'Study',play=false){navigation.getParent()?.navigate('BookTab',{bookRequest:{mode,play,id:Date.now()}});}
  const readingParams=last?{edition:last.edition,book:last.book.toUpperCase(),chapter:last.chapter,verse:last.verse}:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse};
 
- return <Animated.ScrollView ref={scrollRef} style={{flex:1,backgroundColor:c.background}} onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:true})} scrollEventThrottle={16}
+ return <Animated.ScrollView {...dashboardBack} ref={scrollRef} style={{flex:1,backgroundColor:c.background}} onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:true})} scrollEventThrottle={16}
   contentContainerStyle={{width:'100%',maxWidth:960,alignSelf:'center',paddingHorizontal:tablet?d.space.xl:d.space.edge,
    paddingTop:12,paddingBottom:32,gap:tablet?26:20}} keyboardShouldPersistTaps="handled">
 
