@@ -139,7 +139,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
     }}/>
 
    <View style={{flexDirection:'row',gap:4,padding:4,borderRadius:28,borderWidth:1,borderColor:c.border,overflow:'hidden'}}>
-    <GlassBackdrop/>{[false,true].map(filter=><Pressable key={String(filter)} accessibilityRole="button" accessibilityState={{selected:onlyFavorites===filter}} onPress={()=>setOnlyFavorites(filter)} style={{flex:1,minHeight:44,borderRadius:d.radius.pill,backgroundColor:onlyFavorites===filter?c.gold:'transparent',justifyContent:'center',alignItems:'center'}}><Text style={{color:onlyFavorites===filter?c.inverse:c.text,fontWeight:'600'}}>{filter?'Favorites ('+favorites.filter(id=>people.some(p=>p.id===id)).length+')':'All profiles'}</Text></Pressable>)}
+    <GlassBackdrop/>{[false,true].map(filter=><Pressable key={String(filter)} accessibilityRole="button" accessibilityState={{selected:onlyFavorites===filter}} onPress={()=>setOnlyFavorites(filter)} style={{flex:1,minHeight:44,borderRadius:d.radius.pill,backgroundColor:onlyFavorites===filter?c.raised:'transparent',justifyContent:'center',alignItems:'center'}}><Text style={{color:onlyFavorites===filter?c.gold:c.text,fontWeight:'600'}}>{filter?'Favorites ('+favorites.filter(id=>people.some(p=>p.id===id)).length+')':'All profiles'}</Text></Pressable>)}
    </View>
    {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
    <View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:8}}><Text style={{...d.type.section,color:c.text}}>Choose a teacher</Text><Text style={{...d.type.supporting,color:c.muted}}>{visible.length} profiles</Text></View>
@@ -169,11 +169,11 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
 
       {image?<Image
        source={image}
-       resizeMode={compact?'cover':'contain'}
+       resizeMode="contain"
        style={{
         width:compact?'100%':88,
-        height:compact?158:108,
-        borderRadius:compact?0:12,borderWidth:compact?0:1,borderColor:dark?'#85704B':'#C8B18B',
+        height:compact?184:124,
+        borderRadius:compact?0:12,borderWidth:compact?0:1,borderColor:dark?'#A48853':'#B99B66',
         backgroundColor:c.quiet
        }}/>:<View style={{
         width:compact?'100%':88,height:compact?158:108,
