@@ -9,6 +9,7 @@ import Svg,{Path} from 'react-native-svg';
 import { Linking, Alert, Share } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
 import {useEdgeBack} from '../components/EdgeBack';
+import {canPopTab,popTab} from '../navigation/tabBack';
 import {useIsFocused} from '@react-navigation/native';
 import React, { useState, useRef, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -222,7 +223,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const read=(title:string,url:string)=>{suspend();openStudyReading(navigation,title,url);};
   const openAccount=()=>{suspend();navigation.navigate('AccountTab');};
   const swipeBack=useEdgeBack(focused&&!showFatherGallery,()=>{if(keyboardOpen){Keyboard.dismiss();return;}if(menuOpen){setMenuOpen(false);return;}if(details){setDetails(false);return;}close();});
-  const galleryBack=useEdgeBack(()=>showFatherGallery&&navigation.isFocused()&&navigation.canGoBack(),()=>navigation.goBack());
+  const galleryBack=useEdgeBack(()=>showFatherGallery&&navigation.isFocused()&&canPopTab(navigation),()=>{popTab(navigation);});
   const sendDisabled=loading||!inputText.trim()||(mode==='live'&&(!session||!consent));
 
   const action=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:12,opacity:pressed?.6:1})}><Text style={{color:c.gold,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
