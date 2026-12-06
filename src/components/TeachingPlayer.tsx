@@ -12,6 +12,8 @@ export default function TeachingPlayer({videoId,title,description,onClose}:Teach
  const [failed,setFailed]=React.useState(false);
  const [loading,setLoading]=React.useState(true);
  const [attempt,setAttempt]=React.useState(0);
+ // A stalled embed must not leave the user behind an indefinite loading overlay.
+ React.useEffect(()=>{if(!loading||failed)return;const timeout=setTimeout(()=>{setFailed(true);setLoading(false);},20000);return()=>clearTimeout(timeout);},[loading,failed,attempt,videoId]);
  const swipe=useEdgeBack(true,onClose);
  const valid=/^[A-Za-z0-9_-]{11}$/.test(videoId);
  const playerWidth=Math.max(1,Math.min(width-24,960,height>width?960:height*1.4));
@@ -29,7 +31,7 @@ export default function TeachingPlayer({videoId,title,description,onClose}:Teach
      <WebView key={videoId+':'+attempt} source={{uri:url,headers:{Referer:'https://com.patristicmystic.app'}}}
       originWhitelist={['https://*']} javaScriptEnabled domStorageEnabled allowsInlineMediaPlayback allowsFullscreenVideo
       mediaPlaybackRequiresUserAction setSupportMultipleWindows={false}
-      onLoadStart={()=>setLoading(true)} onLoadEnd={()=>setLoading(false)} onError={()=>{setFailed(true);setLoading(false)}} onHttpError={e=>{if(e.nativeEvent.url===url)setFailed(true)}}
+      onLoadStart={()=>setLoading(true)} onLoadEnd={()=>setLoading(false)} onError={()=>{setFailed(true);setLoading(false)}} onHttpError={e=>{if(e.nativeEvent.url===url){setFailed(true);setLoading(false);}}}
       onShouldStartLoadWithRequest={req=>!req.isTopFrame||/^https:\/\/(www\.youtube\.com|youtube\.com|consent\.youtube\.com|consent\.google\.com)(\/|$)/.test(req.url)}
       style={{backgroundColor:'#000'}}/>
      {loading&&<View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,justifyContent:'center',alignItems:'center',backgroundColor:'#000'}}><ActivityIndicator color="#E5C78C"/><Text style={{color:'#FFF4DF',marginTop:8}}>Loading teaching…</Text></View>}
