@@ -1,0 +1,47 @@
+[
+  {
+    "id": "ignatius-temple",
+    "workId": "ignatius-eph",
+    "page": 2,
+    "author": "Ignatius of Antioch",
+    "reference": "Epistle to the Ephesians 9 · shorter (middle) recension · ANF I",
+    "text": "God-bearers, temple-bearers, Christ-bearers, bearers of holiness",
+    "reflection": "Ignatius addresses the community together. Read the surrounding imagery of the cross, faith, love and the Holy Spirit."
+  },
+  {
+    "id": "irenaeus-father",
+    "workId": "irenaeus-3",
+    "page": 9,
+    "author": "Irenaeus",
+    "reference": "Against Heresies III.11.6 · ANF I",
+    "text": "For He, the Son who is in His bosom, declares to all the Father who is invisible.",
+    "reflection": "The Son reveals the Father; read the surrounding discussion of John's Gospel."
+  },
+  {
+    "id": "clement-peace",
+    "workId": "clement",
+    "page": 2,
+    "author": "Clement of Rome",
+    "reference": "First Clement 15 · ANF I",
+    "text": "Let us cleave, therefore, to those who cultivate peace with godliness, and not to those who hypocritically profess to desire it.",
+    "reflection": "Seek a peace expressed in truthful words and actions."
+  },
+  {
+    "id": "polycarp-faith",
+    "workId": "polycarp",
+    "page": 1,
+    "author": "Polycarp",
+    "reference": "Epistle to the Philippians 10 · ANF I",
+    "text": "Stand fast, therefore, in these things, and follow the example of the Lord",
+    "reflection": "Read Polycarp's exhortation in context: steadfast faith takes shape in meekness and love toward one another."
+  },
+  {
+    "id": "diognetus-ransom",
+    "workId": "diognetus",
+    "page": 2,
+    "author": "Anonymous",
+    "reference": "Epistle to Diognetus 9 · ANF I",
+    "text": "He gave His own Son as a ransom for us, the holy One for transgressors, the blameless One for the wicked",
+    "reflection": "The anonymous writer contrasts God's mercy with our unrighteousness. Salvation begins with God's gracious initiative."
+  }
+]
