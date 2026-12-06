@@ -1,0 +1,41 @@
+# Patristic Mystic — release acceptance checklist
+
+Date: 2026-12-06. Development candidate only. No store submission or paid native build authorized.
+
+## Automated checks
+- [x] School of Sonship candidate 96956d0: GitHub Actions run 47672444495 succeeded.
+- [ ] Exact current candidate: successful typecheck, regression suite, security audit, iOS export and route checks.
+- [ ] Run `npm run qa:local` in the existing owner checkout with dependencies installed. This regenerates derived local content and runs checks; it does not build or submit a native binary.
+- [ ] Run `npm run qa:private` against the approved private library export or both separate files; compare actual text to approved author editions. A structural pass alone does not establish fidelity.
+
+## Owner device acceptance
+Record commit, device, OS, expected result, actual result and pass/fail. A positive visual impression is not a functional pass.
+
+| Area | Acceptance checks | Status |
+|---|---|---|
+| Launch | Original door, cold/warm start, no errors or clipping, reduced motion | Pending exact candidate |
+| Navigation | Six tabs both directions, finger glide, edge back history, drawer, rapid reversal, keyboard, chapter swipe priority | Pending |
+| Readers | Bible chapter and verse links, edition labels, search, offline content, saved position, iPad portrait/landscape | Pending |
+| Formation | Eight stages, related studies, offline source links, Secret Place and journal links, save/resume progress | Pending |
+| Prayer | Guided progress, all 150 scheduled Psalms, selected Hours, unavailable text, narration | Pending |
+| Audio | Pause/resume, seek, speed, completion, interruption, Bluetooth, chapter progression, lock screen | Pending |
+| Account | Sign in/out, recovery, two test accounts, private journal, sync conflict, export and deletion only with disposable staging accounts | Pending |
+| Accessibility | VoiceOver, Dynamic Type, contrast, reduced motion, touch targets | Pending |
+| Offline | Airplane mode after content installation; no false sync or success claims | Pending |
+| Native | iOS Home/Lock Screen widgets, reminder delivery, permission denial, date/timezone change | Requires native test build |
+
+## Content and legal acceptance
+- [ ] Compare actual manuscript and TVT to author's approved sources, including all verse references and full sections.
+- [ ] Verify historical quotation wording, locators, editions, apostolic timeline and Greek studies.
+- [ ] Audit prayer-book transcription, embedded Bible translations and distribution permissions; distinguish Brenton from adapted RSV material.
+- [ ] Confirm rights to all text, icons, images and audio in the distribution territories; verify audio against exact approved text by listening.
+- [ ] Author approves original editorial formation notes.
+- [ ] Final privacy policy, support contact and store disclosures.
+
+## Backend and release
+- [ ] Verify staging RLS and storage isolation with two disposable accounts; confirm unauthorized reads/writes fail. Client-side tests do not establish backend security.
+- [ ] Confirm no service-role credentials or unintended private files in app bundle.
+- [ ] Obtain owner approval for any paid native test build; test iOS widget extension and lock-screen playback in actual native build.
+- [ ] Confirm exact candidate commit and all blocking items above, then seek explicit owner approval for integration and distribution separately.
+
+No release is approved by this checklist. Do not publish, submit, merge to main, or incur paid build/recording costs without explicit permission.
