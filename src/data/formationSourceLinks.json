@@ -1,0 +1,61 @@
+{
+  "stages": {
+    "creation": {
+      "workId": "irenaeus-5",
+      "page": 4,
+      "section": "V.6"
+    },
+    "temple": {
+      "workId": "irenaeus-5",
+      "page": 4,
+      "section": "V.6"
+    },
+    "last-adam": {
+      "workId": "irenaeus-3",
+      "page": 22,
+      "section": "III.18"
+    },
+    "union": {
+      "workId": "irenaeus-3",
+      "page": 22,
+      "section": "III.18"
+    },
+    "participation": {
+      "workId": "athanasius-inc",
+      "page": 16,
+      "section": "54.3"
+    },
+    "glory": {
+      "workId": "irenaeus-5",
+      "page": 3,
+      "section": "V.5–6"
+    }
+  },
+  "lessons": {
+    "image": {
+      "workId": "irenaeus-5",
+      "page": 4,
+      "section": "V.6"
+    },
+    "participation": {
+      "workId": "athanasius-inc",
+      "page": 16,
+      "section": "54.3"
+    },
+    "ignatius": {
+      "workId": "ignatius-eph",
+      "page": 2,
+      "section": "9 · shorter recension, first paragraph after chapter heading"
+    },
+    "irenaeus": {
+      "workId": "irenaeus-3",
+      "page": 22,
+      "section": "III.18–19"
+    },
+    "temple": {
+      "workId": "ignatius-eph",
+      "page": 2,
+      "section": "9 · shorter recension, first paragraph after chapter heading"
+    }
+  }
+}

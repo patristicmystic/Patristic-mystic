@@ -23,3 +23,6 @@ Branch: feature/door-launch. Preserve original Torn Veil artwork and approved co
 5. Apply pending reading sync migration first to isolated database, validate two-account RLS isolation and conflict/deletion/recovery behavior across two devices. No automatic synchronization or end-to-end encryption promised.
 6. Complete theological source and licensing audit; verify private author content/recording manifests, then run private preview acceptance tests.
 7. Fix any findings, obtain owner approval before distribution. No Apple/Google submission or production publication as part of this session.
+
+## Additional source-integrity pass
+All 322 original indexed excerpts matched their offline text. Because the historical Ignatius edition interleaves recensions, automatic retrieval now admits only two reviewed middle-recension excerpts (Ephesians 9 and 20). Eleven formation entries have direct offline source links. Seven others explicitly identify unavailable works. The corpus and its historical attributions still require a full scholarly audit. This is a source-only update; live study deployment remains separate.

@@ -1,0 +1,24 @@
+[
+  {
+    "profile": "ignatius",
+    "label": "Ignatius of Antioch, Epistle to the Ephesians, app reading page 3 (Ante-Nicene Fathers, Volume I) · chapter 9, shorter recension",
+    "excerpt": "Nevertheless, I have heard of some who have passed on from this to you, having false doctrine, whom ye did not suffer to sow among you, but stopped your ears, that ye might not receive those things which were sown by them, as being stones58 of the temple of the Father, prepared for the building of God the Father, and drawn up on high by the instrument of Jesus Christ, which is the cross,59 making use of the Holy Spirit as a rope, while your faith was the means by which you ascended, and your love the way which led up to God. Ye, therefore, as well as all your fellow-travellers, are God-bearers, temple-bearers, Christ-bearers, bearers of holiness, adorned in all respects with the commandments of Jesus Christ, in whom also I exult that I have been thought worthy, by means of this Epistle, to converse and rejoice with you, because with respect to your Christian life60 ye love nothing but God only.",
+    "context": "Shorter (middle) recension; identified in the paired historical edition and checked against the corresponding chapter in the shorter-only ANF text. Footnote numerals are retained.",
+    "workId": "ignatius-eph",
+    "page": 2,
+    "section": "9",
+    "recension": "middle",
+    "comparison": "https://www.newadvent.org/fathers/0104.htm"
+  },
+  {
+    "profile": "ignatius",
+    "label": "Ignatius of Antioch, Epistle to the Ephesians, app reading page 5 (Ante-Nicene Fathers, Volume I) · chapter 20, shorter recension",
+    "excerpt": "breaking one and the same bread, which is the medicine of immortality, and the antidote to prevent us from dying, but [which causes] that we should live for ever in Jesus Christ.",
+    "context": "Shorter (middle) recension; identified in the paired historical edition and checked against the corresponding chapter in the shorter-only ANF text. Footnote numerals are retained.",
+    "workId": "ignatius-eph",
+    "page": 4,
+    "section": "20",
+    "recension": "middle",
+    "comparison": "https://www.newadvent.org/fathers/0104.htm"
+  }
+]

@@ -1,3 +1,4 @@
+import ignatiusReviewed from '../data/ignatiusReviewed.json';
 import {scriptureCorpus,preferredNT} from '../data/scriptureCorpus';
 import {resolveBook,findBook,isNewTestament,bibleBookName} from '../data/scriptureBooks';
 // Device-only source lookup. This is retrieval, NOT a generative model.
@@ -59,7 +60,7 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
   const themeWords=topic?.label.toLowerCase().match(/[a-z]{4,}/g)||[];
   const terms=Array.from(new Set([...words,...themeWords,...(matches.some(t=>t.label.includes('participation'))?['partaker','deification','divine nature','likeness','participation']:[]),...(matches.some(t=>t.label.includes('Adoption'))?['adoption','inheritance','sons of god','children of god']:[])].filter(w=>!['christ','life','with','from','what','mean'].includes(w))));
   const jewishContext=/temple|priest|sanctuary|eden|tabernacle|josephus|philo|second temple/i.test(q);
-  const works=([...require('../data/ancient-library.json'), ...require('../data/ancient-selections.json')] as Work[]).filter(w=>((w.collection||'Christian')==='Christian'||(jewishContext&&w.collection==='Jewish'))&&!['irenaeus-1','irenaeus-2'].includes(w.id));
+  const works=([...require('../data/ancient-library.json'), ...require('../data/ancient-selections.json')] as Work[]).filter(w=>((w.collection||'Christian')==='Christian'||(jewishContext&&w.collection==='Jewish'))&&!['irenaeus-1','irenaeus-2'].includes(w.id)&&!w.id.startsWith('ignatius-'));
   type Hit={score:number;work:Work;page:number;excerpt:string};
   const bestByWork=new Map<string,Hit>();
   const patterns=terms.map(term=>({term,pattern:new RegExp('\\b'+term+'[a-z]*\\b','i')}));
@@ -74,10 +75,12 @@ export function collectStudyEvidence(question:string,profile:string,author:strin
    const direct=hits.filter(h=>words.includes(h.term)).length;const score=relevance+direct*3+(own?4:0);
    if(score>(bestByWork.get(work.id)?.score??-1))bestByWork.set(work.id,{score,work,page,excerpt:(at>110?'…':'')+raw.slice(Math.max(0,at-110),Math.min(raw.length,at+410)).trim()+(at+410<raw.length?'…':'')});
   }
+  // Mixed-recension pages are excluded from automatic retrieval. Only explicitly reviewed middle-recension excerpts are eligible.
+  for(const row of ignatiusReviewed){const work=(require('../data/ancient-library.json') as Work[]).find(w=>w.id===row.workId);if(!work)continue;const hits=patterns.filter(({pattern})=>pattern.test(row.excerpt));if(!hits.length)continue;const score=hits.length*3+(selected===work.author?4:0);const key=work.id+':'+row.section;bestByWork.set(key,{score,work,page:row.page,excerpt:row.excerpt});}
   const distinct=Array.from(bestByWork.values()).sort((a,b)=>b.score-a.score);
   const unique=distinct.slice(0,3);const ownHit=distinct.find(x=>x.work.author===selected);if(ownHit&&!unique.some(x=>x.work.author===selected)){if(unique.length===3)unique[2]=ownHit;else unique.push(ownHit);}
   if(jewishContext&&!unique.some(x=>x.work.collection==='Jewish')){const context=distinct.find(x=>x.work.collection==='Jewish');if(context){if(unique.length===3){const replace=unique.map(x=>x.work.author===selected).lastIndexOf(false);if(replace>=0)unique[replace]=context;else unique.push(context);}else unique.push(context);}}
-  for(const hit of unique){const cite=hit.work.author+', '+hit.work.title+', app reading page '+(hit.page+1);const own=hit.work.author===selected;ownEvidence.push({label:cite+' · '+hit.work.edition+(own?' · selected teacher':hit.work.collection==='Jewish'?' · Jewish historical context, not Christian commentary':' · related Christian author')+(hit.work.author==='Irenaeus'?' · polemical context: may report opponents’ views':''),excerpt:hit.excerpt,link:{kind:'work',workId:hit.work.id,page:hit.page,label:cite,collection:hit.work.collection==='Jewish'?'Jewish':'Christian'}});}
+  for(const hit of unique){const cite=hit.work.author+', '+hit.work.title+', app reading page '+(hit.page+1);const own=hit.work.author===selected;ownEvidence.push({label:cite+' · '+hit.work.edition+(own?' · selected teacher':hit.work.collection==='Jewish'?' · Jewish historical context, not Christian commentary':' · related Christian author')+(hit.work.author==='Irenaeus'?' · polemical context: may report opponents’ views':hit.work.id.startsWith('ignatius-')?' · reviewed shorter recension (original chapter '+(ignatiusReviewed.find(r=>r.excerpt===hit.excerpt)?.section||'')+')':''),excerpt:hit.excerpt,link:{kind:'work',workId:hit.work.id,page:hit.page,label:cite,collection:hit.work.collection==='Jewish'?'Jewish':'Christian'}});}
  }
  return [...evidence.slice(0,5),...ownEvidence].slice(0,8);
 }
