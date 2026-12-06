@@ -10,7 +10,7 @@ type Props={author:string;title:string;collection?:string;selection?:boolean;wid
 function LibraryBookCover({author,title,collection,selection=false,width,compact=false}:Props){
  const spec=libraryCoverSpec(author,collection),source=spec.portrait?resolveFatherPortrait(spec.portrait,spec.portrait,null):undefined;
  const w=Math.max(48,Math.min(300,width)),small=compact||w<90,medallion=Math.round(w*(small?.63:.43));
- const [failed,setFailed]=React.useState(false);
+ const [failedSource,setFailedSource]=React.useState<unknown>(null);
  const inset=small?3:Math.max(6,Math.round(w*.05));
  const shownTitle=title.replace(/ — selected passages?, .+$/,'');
  const authorName=author.replace(' (traditional attribution)','');
@@ -19,7 +19,7 @@ function LibraryBookCover({author,title,collection,selection=false,width,compact
   <View style={{flex:1,margin:inset,marginLeft:inset+Math.round(w*.025),borderWidth:1,borderColor:spec.ink,borderRadius:2,alignItems:'center',justifyContent:'center',paddingHorizontal:small?2:5,paddingVertical:small?3:5,gap:small?3:4,overflow:'hidden'}}>
    {!small&&<Text numberOfLines={1} allowFontScaling={false} style={{color:spec.ink,fontSize:Math.max(7,Math.min(10,w*.055)),letterSpacing:.7,textAlign:'center',fontWeight:'600'}}>PATRISTIC MYSTIC</Text>}
    <View style={{width:medallion,height:medallion,borderRadius:medallion/2,borderWidth:1,borderColor:spec.ink,backgroundColor:'rgba(0,0,0,0.13)',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
-    {source&&!failed?<Image source={source} resizeMode="cover" onError={()=>setFailed(true)} style={{width:'100%',height:'100%'}}/>:spec.monogram?<Text allowFontScaling={false} style={{fontFamily:serif,fontSize:medallion*.43,color:spec.ink}}>{spec.monogram}</Text>:<Svg width={medallion*.57} height={medallion*.57} viewBox="0 0 24 24"><Path d="M4 4H10Q12 4 12 7V21Q12 18 9 18H4Z M20 4H14Q12 4 12 7V21Q12 18 15 18H20Z" fill="none" stroke={spec.ink} strokeWidth={1.3} strokeLinejoin="round"/></Svg>}
+    {source&&failedSource!==source?<Image source={source} resizeMode="contain" onError={()=>setFailedSource(source)} style={{width:'100%',height:'100%'}}/>:spec.monogram?<Text allowFontScaling={false} style={{fontFamily:serif,fontSize:medallion*.43,color:spec.ink}}>{spec.monogram}</Text>:<Svg width={medallion*.57} height={medallion*.57} viewBox="0 0 24 24"><Path d="M4 4H10Q12 4 12 7V21Q12 18 9 18H4Z M20 4H14Q12 4 12 7V21Q12 18 15 18H20Z" fill="none" stroke={spec.ink} strokeWidth={1.3} strokeLinejoin="round"/></Svg>}
    </View>
    {!small&&<><Text numberOfLines={2} allowFontScaling={false} style={{fontFamily:serif,fontSize:Math.max(10,Math.min(16,w*.075)),lineHeight:Math.max(12,Math.min(19,w*.09)),color:spec.ink,textAlign:'center'}}>{authorName}</Text>
    <View style={{height:1,width:w*.27,backgroundColor:spec.ink,opacity:.8}}/>
