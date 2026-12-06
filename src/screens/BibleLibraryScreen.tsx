@@ -1,6 +1,7 @@
 import readingPlans from '../data/readingPlans.json';
 import ReadingPlans from '../components/ReadingPlans';
 import {searchScripture} from '../data/scriptureSearch';
+import {PrivateLibraryImport} from '../components/PrivateLibraryProvider';
 import NarrationControl from '../components/NarrationControl';
 import {RecordedPlayer} from '../components/BookAudiobook';
 import {tvtAudio} from '../data/generated/tvtAudio';
@@ -231,7 +232,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
 
  return <Page key={[edition,book,chapter,focusVerse||''].join(':')}>
   <View style={{gap:12}}>
-   <Text style={S.eyebrow}>SCRIPTURE</Text>
+   <Text style={S.eyebrow}>SCRIPTURE</Text>{!hasTVT&&<PrivateLibraryImport compact/>}
    <View style={{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'}}>
     <Pressable accessibilityRole="button" onPress={()=>setSelecting(v=>!v)} style={{flex:1,minHeight:48,justifyContent:'center'}}><Text style={S.title}>{title(book)} {chapter} ▾</Text></Pressable>
     <Pressable accessibilityRole="button" onPress={()=>setEditionsOpen(v=>!v)} style={S.chip}><Text style={S.body}>{edition==='KJV Reference'?'KJV':edition} ▾</Text></Pressable>
