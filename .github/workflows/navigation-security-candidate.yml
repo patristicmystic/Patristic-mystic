@@ -1,0 +1,62 @@
+name: Navigation security candidate
+on:
+  push:
+    branches: ['feature/navigation-security-candidate']
+    paths: ['.github/workflows/navigation-security-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/feature/navigation-security-candidate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve only stable navigation 7 packages
+        run: npm install --package-lock-only --ignore-scripts --save-exact @react-navigation/native@7 @react-navigation/bottom-tabs@7 @react-navigation/native-stack@7
+      - name: Record reproducible candidate changes
+        run: |
+          git diff --no-color --unified=0 -- package.json package-lock.json > navigation-candidate.patch
+          cat navigation-candidate.patch
+      - name: Install candidate
+        run: npm ci
+      - name: Type-check candidate
+        run: npm run typecheck
+      - name: Run complete source regression suite
+        run: npm run test:server
+      - name: Verify upstream chronological navigation behavior
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { TabRouter, TabActions, CommonActions } from '@react-navigation/routers';
+          const config={routeNames:['Home','Bible','Book'],routeParamList:{},routeGetIdList:{}};
+          const router=TabRouter({backBehavior:'fullHistory'});
+          let s=router.getInitialState(config);
+          for(const name of ['Bible','Home','Book']) s=router.getStateForAction(s,TabActions.jumpTo(name),config);
+          for(const expected of ['Home','Bible','Home']) {s=router.getStateForAction(s,CommonActions.goBack(),config);assert.equal(s.routes[s.index].name,expected);}
+          assert.equal(router.getStateForAction(s,CommonActions.goBack(),config),null);
+          JS
+      - name: Compile iOS candidate JavaScript and assets
+        run: npx expo export --platform ios --output-dir /tmp/pm-navigation-candidate
+      - name: Inspect runtime dependency findings
+        if: always()
+        run: |
+          npm audit --omit=dev --json > navigation-runtime-audit.json || true
+          node -e "const a=require('./navigation-runtime-audit.json');if(!a.metadata?.vulnerabilities)process.exit(1);console.log(JSON.stringify(a.metadata.vulnerabilities));for(const [name,v] of Object.entries(a.vulnerabilities||{}))console.log(name,v.severity,v.range);if(a.metadata.vulnerabilities.high||a.metadata.vulnerabilities.critical)process.exit(1)"
+      - name: Retain candidate manifests and audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: navigation-security-candidate
+          path: |
+            package.json
+            package-lock.json
+            navigation-candidate.patch
+            navigation-runtime-audit.json
+          if-no-files-found: error
