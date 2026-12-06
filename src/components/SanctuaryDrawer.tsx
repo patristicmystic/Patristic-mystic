@@ -1,10 +1,14 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Animated,Modal,PanResponder,Pressable,ScrollView,Text,View,useWindowDimensions,StyleSheet} from 'react-native';
+import {Animated,Modal,PanResponder,Pressable,ScrollView,Text,View,Image,useWindowDimensions,StyleSheet} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import Svg,{Path} from 'react-native-svg';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import {useAuth,api} from '../auth/Auth';
 import {BrandMark} from './BrandIdentity';
+import {readPrivateAvatar} from '../services/profile-preview';
+import {readProgress} from '../services/journey-progress';
+import {stageId} from '../data/journeyProgress';
+import sonship from '../data/sonshipPath.json';
 type Destination={title:string;route:string;tab?:boolean;params?:any};
 const groups:{title:string;items:Destination[]}[]=[
  {title:'MY SANCTUARY',items:[{title:'My account',route:'AccountTab',tab:true},{title:'Saved research',route:'Bookmarks'},{title:'Encounter journal',route:'PersonalSanctuary'},{title:'Settings',route:'Settings'}]},
@@ -15,9 +19,21 @@ const groups:{title:string;items:Destination[]}[]=[
 export default function SanctuaryDrawer({visible,onClose,onNavigate,streak,ready,reduced}:{visible:boolean;onClose:()=>void;onNavigate:(item:Destination)=>void;streak:number;ready:boolean;reduced:boolean}){
  const {colors:c,dark,change}=useAppearance();const {session}=useAuth();const {width}=useWindowDimensions();
  const panelWidth=Math.min(width*.84,400),offset=useRef(new Animated.Value(-panelWidth)).current;
- const [mounted,setMounted]=useState(visible),[name,setName]=useState('');
+ const [mounted,setMounted]=useState(visible);
+ const owner=session?.user.id||'guest';
+ const [profile,setProfile]=useState<{owner:string;name:string;photo:string|null}>({owner,name:'',photo:null});
+ const [progress,setProgress]=useState<{owner:string;count:number|null}>({owner,count:null});
+ const name=profile.owner===owner?profile.name:'',photo=profile.owner===owner?profile.photo:null;
+ const count=progress.owner===owner?progress.count:null;
  const active=useRef({visible,panelWidth,reduced,onClose});active.current={visible,panelWidth,reduced,onClose};
- useEffect(()=>{if(!visible)return;let live=true;setName('');if(session)void api('/auth/v1/user','GET',undefined,session.access_token).then(u=>{if(live&&u?.id===session.user.id&&typeof u.user_metadata?.display_name==='string')setName(u.user_metadata.display_name.trim());}).catch(()=>{});return()=>{live=false};},[visible,session?.user.id,session?.access_token]);
+ useEffect(()=>{if(!visible)return;let live=true;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),10000);
+  void readProgress(owner).then(ids=>{if(live)setProgress({owner,count:sonship.filter(x=>ids.includes(stageId(x.id))).length});}).catch(()=>{if(live)setProgress({owner,count:null});});
+  if(session){
+   void api('/auth/v1/user','GET',undefined,session.access_token).then(u=>{if(live&&u?.id===owner)setProfile(p=>({owner,name:typeof u.user_metadata?.display_name==='string'?u.user_metadata.display_name.trim().slice(0,80):'',photo:p.owner===owner?p.photo:null}));}).catch(()=>{});
+   void readPrivateAvatar(session,controller.signal).then(uri=>{if(live)setProfile(p=>({owner,name:p.owner===owner?p.name:'',photo:uri}));}).catch(()=>{}).finally(()=>clearTimeout(timeout));
+  }
+  return()=>{live=false;clearTimeout(timeout);controller.abort();};
+ },[visible,owner,session?.access_token]);
  const pending=useRef<Destination|null>(null);
  const navigate=(item:Destination)=>{pending.current=item;onClose();};
  const navigationRef=useRef(onNavigate);navigationRef.current=onNavigate;
@@ -36,8 +52,8 @@ export default function SanctuaryDrawer({visible,onClose,onNavigate,streak,ready
  const icon=(path:string)=><Svg width={21} height={21} viewBox="0 0 24 24"><Path d={path} fill="none" stroke={c.gold} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"/></Svg>;
  return <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}><SafeAreaProvider><View style={{flex:1,backgroundColor:'rgba(0,0,0,.58)'}}><Pressable accessibilityRole="button" accessibilityLabel="Close sanctuary menu" onPress={onClose} style={StyleSheet.absoluteFill}/><Animated.View {...pan.panHandlers} accessibilityViewIsModal style={{width:panelWidth,maxWidth:'100%',height:'100%',backgroundColor:c.background,borderRightWidth:1,borderColor:c.border,transform:[{translateX:offset}]}}><SafeAreaView style={{flex:1}}><ScrollView showsVerticalScrollIndicator={false} directionalLockEnabled contentContainerStyle={{padding:18,gap:17,paddingBottom:36}}>
  <View style={{gap:12}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><View style={{flexDirection:'row',backgroundColor:c.panel,borderRadius:24,borderWidth:1,borderColor:c.border,padding:3}}>{(['dark','light'] as const).map(mode=><Pressable key={mode} accessibilityRole="button" accessibilityLabel={mode+' appearance'} accessibilityState={{selected:dark===(mode==='dark')}} onPress={()=>change(mode)} style={{minWidth:44,minHeight:44,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:dark===(mode==='dark')?c.raised:'transparent'}}>{icon(mode==='dark'?'M20 15A9 9 0 0 1 9 4 9 9 0 1 0 20 15Z':'M12 2V5 M12 19V22 M2 12H5 M19 12H22 M5 5L7 7 M17 17L19 19 M5 19L7 17 M17 7L19 5 M12 7A5 5 0 1 0 12 17A5 5 0 1 0 12 7')}</Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={onClose} style={{width:44,height:44,borderRadius:22,backgroundColor:c.panel,alignItems:'center',justifyContent:'center'}}>{icon('M6 6L18 18 M18 6L6 18')}</Pressable></View>
- <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={()=>navigate({title:'My account',route:'AccountTab',tab:true})} style={{alignItems:'center',gap:8}}><BrandMark size={62}/><Text style={{...d.type.section,color:c.text,textAlign:'center'}}>{name||(session?'My Sanctuary':'Welcome, pilgrim')}</Text><Text style={{...d.type.eyebrow,color:c.gold}}>PATRISTIC MYSTIC</Text></Pressable>
- <View style={{borderTopWidth:1,borderBottomWidth:1,borderColor:c.border,paddingVertical:10,alignItems:'center',gap:3}}><Text style={{...d.type.title,color:c.gold}}>{ready?streak:'—'}</Text><Text style={{...d.type.body,color:c.text}}>Day streak</Text><Text style={{...d.type.supporting,color:c.muted,textAlign:'center'}}>Daily check-ins · on this device</Text></View></View>
+ <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={()=>navigate({title:'My account',route:'AccountTab',tab:true})} style={{alignItems:'center',gap:8}}>{photo?<Image source={{uri:photo}} accessibilityLabel="Your profile photo" style={{width:68,height:68,borderRadius:34,borderWidth:2,borderColor:c.gold}}/>:<BrandMark size={62}/>}<Text style={{...d.type.section,color:c.text,textAlign:'center'}}>{name||(session?'My Sanctuary':'Welcome, pilgrim')}</Text><Text style={{...d.type.eyebrow,color:c.gold}}>PATRISTIC MYSTIC</Text></Pressable>
+ <View style={{borderTopWidth:1,borderBottomWidth:1,borderColor:c.border,paddingVertical:12,gap:12}}><View style={{flexDirection:'row',alignItems:'center',gap:10}}><View style={{flex:1,alignItems:'center',gap:3}}><Text style={{...d.type.title,color:c.gold}}>{ready?streak:'—'}</Text><Text style={{...d.type.supporting,color:c.text}}>Day streak</Text></View><View style={{width:1,height:38,backgroundColor:c.border}}/><Pressable accessibilityRole="button" accessibilityLabel="Open your formation progress" onPress={()=>navigate({title:'School of Sonship',route:'Journey'})} style={{flex:1,alignItems:'center',gap:3,minHeight:44}}><Text style={{...d.type.title,color:c.gold}}>{count===null?'—':count+'/'+sonship.length}</Text><Text style={{...d.type.supporting,color:c.text}}>Formation ›</Text></Pressable></View><View accessibilityRole="progressbar" accessibilityValue={count===null?{text:'Progress unavailable'}:{min:0,max:sonship.length,now:count}} style={{height:5,borderRadius:3,backgroundColor:c.border,overflow:'hidden'}}><View style={{height:5,width:((count??0)/sonship.length*100)+'%',backgroundColor:c.gold}}/></View><Text style={{fontSize:12,color:c.muted,textAlign:'center'}}>Saved device progress · not a measure of spiritual worth</Text></View></View>
  <Pressable accessibilityRole="button" onPress={()=>navigate({title:'Community',route:'Community'})} style={{backgroundColor:c.porphyryWash,borderRadius:22,borderWidth:1,borderColor:c.border,padding:14,gap:5}}><Text style={{...d.type.eyebrow,color:c.porphyry}}>GROW TOGETHER</Text><Text style={{...d.type.section,color:c.text}}>The Community</Text><Text style={{...d.type.supporting,color:c.muted}}>Prayer, Scripture and spiritual formation ›</Text></Pressable>
  {groups.map(group=><View key={group.title} style={{gap:8}}><Text style={{...d.type.eyebrow,color:c.gold}}>{group.title}</Text>{group.items.map(item=><Pressable key={item.title} accessibilityRole="button" onPress={()=>navigate(item)} style={({pressed})=>({flexDirection:'row',alignItems:'center',minHeight:50,gap:12,borderBottomWidth:1,borderColor:c.border,opacity:pressed?.7:1})}><View style={{width:34,height:34,backgroundColor:c.amberWash,borderRadius:17,alignItems:'center',justifyContent:'center'}}>{icon(routeIcons[item.route]||'M5 12H18 M13 7L18 12 13 17')}</View><Text style={{...d.type.body,color:c.text,flex:1}}>{item.title}</Text><Text style={{color:c.muted,fontSize:20}}>›</Text></Pressable>)}</View>)}
  </ScrollView></SafeAreaView></Animated.View></View></SafeAreaProvider></Modal>;
