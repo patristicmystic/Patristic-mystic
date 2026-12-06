@@ -225,9 +225,9 @@ function Dashboard({navigation}:any){
   {page==='Today'?<>
    <View style={{borderRadius:32,borderCurve:'continuous',overflow:'hidden',backgroundColor:'#211913',minHeight:tablet?340:290,borderWidth:1,borderColor:'#826944'}}>
     <Animated.View pointerEvents="none" style={{position:'absolute',top:-35,left:0,right:0,bottom:-35,transform:[{translateY:reduceMotion?0:parallax}]}}>
-     <Image source={require('../../assets/images/fathers/john.jpg')} resizeMode="cover" style={{width:'100%',height:'100%',opacity:.88}} accessible={false}/>
+     <Image source={require('../../assets/images/fathers/paul.jpg')} resizeMode="cover" style={{width:'100%',height:'100%',opacity:.96}} accessible={false}/>
     </Animated.View>
-    <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0}}><Svg width="100%" height="100%"><Defs><LinearGradient id="todayShade" x1="0%" y1="0%" x2="0%" y2="100%"><Stop offset="0%" stopColor="#14100C" stopOpacity={.38}/><Stop offset="42%" stopColor="#14100C" stopOpacity={.64}/><Stop offset="100%" stopColor="#14100C" stopOpacity={.98}/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#todayShade)"/></Svg></View>
+    <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0}}><Svg width="100%" height="100%"><Defs><LinearGradient id="todayShade" x1="0%" y1="0%" x2="0%" y2="100%"><Stop offset="0%" stopColor="#14100C" stopOpacity={.27}/><Stop offset="42%" stopColor="#14100C" stopOpacity={.57}/><Stop offset="100%" stopColor="#14100C" stopOpacity={.98}/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#todayShade)"/></Svg></View>
     <View style={{padding:tablet?30:20,gap:16}}>
      <View style={{gap:4}}><Text style={[d.type.eyebrow,{color:'#E5C78C'}]}>{date.toUpperCase()}</Text><Text style={[d.type.display,{color:'#FFF4DF',fontSize:tablet?40:32,lineHeight:tablet?49:40}]}>{greeting}</Text></View>
      <Pressable accessibilityRole="button" accessibilityLabel={'Word of the Day: '+word.label} onPress={openDailyWord} style={({pressed})=>({gap:12,paddingTop:8,paddingBottom:6,opacity:pressed?.78:1})}>
@@ -295,7 +295,7 @@ function Dashboard({navigation}:any){
     {heading('From the Teaching Vault')}
     <Pressable accessibilityRole="button" accessibilityLabel="Open featured ministry teaching" onPress={()=>navigation.navigate('Teachings')} style={({pressed})=>({backgroundColor:c.hero,borderColor:c.heroLine,borderWidth:1,borderRadius:d.radius.hero,overflow:'hidden',opacity:pressed?.8:1})}>
      <View style={{aspectRatio:16/9,backgroundColor:c.hero,justifyContent:'center',alignItems:'center'}}>
-      <Image source={{uri:'https://i.ytimg.com/vi/kenfvG38lcI/hqdefault.jpg'}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>
+      <Image source={{uri:'https://i.ytimg.com/vi/kenfvG38lcI/sddefault.jpg'}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>
       <View style={{width:52,height:52,borderRadius:26,backgroundColor:'rgba(21,19,16,0.85)',borderWidth:1,borderColor:'#E5C78C',alignItems:'center',justifyContent:'center'}}>{icon('play',22,'#E5C78C')}</View>
      </View>
      <View style={{padding:d.space.edge,gap:8}}>
@@ -311,7 +311,7 @@ function Dashboard({navigation}:any){
    <View style={{gap:d.space.md}}>
     {heading('Explore the ancient faith')}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" contentContainerStyle={{gap:14,paddingVertical:4}}>
-     {([{item:collections.Formation[0],image:require('../../assets/images/fathers/paul.jpg')},{item:collections.Formation[1],image:require('../../assets/images/fathers/john.jpg')},{item:collections.Formation[2],image:require('../../assets/images/fathers/irenaeus.jpg')},{item:collections.Ministry[0],image:require('../../assets/images/original-banner.webp')}]).map(({item,image})=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={{width:tablet?270:210,gap:8}}><View style={{height:142,borderRadius:18,overflow:'hidden',backgroundColor:c.hero}}><Image source={image} resizeMode="cover" style={{width:'100%',height:'100%'}}/></View><Text style={[d.type.section,{color:c.text}]}>{item.title}</Text><Text style={[d.type.supporting,{color:c.muted}]}>{item.detail} ›</Text></Pressable>)}
+     {([{item:collections.Formation[0],image:require('../../assets/images/fathers/paul.jpg')},{item:collections.Formation[1],image:require('../../assets/images/fathers/john.jpg')},{item:collections.Formation[2],image:require('../../assets/images/fathers/irenaeus.jpg')},{item:collections.Ministry[0],image:require('../../assets/images/original-banner.webp')}]).map(({item,image})=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={{width:tablet?270:210,gap:8}}><View style={{height:156,borderRadius:20,overflow:'hidden',backgroundColor:c.quiet,borderWidth:1,borderColor:c.border}}><Image source={image} resizeMode={item.route==='Teachings'?'cover':'contain'} style={{width:'100%',height:'100%'}}/></View><Text style={[d.type.section,{color:c.text}]}>{item.title}</Text><Text style={[d.type.supporting,{color:c.muted}]}>{item.detail} ›</Text></Pressable>)}
     </ScrollView>
     <Pressable accessibilityRole="button" onPress={()=>switchPage('Explore')} style={{minHeight:44,alignItems:'center',justifyContent:'center'}}>
      <Text style={[d.type.headline,{color:c.gold}]}>Explore all collections  ›</Text>
