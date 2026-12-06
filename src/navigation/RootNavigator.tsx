@@ -1,20 +1,8 @@
 import BibleSvg,{Path as BiblePath} from 'react-native-svg';
-import PatristicWisdomScreen from '../screens/PatristicWisdomScreen';
-import CommunityScreen from '../screens/CommunityScreen';
-import SecretPlaceScreen from '../screens/SecretPlaceScreen';
-import ApostolicTimelineScreen from '../screens/ApostolicTimelineScreen';
-import AncientLibraryScreen from '../screens/AncientLibraryScreen';
-import ResearchLibraryScreen from '../screens/ResearchLibraryScreen';
 import {NavigationGlassBackdrop} from '../theme/Appearance';
 import {useAppearance,GlassBackdrop} from '../theme/Appearance';
-import PersonalSanctuaryScreen from '../screens/PersonalSanctuaryScreen';
-import SacredSpacesScreen from '../screens/SacredSpacesScreen';
 import BibleLibraryScreen from '../screens/BibleLibraryScreen';
 import BookCompanionScreen from '../screens/BookCompanionScreen';
-import ResearchScreen from '../screens/ResearchScreen';
-import BookmarksScreen from '../screens/BookmarksScreen';
-import AdminScreen from '../screens/AdminScreen';
-import StudyPathScreen from '../screens/StudyPathScreen';
 // src/navigation/RootNavigator.tsx
 
 import React from 'react';
@@ -99,21 +87,21 @@ const HomeStackNavigator = () => {
     >
       <Stack.Screen name="HomeTab" component={SanctuaryHome} layout={({children,navigation})=><TabSwipeSurface tab="Home" navigation={navigation.getParent()}>{children}</TabSwipeSurface>} options={{title:"Home"}} />
       <Stack.Screen name="BibleLibrary" component={BibleLibraryScreen} options={{headerShown:true,title:"Scripture Library"}} />
-      <Stack.Screen name="PatristicWisdom" component={PatristicWisdomScreen} options={{headerShown:true,title:"Patristic Wisdom"}} />
-      <Stack.Screen name="Community" component={CommunityScreen} options={{headerShown:true,title:"Community"}} />
-      <Stack.Screen name="SecretPlace" component={SecretPlaceScreen} options={{headerShown:true,title:'The Secret Place'}} />
-      <Stack.Screen name="ApostolicTimeline" component={ApostolicTimelineScreen} options={{headerShown:true,title:'Apostolic Timeline'}} />
-      <Stack.Screen name="SacredSpaces" component={SacredSpacesScreen} options={{headerShown:true,title:"Sacred Spaces"}} />
-      <Stack.Screen name="PersonalSanctuary" component={PersonalSanctuaryScreen} options={{headerShown:true,title:"My Sanctuary"}} />
-      <Stack.Screen name="ResearchLibrary" component={ResearchLibraryScreen} options={{headerShown:true,title:"Research Library",headerTransparent:false,headerBackTitle:"Home"}} />
-      <Stack.Screen name="AncientLibrary" component={AncientLibraryScreen} options={{headerShown:true,title:"Ancient Library",headerTransparent:false,headerBackTitle:"Home"}} />
+      <Stack.Screen name="PatristicWisdom" getComponent={()=>require('../screens/PatristicWisdomScreen').default} options={{headerShown:true,title:"Patristic Wisdom"}} />
+      <Stack.Screen name="Community" getComponent={()=>require('../screens/CommunityScreen').default} options={{headerShown:true,title:"Community"}} />
+      <Stack.Screen name="SecretPlace" getComponent={()=>require('../screens/SecretPlaceScreen').default} options={{headerShown:true,title:'The Secret Place'}} />
+      <Stack.Screen name="ApostolicTimeline" getComponent={()=>require('../screens/ApostolicTimelineScreen').default} options={{headerShown:true,title:'Apostolic Timeline'}} />
+      <Stack.Screen name="SacredSpaces" getComponent={()=>require('../screens/SacredSpacesScreen').default} options={{headerShown:true,title:"Sacred Spaces"}} />
+      <Stack.Screen name="PersonalSanctuary" getComponent={()=>require('../screens/PersonalSanctuaryScreen').default} options={{headerShown:true,title:"My Sanctuary"}} />
+      <Stack.Screen name="ResearchLibrary" getComponent={()=>require('../screens/ResearchLibraryScreen').default} options={{headerShown:true,title:"Research Library",headerTransparent:false,headerBackTitle:"Home"}} />
+      <Stack.Screen name="AncientLibrary" getComponent={()=>require('../screens/AncientLibraryScreen').default} options={{headerShown:true,title:"Ancient Library",headerTransparent:false,headerBackTitle:"Home"}} />
       <Stack.Screen name="BookCompanion" component={BookCompanionScreen} options={{headerShown:true,title:"Book"}} />
       <Stack.Screen name="Daily" component={HomeScreen} options={{headerShown:true,title:"Daily resources"}} />
-      <Stack.Screen name="Journey" component={StudyPathScreen} options={{headerShown:true,title:"The Journey"}} />
+      <Stack.Screen name="Journey" getComponent={()=>require('../screens/StudyPathScreen').default} options={{headerShown:true,title:"The Journey"}} />
       <Stack.Screen name="Academy" component={Academy} options={{headerShown:true}} />
-      <Stack.Screen name="Research" component={ResearchScreen} options={{headerShown:true,title:"Research Library"}} />
-      <Stack.Screen name="Bookmarks" component={BookmarksScreen} options={{headerShown:true,title:"My Library"}} />
-      <Stack.Screen name="Admin" component={AdminScreen} options={{headerShown:true,title:"Ministry Studio"}} />
+      <Stack.Screen name="Research" getComponent={()=>require('../screens/ResearchScreen').default} options={{headerShown:true,title:"Research Library"}} />
+      <Stack.Screen name="Bookmarks" getComponent={()=>require('../screens/BookmarksScreen').default} options={{headerShown:true,title:"My Library"}} />
+      <Stack.Screen name="Admin" getComponent={()=>require('../screens/AdminScreen').default} options={{headerShown:true,title:"Ministry Studio"}} />
       <Stack.Screen name="Teachings" component={Teachings} options={{headerShown:true,title:"Teaching Vault"}} />
       <Stack.Screen name="Shop" component={Shop} options={{headerShown:true,title:"Ministry Shop"}} />
       <Stack.Screen name="Search" component={SearchScreen} options={{headerShown:true}} />
