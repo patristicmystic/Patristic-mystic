@@ -1,6 +1,8 @@
 import {searchScripture,bibleBookName} from '../data/scriptureSearch';
 
-import React,{useState,useMemo,useEffect} from 'react';
+import React,{useState,useMemo,useEffect,useLayoutEffect} from 'react';
+import {useEdgeBack} from '../components/EdgeBack';
+import {useIsFocused} from '@react-navigation/native';
 import {
  View,Text,TextInput,Pressable,
  ScrollView,Platform,Linking
@@ -253,6 +255,9 @@ export default function ResearchLibraryScreen(
  const [category,setCategory]=useState('All');
  const [limit,setLimit]=useState(20);
  const [expanded,setExpanded]=useState('');
+ const focused=useIsFocused();
+ useLayoutEffect(()=>{navigation.setOptions({gestureEnabled:!expanded});return()=>navigation.setOptions({gestureEnabled:true});},[navigation,!!expanded]);
+ const edge=useEdgeBack(focused&&!!expanded,()=>setExpanded(''));
 
 
  useEffect(()=>{
@@ -495,7 +500,7 @@ export default function ResearchLibraryScreen(
   setCategory(isReference?'Scripture':'All');
  }
 
- return <ScrollView
+ return <ScrollView {...edge}
   style={{flex:1,backgroundColor:c.background}}
   contentContainerStyle={{
    padding:20,paddingBottom:130,gap:16,
