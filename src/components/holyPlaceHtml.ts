@@ -6,9 +6,14 @@ const send=s=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(s
 try{
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas');
 const era='${variant}',first=era==='solomon',temple=first||era==='herodian',garden=era==='eden',church=era==='church',half=garden?9:church?6:temple?5:2.5,length=garden?24:church?18:temple?20:10,ceiling=church?8:first?15:temple?24:5,entry=length-1.8;
-let yaw=0,pitch=0,camera=[0,1.6,entry],zoom=1,frame=0,faces=[],reportedReady=false;
+let yaw=0,pitch=0,camera=[0,1.6,entry],zoom=1,frame=0,faces=[],lights=[],reportedReady=false;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const add=(points,color,detail=0)=>faces.push({points,color,detail});
+const add=(points,color,detail=1)=>{
+ const center=[0,1,2].map(i=>points.reduce((sum,p)=>sum+p[i],0)/points.length);
+ faces.push({points,color,detail,center,lit:null});
+};
+const flame=(x,y,z)=>lights.push([x,y,z]);
+const rgb=(a)=>'rgb('+a.map(n=>Math.round(clamp(n,0,255))).join(',')+')';
 function box(x,y,z,w,h,d,color){const a=x-w/2,b=x+w/2,c=y-h/2,e=y+h/2,f=z-d/2,g=z+d/2;
 add([[a,c,f],[b,c,f],[b,e,f],[a,e,f]],color,.82);add([[a,c,g],[a,e,g],[b,e,g],[b,c,g]],color,1);
 add([[a,e,f],[b,e,f],[b,e,g],[a,e,g]],color,1.22);add([[a,c,f],[a,e,f],[a,e,g],[a,c,g]],color,.70);
@@ -30,7 +35,7 @@ for(let z=1;z<length;z+=2)for(let side of [-1,1]){const x=side*2.15;ellipsoid(x,
 // Representative iconostasis and nave; no named church or historic icon is reproduced.
 for(let z=0;z<length;z+=1){box(-half,4,z,.2,8,1,[162,139,106]);box(half,4,z,.2,8,1,[162,139,106]);for(let x=-half;x<half;x++)add([[x,0,z],[x+1,0,z],[x+1,0,z+1],[x,0,z+1]],Math.abs(x+.5)<1.4?[111,43,42]:((x+z)%2===0?[170,151,123]:[126,113,94]),.95);}
 for(let z=0;z<length;z+=3){for(let side of [-1,1]){let x=side*4.15;tube([x,0,z],[x,5.2,z],.25,[155,130,89],12);box(x,.17,z,.73,.34,.73,[181,151,90]);box(x,5.16,z,.7,.32,.7,gold);}for(let i=0;i<16;i++){let a=i*Math.PI/16,b=(i+1)*Math.PI/16;const p=(t,zz)=>[half*Math.cos(t),5.2+2.8*Math.sin(t),zz];add([p(a,z),p(b,z),p(b,Math.min(length,z+3)),p(a,Math.min(length,z+3))],[84,91,117],.83+.15*Math.sin(a));}}
-box(0,2.3,.6,11.8,4.6,.25,[109,69,40]);for(let x of [-4.7,-2.8,-.85,.85,2.8,4.7]){box(x,2.2,.82,1.5,2.75,.18,gold);box(x,2.2,.94,1.18,2.4,.08,[80,49,41]);box(x,2.48,1.01,.99,1.7,.04,[43,66,78]);ellipsoid(x,2.96,1.06,.29,.29,.04,[194,146,70]);}box(0,2.5,1.02,.035,3.2,.1,[61,37,22]);for(let x of [-1.7,1.7]){tube([x,0,3],[x,1.25,3],.09,gold);for(let k=-1;k<=1;k++){tube([x+k*.18,1.2,3],[x+k*.18,1.56,3],.045,[229,194,133]);ellipsoid(x+k*.18,1.62,3,.045,.1,.045,[255,194,76]);}}
+box(0,2.3,.6,11.8,4.6,.25,[109,69,40]);for(let x of [-4.7,-2.8,-.85,.85,2.8,4.7]){box(x,2.2,.82,1.5,2.75,.18,gold);box(x,2.2,.94,1.18,2.4,.08,[80,49,41]);box(x,2.48,1.01,.99,1.7,.04,[43,66,78]);ellipsoid(x,2.96,1.06,.29,.29,.04,[194,146,70]);}box(0,2.5,1.02,.035,3.2,.1,[61,37,22]);for(let x of [-1.7,1.7]){tube([x,0,3],[x,1.25,3],.09,gold);for(let k=-1;k<=1;k++){tube([x+k*.18,1.2,3],[x+k*.18,1.56,3],.045,[229,194,133]);ellipsoid(x+k*.18,1.62,3,.045,.1,.045,[255,194,76]);flame(x+k*.18,1.62,3);}}
 }else{
 // Visitor faces west; the room proportions and ornamental details are interpretive.
 const wall=first?[160,111,47]:temple?[168,132,73]:wood;
@@ -55,25 +60,36 @@ box(0,.56,altarZ,.54,1.12,.54,gold);box(0,1.15,altarZ,.66,.12,.66,gold);for(let 
 function table(x,z,loaves){for(let dx of [-.35,.35])for(let dz of [-.55,.55])box(x+dx,.48,z+dz,.095,.96,.095,gold);box(x,1.02,z,.93,.14,1.38,gold);box(x,.82,z,.83,.07,1.3,gold);if(loaves)for(let dz of [-.32,.32])for(let i=0;i<6;i++)tube([x,1.11+i*.052,z+dz],[x,1.155+i*.052,z+dz],.19,[192,145,77],12);}
 function lamp(mx,mz,seven){tube([mx,0,mz],[mx,1.86,mz],.066,gold);tube([mx,.015,mz],[mx,.09,mz],.28,gold);
 if(seven)for(let sign of [-1,1])for(let k=1;k<=3;k++){let end=.22*k,base=1.34-.24*k,a=[mx,base,mz];for(let i=1;i<=10;i++){let t=i/10,b=[mx,base+(1.86-base)*(1-Math.cos(t*Math.PI/2)),mz+sign*end*Math.sin(t*Math.PI/2)];tube(a,b,.034,gold,8);a=b;}}
-for(let k=seven?-3:0;k<=(seven?3:0);k++){let z=mz+k*.22;tube([mx,1.86,z],[mx,1.94,z],.086,gold);tube([mx,1.94,z],[mx,2.06,z],.026,[255,191,83],8);}}
+for(let k=seven?-3:0;k<=(seven?3:0);k++){let z=mz+k*.22;tube([mx,1.86,z],[mx,1.94,z],.086,gold);tube([mx,1.94,z],[mx,2.06,z],.026,[255,191,83],8);flame(mx,2.06,z);}}
 if(first){
 // 2 Chronicles 4:7–8: ten lampstands and ten tables; lamp shape and arrangement of tables are not established.
 // Keep the five lamps on each side; use a simple lamp silhouette without asserting a seven-branched design.
 for(let i=0;i<5;i++)for(let sign of [-1,1]){let z=4.2+i*2.7;lamp(sign*3.8,z,false);table(sign*2.1,z,false);}
 }else{lamp(temple?-3.5:-1.65,objectZ,true);table(temple?3.5:1.675,objectZ,true);}
 }
-function draw(){frame=0;let W=canvas.clientWidth,H=canvas.clientHeight;if(W<1||H<1)return;let d=Math.min(devicePixelRatio||1,1.6),w=Math.round(W*d),h=Math.round(H*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.setTransform(d,0,0,d,0,0);
+// Bake bounded illumination once, rather than evaluating each lamp on each drag frame.
+// Warm local highlights approximate oil/candle light; no physical light simulation.
+for(const face of faces){
+ const [x,y,z]=face.center;let light=0;
+ for(const p of lights){const d2=(x-p[0])**2+(y-p[1])**2+(z-p[2])**2;light+=.95/(1+d2*1.8);}
+ const grain=1+.035*Math.sin(x*31.7+y*17.3+z*12.9);
+ const base=face.detail*grain*(garden?1.06:.84+Math.min(.45,light*.32));
+ face.lit=face.color.map((v,i)=>clamp(v*base+Math.min(20,light*9)*[1,.57,.21][i],0,255));
+}
+function draw(){frame=0;let W=canvas.clientWidth,H=canvas.clientHeight;if(W<1||H<1)return;let d=Math.min(devicePixelRatio||1,1.6,Math.sqrt(1600000/(W*H))),w=Math.round(W*d),h=Math.round(H*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.setTransform(d,0,0,d,0,0);
 let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,garden?'#86a8a0':church?'#242b39':'#211a14');bg.addColorStop(1,garden?'#d8d8a5':church?'#54412d':'#47321d');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
 let co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=Math.min(W,H)*.83*zoom;
 const trans=p=>{let x=p[0]-camera[0],y=p[1]-camera[1],z=camera[2]-p[2];let xx=x*co-z*si,zz=x*si+z*co;return [xx,y*cp-zz*sp,y*sp+zz*cp];};
 let polys=[];for(const face of faces){let pts=face.points.map(trans); // near-plane polygon clipping
 let clipped=[];for(let i=0;i<pts.length;i++){let a=pts[i],b=pts[(i+1)%pts.length],ai=a[2]>=.12,bi=b[2]>=.12;if(ai)clipped.push(a);if(ai!==bi){let t=(.12-a[2])/(b[2]-a[2]);clipped.push(a.map((n,j)=>n+t*(b[j]-n)));}}
-if(clipped.length<3)continue;let depth=clipped.reduce((sum,p)=>sum+p[2],0)/clipped.length;polys.push({pts:clipped.map(p=>[W/2+f*p[0]/p[2],H/2-f*p[1]/p[2]]),depth,face});}
-polys.sort((a,b)=>b.depth-a.depth);for(const {pts,depth,face} of polys){let k=(face.detail||1)*clamp(1.07-depth*(garden?.013:.029),garden?.80:.68,1);ctx.fillStyle='rgb('+face.color.map(n=>Math.round(clamp(n*k,0,255))).join(',')+')';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.45;ctx.stroke();}
+if(clipped.length<3)continue;let depth=clipped.reduce((sum,p)=>sum+p[2],0)/clipped.length;const pts=clipped.map(p=>[W/2+f*p[0]/p[2],H/2-f*p[1]/p[2]]);if(pts.every(p=>p[0]<-2)||pts.every(p=>p[0]>W+2)||pts.every(p=>p[1]<-2)||pts.every(p=>p[1]>H+2))continue;polys.push({pts,depth,face});}
+polys.sort((a,b)=>b.depth-a.depth);for(const {pts,depth,face} of polys){let k=clamp(1.07-depth*(garden?.013:.023),garden?.80:.68,1);ctx.fillStyle=rgb(face.lit.map(n=>n*k));ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.45;ctx.stroke();}
+// Subtle projected lamp glow; only for visible lamp positions, never a flashing animation.
+for(const lamp of lights){const p=trans(lamp);if(p[2]<.4)continue;const x=W/2+f*p[0]/p[2],y=H/2-f*p[1]/p[2],r=clamp(f*.25/p[2],5,45);if(x<-r||x>W+r||y<-r||y>H+r)continue;const glow=ctx.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,'rgba(255,220,146,.23)');glow.addColorStop(1,'rgba(255,174,61,0)');ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,2*r,2*r);}
 let vignette=ctx.createRadialGradient(W/2,H*.46,Math.min(W,H)*.2,W/2,H*.5,Math.max(W,H)*.75);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,garden?'rgba(18,37,22,.18)':'rgba(0,0,0,.42)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);}
 function request(){if(!frame)frame=requestAnimationFrame(()=>{try{draw();if(!reportedReady&&canvas.width>0&&canvas.height>0){reportedReady=true;send('ready');}}catch{frame=0;send('error');}});}
-let pointer=null;canvas.addEventListener('pointerdown',e=>{if(pointer)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;yaw=clamp(yaw+(e.clientX-pointer.x)*.004,-1.12,1.12);pitch=clamp(pitch+(e.clientY-pointer.y)*.004,-.52,.52);pointer.x=e.clientX;pointer.y=e.clientY;request();});for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{pointer=null;});
-window.pmHolyPlace=function(action){switch(action){case 'forward':camera[2]=Math.max(garden?4.2:church?3.2:temple?4.0:3.0,camera[2]-.6);break;case 'back':camera[2]=Math.min(length-1,camera[2]+.6);break;case 'river':if(garden){camera=[.6,1.6,12];yaw=.65;pitch=-.16;}break;case 'tree':if(garden){camera=[0,1.6,5.8];yaw=0;pitch=.17;}break;case 'garden':if(garden){camera=[0,1.6,16];yaw=-.48;pitch=0;}break;case 'nave':if(church){camera=[0,1.6,11];yaw=0;pitch=.14;}break;case 'doors':if(church){camera=[0,1.6,4.4];yaw=pitch=0;}break;case 'candles':if(church){camera=[.35,1.6,6.4];yaw=.4;pitch=-.1;}break;case 'lamp':camera=[-.35,1.6,temple?11.6:6];yaw=-.42;pitch=0;break;case 'bread':camera=[.35,1.6,temple?11.6:6];yaw=.42;pitch=0;break;case 'incense':camera=[0,1.6,temple?4.2:3];yaw=pitch=0;break;case 'reset':camera=[0,1.6,entry];yaw=pitch=0;zoom=1;break;case 'in':zoom=Math.min(1.7,zoom+.15);break;case 'out':zoom=Math.max(.8,zoom-.15);break;}request();};window.addEventListener('resize',request);request();
+let pointer=null;canvas.addEventListener('pointerdown',e=>{if(pointer)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;yaw=clamp(yaw+(e.clientX-pointer.x)*.004,-1.12,1.12);pitch=clamp(pitch+(e.clientY-pointer.y)*.004,-.64,.64);pointer.x=e.clientX;pointer.y=e.clientY;request();});for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{pointer=null;});
+window.pmHolyPlace=function(action){switch(action){case 'forward':camera[2]=Math.max(garden?4.2:church?3.2:temple?4.0:3.0,camera[2]-.6);break;case 'back':camera[2]=Math.min(length-1,camera[2]+.6);break;case 'river':if(garden){camera=[.6,1.6,12];yaw=.65;pitch=-.16;}break;case 'tree':if(garden){camera=[0,1.6,5.8];yaw=0;pitch=.17;}break;case 'garden':if(garden){camera=[0,1.6,16];yaw=-.48;pitch=0;}break;case 'nave':if(church){camera=[0,1.6,11];yaw=0;pitch=.14;}break;case 'doors':if(church){camera=[0,1.6,4.4];yaw=pitch=0;}break;case 'candles':if(church){camera=[.35,1.6,6.4];yaw=.4;pitch=-.1;}break;case 'lamp':camera=[-.35,1.6,temple?11.6:6];yaw=-.42;pitch=0;break;case 'bread':camera=[.35,1.6,temple?11.6:6];yaw=.42;pitch=0;break;case 'incense':camera=[0,1.6,temple?4.2:3];yaw=pitch=0;break;case 'left':camera[0]=Math.max(-.85,camera[0]-.35);break;case 'right':camera[0]=Math.min(.85,camera[0]+.35);break;case 'reset':camera=[0,1.6,entry];yaw=pitch=0;zoom=1;break;case 'in':zoom=Math.min(1.7,zoom+.15);break;case 'out':zoom=Math.max(.8,zoom-.15);break;}request();};window.addEventListener('resize',request);request();
 }catch(e){send('error');}
 })();
 </script></body></html>`;}
