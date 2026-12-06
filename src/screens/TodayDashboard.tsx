@@ -12,6 +12,9 @@ import {useFocusEffect,useIsFocused} from '@react-navigation/native';
 import {useEdgeBack} from '../components/EdgeBack';
 import {canPopTab,popTab} from '../navigation/tabBack';
 import {sectionColor} from '../theme/earlyChurchPalette';
+import PatristicWordModal from '../components/PatristicWordModal';
+import {useLaunchReady} from '../components/LaunchReady';
+import {localDayKey,patristicMysticWord} from '../data/patristicMysticWord';
 import {useAuth} from '../auth/Auth';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import {dailyScripture,wordOfDay,verifiedBookWords} from '../data/dailyScripture';
@@ -113,6 +116,13 @@ function Dashboard({navigation}:any){
 
  const [bookWords,setBookWords]=useState(()=>verifiedBookWords(privateDeviceBook||bundledBook));
  const [now,setNow]=useState(()=>new Date());
+ const launched=useLaunchReady();const [wordOpen,setWordOpen]=useState(false);const [dailyPrompt,setDailyPrompt]=useState<ReturnType<typeof patristicMysticWord>|null>(null);
+ const tip=patristicMysticWord(now);const dateKey=localDayKey(now);
+ const shownKey='pm.daily.word.shown.v1.'+owner;
+ function showTip(){setDailyPrompt(tip);setWordOpen(true);void AsyncStorage.setItem(shownKey,dateKey).catch(()=>{});}
+ useEffect(()=>{if(!launched||!focused||page!=='Today')return;let live=true;const timer=setTimeout(()=>{void (async()=>{try{if(await AsyncStorage.getItem(shownKey)===dateKey||!live)return;await AsyncStorage.setItem(shownKey,dateKey);if(live){setDailyPrompt(tip);setWordOpen(true);}}catch{}})();},650);return()=>{live=false;clearTimeout(timer);};},[launched,focused,page,dateKey,shownKey]);
+ function readTipBook(){setWordOpen(false);const matching=bookWords.find(w=>w.text===(dailyPrompt||tip).bookQuote);navigation.getParent()?.navigate('BookTab',{bookRequest:{id:Date.now(),mode:'Read',...(matching?{trackId:matching.trackId}:{})}});}
+ function readTipFather(){setWordOpen(false);const f=(dailyPrompt||tip).father;navigation.navigate('AncientLibrary',{workId:f.workId,readingPage:f.page,collection:'Christian',query:''});}
  useFocusEffect(useCallback(()=>{let active=true;setNow(new Date());const timer=setInterval(()=>{if(active)setNow(new Date());},60000);async function restoreWords(){if(isCompleteBook(privateDeviceBook||bundledBook))return;try{const file=new File(Paths.document,'pm-complete-book-v2.json');if(!file.exists)return;const book=parseAudiobook(await file.text());if(active&&isCompleteBook(book))setBookWords(verifiedBookWords(book));}catch{}}void restoreWords();return()=>{active=false;clearInterval(timer);};},[]));
  const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
  const date=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
@@ -224,32 +234,33 @@ function Dashboard({navigation}:any){
   </View>
 
   {page==='Today'?<>
-   <View style={{borderRadius:32,borderCurve:'continuous',overflow:'hidden',backgroundColor:c.hero,minHeight:tablet?340:290,borderWidth:1,borderColor:c.heroLine}}>
-    <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0}}>
-     <Svg width="100%" height="100%"><Defs><LinearGradient id="todayShade" x1="0%" y1="0%" x2="100%" y2="100%"><Stop offset="0%" stopColor="#2769C9"/><Stop offset="52%" stopColor="#16458F"/><Stop offset="100%" stopColor="#132B5D"/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#todayShade)"/></Svg>
-    </View>
-    <View style={{padding:tablet?30:20,gap:16}}>
-     <View style={{flexDirection:'row',alignItems:'center',gap:16}}>
-      <View style={{flex:1,gap:6}}><Text style={[d.type.eyebrow,{color:'#FFE09A'}]}>{date.toUpperCase()}</Text><Text style={[d.type.display,{color:'#FFFFFF',fontSize:tablet?40:32,lineHeight:tablet?49:40}]}>{greeting}</Text><Text style={{...d.type.supporting,color:'#D9EAFF'}}>A life of prayer, Scripture and communion.</Text></View>
-      <View style={{width:tablet?112:76,height:tablet?138:96,borderRadius:tablet?18:12,borderWidth:2,borderColor:'#F3C66A',backgroundColor:'#E3BD72',overflow:'hidden'}}><Image source={require('../../assets/images/fathers/paul.jpg')} resizeMode="contain" style={{width:'100%',height:'100%'}} accessible={false}/></View>
-     </View>
-     <View pointerEvents="none" style={{height:6,flexDirection:'row',gap:3,alignItems:'center'}}>{Array.from({length:18},(_,i)=><View key={i} style={{flex:1,height:5,borderRadius:1,backgroundColor:['#F4C660','#65C8AA','#72B0FF','#CF9CEB','#F4C660','#E898A2'][i%6],opacity:.9}}/>)}</View>
-     <Pressable accessibilityRole="button" accessibilityLabel={'Word of the Day: '+word.label} onPress={openDailyWord} style={({pressed})=>({gap:12,paddingTop:8,paddingBottom:6,opacity:pressed?.78:1})}>
-      <Text style={[d.type.eyebrow,{color:'#FFE09A'}]}>{word.kind==='scripture'?'SCRIPTURE OF THE DAY':'WORD OF THE DAY'}</Text>
-      <Text style={{fontFamily:serif,fontSize:tablet?34:26,lineHeight:tablet?46:36,color:'#FFFFFF'}}>{word.text?'“'+word.text+'”':word.label}</Text>
-      <View style={{flexDirection:'row',justifyContent:'space-between',gap:12,alignItems:'center'}}><Text style={{color:'#FFE09A',fontSize:18,fontWeight:'600',flex:1}}>{word.label}</Text><Text style={{color:'#FFFFFF',fontSize:15}}>Read ›</Text></View>
-     </Pressable>
-     <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-      {([{title:'Prayers',icon:'prayer',route:'Liturgy',tab:true},{title:'Fathers',icon:'fathers',route:'ChatWithFathers',tab:true},{title:'Spaces',icon:'temple',route:'SacredSpaces'},{title:'Journal',icon:'journal',route:'PersonalSanctuary'}] as Item[]).map(item=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={({pressed})=>({flexBasis:tablet?'21%':'43%',flexGrow:1,minHeight:48,borderRadius:24,borderWidth:1,borderColor:'rgba(215,234,255,.48)',overflow:'hidden',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,opacity:pressed?.7:1})}><GlassBackdrop radius={24} tone="hero"/>{icon(item.icon,20,item.route==='Liturgy'?'#88EACD':item.route==='ChatWithFathers'?'#E2C5FF':item.route==='SacredSpaces'?'#FFE09A':'#B4D5FF')}<Text style={{color:'#FFFFFF',fontSize:14,fontWeight:'600'}}>{item.title}</Text></Pressable>)}
-     </View>
+   <View style={{borderRadius:28,borderCurve:'continuous',overflow:'hidden',backgroundColor:c.hero,borderWidth:1,borderColor:c.heroLine}}>
+    <Image source={require('../../assets/images/original-banner.webp')} resizeMode="cover" style={{width:'100%',height:tablet?200:142}} accessible={false}/>
+    <View style={{padding:tablet?26:18,gap:8,alignItems:'center'}}>
+     <Text style={[d.type.eyebrow,{color:'#F4CB70',textAlign:'center'}]}>{date.toUpperCase()}</Text>
+     <Text style={[d.type.display,{color:c.onHero,textAlign:'center',fontSize:tablet?40:32,lineHeight:tablet?49:40}]}>{greeting}</Text>
+     <Text style={{...d.type.supporting,color:'#E2D1AF',textAlign:'center'}}>Early Church wisdom for daily life</Text>
     </View>
    </View>
-   {word.kind==='book'&&<Pressable accessibilityRole="button" accessibilityLabel={'Scripture of the day: '+verse.label} onPress={()=>open(actions[0])} style={({pressed})=>({borderRadius:26,borderWidth:1,borderColor:c.border,overflow:'hidden',padding:20,gap:10,opacity:pressed?.76:1})}>
-    <GlassBackdrop radius={26}/>
-    <View style={{flexDirection:'row',alignItems:'center',gap:10}}>{icon('book',23)}<Text style={[d.type.eyebrow,{color:c.gold,flex:1}]}>SCRIPTURE OF THE DAY</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></View>
-    <Text style={[d.type.section,{color:c.text}]}>{verse.label}</Text>
-    {!!verse.text&&<Text style={{fontFamily:serif,color:c.text,fontSize:19,lineHeight:28}}>{verse.text}</Text>}
-   </Pressable>}
+   <Pressable accessibilityRole="button" accessibilityLabel={'Open Patristic Mystic Word: '+tip.title} onPress={showTip} style={({pressed})=>({borderRadius:28,borderCurve:'continuous',overflow:'hidden',borderWidth:1,borderColor:c.heroLine,backgroundColor:c.hero,opacity:pressed?.78:1})}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:16,padding:20}}>
+     <View style={{flex:1,gap:8}}><Text style={[d.type.eyebrow,{color:'#F4CB70'}]}>DAILY WORD · REFLECTION</Text><Text style={[d.type.title,{color:c.onHero}]}>Patristic Mystic Word</Text><Text style={{...d.type.section,color:'#F4CB70',fontStyle:'italic'}}>{tip.title}</Text><View style={{alignSelf:'flex-start',borderRadius:22,borderWidth:1,borderColor:'#B88B43',paddingHorizontal:15,minHeight:44,justifyContent:'center',backgroundColor:'#38321E'}}><Text style={{color:'#FFF5DF',fontWeight:'600'}}>Open today's word  ›</Text></View></View>
+     {bookCover?<ActualBookCover cover={bookCover} width={tablet?116:82}/>:<BrandMark size={tablet?116:76}/>}
+    </View>
+   </Pressable>
+   <View style={{flexDirection:tablet?'row':'column',gap:12}}>
+    <Pressable accessibilityRole="button" accessibilityLabel={'Word of the day: '+word.label} onPress={openDailyWord} style={({pressed})=>({flex:1,borderRadius:24,borderWidth:1,borderColor:c.border,overflow:'hidden',padding:18,gap:10,opacity:pressed?.76:1})}>
+     <GlassBackdrop radius={24}/><View style={{flexDirection:'row',alignItems:'center',gap:12}}><Image source={require('../../assets/images/fathers/paul.jpg')} resizeMode="contain" style={{width:48,height:60,borderRadius:8,backgroundColor:c.quiet}}/><View style={{flex:1}}>{label('WORD OF THE DAY')}<Text style={{...d.type.headline,color:c.text}}>{word.label}</Text></View></View>
+     <Text style={{fontFamily:serif,color:c.text,fontSize:19,lineHeight:28}}>{word.text?'“'+word.text+'”':word.label}</Text><Text style={{color:c.gold,fontWeight:'600'}}>Read the source  ›</Text>
+    </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={'Scripture of the day: '+verse.label} onPress={()=>open(actions[0])} style={({pressed})=>({flex:1,borderRadius:24,borderWidth:1,borderColor:c.border,overflow:'hidden',padding:18,gap:10,opacity:pressed?.76:1})}>
+     <GlassBackdrop radius={24}/><View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={{width:48,height:48,borderRadius:15,backgroundColor:c.raised,alignItems:'center',justifyContent:'center'}}>{icon('book',25)}</View><View style={{flex:1}}>{label('SCRIPTURE OF THE DAY')}<Text style={[d.type.section,{color:c.text}]}>{verse.label}</Text></View></View>
+     {!!verse.text&&<Text style={{fontFamily:serif,color:c.text,fontSize:19,lineHeight:28}}>{verse.text}</Text>}<Text style={{color:c.gold,fontWeight:'600'}}>Open Scripture  ›</Text>
+    </Pressable>
+   </View>
+   <View style={{gap:10}}>{heading('Your sanctuary')}
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{([{title:'Prayers',icon:'prayer',route:'Liturgy',tab:true},{title:'Fathers',icon:'fathers',route:'ChatWithFathers',tab:true},{title:'Sacred Spaces',icon:'temple',route:'SacredSpaces'},{title:'Journal',icon:'journal',route:'PersonalSanctuary'}] as Item[]).map(item=><Pressable key={item.title} accessibilityRole="button" onPress={()=>open(item)} style={({pressed})=>({flexBasis:tablet?'21%':'43%',flexGrow:1,minHeight:50,borderRadius:24,borderWidth:1,borderColor:c.border,overflow:'hidden',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,opacity:pressed?.7:1})}><GlassBackdrop radius={24}/>{icon(item.icon,20,c.gold)}<Text style={{color:c.text,fontSize:14,fontWeight:'600'}}>{item.title}</Text></Pressable>)}</View>
+   </View>
    <Pressable accessibilityRole="button" accessibilityLabel={'Listen to '+episode.title} onPress={()=>setAudio(episode)} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,padding:16,borderRadius:26,borderCurve:'continuous',overflow:'hidden',borderWidth:1,borderColor:c.border,opacity:pressed?.76:1})}>
     <GlassBackdrop radius={26}/><View style={{width:50,height:50,borderRadius:25,backgroundColor:c.crimsonWash,alignItems:'center',justifyContent:'center'}}>{icon('play',23,c.crimson)}</View>
     <View style={{flex:1,gap:4}}><Text style={[d.type.eyebrow,{color:c.crimson}]}>FEATURED TEACHING</Text><Text style={[d.type.section,{color:c.text}]}>{episode.title}</Text><Text style={[d.type.supporting,{color:c.muted}]}>{episode.minutes} min · Original ministry recording</Text></View>
@@ -337,5 +348,6 @@ function Dashboard({navigation}:any){
    {collectionRows(collections[category])}
   </>}
  {audio&&<AudioPlayer key={audio.id} episode={audio} onClose={()=>setAudio(null)}/>}
+ <PatristicWordModal visible={focused&&wordOpen} word={dailyPrompt||tip} onClose={()=>setWordOpen(false)} onSource={readTipFather} onBook={readTipBook}/>
  </Animated.ScrollView>;
 }
