@@ -1,5 +1,5 @@
 import {parseAudiobook,isCompleteBook,type Audiobook} from './audiobook';
-import {canonicalBook,isNewTestament,ntChapterCount} from './scriptureBooks';
+import {canonicalBook,isNewTestament,ntChapterCount,ntOsisBook} from './scriptureBooks';
 import type {Corpus,TVTDetail} from './scriptureCorpus';
 
 export type PrivateLibrary={book:Audiobook;verses:Corpus[string];details:Record<string,TVTDetail>};
@@ -20,7 +20,7 @@ export function parseTVTExport(t:any):Pick<PrivateLibrary,'verses'|'details'>{
  for(const b of t.books){
   if(!b||typeof b.usfm!=='string'||typeof b.osis!=='string'||!b.osis.trim())throw Error('Invalid TVT book metadata.');
   const code=canonicalBook(b.usfm);
-  if(!isNewTestament(code)||verses[code]||byOsis.has(b.osis)||b.chapters!==ntChapterCount(code))throw Error('Invalid TVT book.');
+  if(!isNewTestament(code)||ntOsisBook(b.osis)!==code||verses[code]||byOsis.has(b.osis)||b.chapters!==ntChapterCount(code))throw Error('Invalid TVT book.');
   verses[code]={};byOsis.set(b.osis,{code,chapters:b.chapters});
  }
  const ids=new Set<string>();
