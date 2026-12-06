@@ -45,7 +45,7 @@ function ActualBookCover({cover,width=160}:{cover?:string|null;width?:number}){
  const recovered=useImportedBookCover(),chosen=recovered||(validCover(cover)?cover:null);
  const [image,setImage]=useState<{cover:string;uri:string}|null>(null),[failed,setFailed]=useState<string|null>(null);
  useEffect(()=>{let live=true;if(chosen){void localCover(chosen).then(uri=>{if(live)setImage({cover:chosen,uri});}).catch(()=>{if(live)setImage({cover:chosen,uri:chosen});});}return()=>{live=false;};},[chosen]);
- const uri=image?.cover===chosen?image.uri:null;
+ const uri=image&&image.cover===chosen?image.uri:null;
  const usable=!!uri&&failed!==uri;
  return <View style={{width,aspectRatio:850/1232,alignSelf:'center',borderRadius:5,overflow:'hidden',backgroundColor:'#262B22',borderWidth:1,borderColor:'#A68A52'}}>
  {usable?<Image key={uri} source={{uri:uri!}} resizeMode="contain" accessibilityLabel="Official cover of A House Not Made With Hands, by Alberto Carlesimo" onError={()=>{if(uri!==chosen&&chosen){setImage({cover:chosen,uri:chosen});}else setFailed(uri);}} style={{width:'100%',height:'100%'}}/>:<View style={{flex:1,justifyContent:'center',alignItems:'center',padding:10,gap:8}}><Text style={{color:'#E4C88B',fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:Math.max(13,width*.085),textAlign:'center'}}>A House Not Made With Hands</Text><Text style={{color:'#CEB98C',fontSize:11,textAlign:'center'}}>{chosen&&(!uri||usable)?'Opening artwork…':'Cover unavailable'}</Text></View>}
