@@ -45,3 +45,10 @@ Prior account candidate workflow 47696540842: [{"id":146230695349,"status":"comp
 - 5106e59 shares station references between regular and immersive screens, displays theology separately in immersive view, closes modal for linked readings, respects reduced motion, rejects malformed study progress and verifies local write/readback, offers recovery.
 - 7e9fa24 improves the illustrative Tabernacle diagram: courtyard gate screen colors and four posts (Exodus 27:13–16), twelve bread elements in two groups (Leviticus 24:5–6), zoom background. This is schematic, not surveyed geometry, not photorealistic. Existing artwork and photographic panoramas retained. No new photorealistic assets or free-walking models.
 - fd53acb adds three source-wiring regression tests; workflow [{"id":47696847451,"status":"in_progress","conclusion":null}]. Verify latest CI, then device-test station navigation, reduced motion, rotation and zoom, progress restoration, source links, and photo panoramas. Realistic 3D assets and historical/source review remain outstanding. No release, paid build or production backend changes.
+
+## Premium responsive refinement
+Prior Sacred Spaces workflow 47696847451: [{"id":146231667477,"status":"completed","conclusion":"success"}].
+- 3c727f6 removes Daily Bread verse truncation, includes full verse in accessible button label, stacks selected controls at large text sizes/narrow widths, preserves original art and typography.
+- ba085aa bounds carousel geometry against current window dimensions and ignores fractional layout jitter, preserving gesture behavior.
+- ac38cef reuses unchanged flattened theme style objects and stacks dashboard widgets when necessary. No palette or logo changes.
+- 3701cb2 adds four source regression checks; workflow [{"id":47697156063,"status":"in_progress","conclusion":null}]. Verify latest CI and device behavior at default and large Dynamic Type, portrait/landscape rotation, carousel selection, Daily Bread wrapping, and six-tab gestures. No measured FPS or device rendering claims. No build charges, merge or submission.
