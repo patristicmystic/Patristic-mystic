@@ -19,11 +19,10 @@ type Entry={
 
 type WordTag=[string,string,string];
 
-const dictionary:Record<string,Entry>=
- require('../data/strongs-greek.json');
-
-const morphology:Record<string,WordTag[]>=
- require('../data/greekMorphology.json');
+let dictionary:Record<string,Entry>|undefined;
+let morphology:Record<string,WordTag[]>|undefined;
+function lexicon(){return dictionary??=require('../data/strongs-greek.json');}
+function morphologyIndex(){return morphology??=require('../data/greekMorphology.json');}
 
 function norm(value:string){
  return value.normalize('NFD')
@@ -38,7 +37,7 @@ function lookup(word:string){
  if(!lemmaIndex){
   lemmaIndex={};
 
-  for(const [id,entry] of Object.entries(dictionary)){
+  for(const [id,entry] of Object.entries(lexicon())){
    const key=norm(entry.lemma||'');
    if(key)(lemmaIndex[key]??=[]).push(id);
   }
@@ -157,6 +156,8 @@ export default function GreekStudyVerse({
  }|null>(null);
 
  const greek=String(edition).includes('Greek');
+ // English reading does not need Greek tokenization or a per-verse modal.
+ if(!greek)return <TextComponent {...props} selectable={selectable}>{children??text}</TextComponent>;
 
  const parts=String(text).split(
   /([\u0370-\u03ff\u1f00-\u1fff\u0300-\u036f]+)/g
@@ -168,7 +169,7 @@ export default function GreekStudyVerse({
   book,chapter,verseNumber
  ].join(':');
 
- const tagged=morphology[reference];
+ const tagged=morphologyIndex()[reference];
 
  // Grammatical data are shown only when
  // the complete normalized verse matches.
@@ -250,7 +251,7 @@ export default function GreekStudyVerse({
     }}>{active.word}</RNText>
 
     {active.ids.map(id=>{
-     const entry=dictionary[id];
+     const entry=lexicon()[id];
 
      return <View key={id} style={{
       backgroundColor:c.panel,
