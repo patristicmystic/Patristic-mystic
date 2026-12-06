@@ -1,5 +1,7 @@
 
-import React,{useState,useEffect,useRef} from 'react';
+import React,{useState,useEffect,useRef,useLayoutEffect} from 'react';
+import {useIsFocused} from '@react-navigation/native';
+import {useEdgeBack} from '../components/EdgeBack';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
 import {useAuth,api,accessToken} from '../auth/Auth';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
@@ -143,7 +145,11 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
     .includes(query.toLowerCase())
  );
 
- return <Page>
+ const focused=useIsFocused();
+ const localBack=section==='write'||!!deleting||backup;
+ useLayoutEffect(()=>{navigation.setOptions({gestureEnabled:!localBack});return()=>navigation.setOptions({gestureEnabled:true});},[navigation,localBack]);
+ const edge=useEdgeBack(focused&&localBack,()=>{if(busy)return;if(deleting){setDeleting(null);return;}if(section==='write'){setSection('journal');return;}if(backup)setBackup(false);});
+ return <Page edgeHandlers={edge}>
   <View style={{gap:8}}>
    <Text style={S.eyebrow}>PRAYER · REFLECTION · STUDY</Text>
    <Text accessibilityRole="header" style={[d.type.display,{color:c.text}]}>My Sanctuary</Text>
