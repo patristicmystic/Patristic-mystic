@@ -16,7 +16,7 @@ test('Fathers gallery resolves explicit authors and dialogue mounts one selected
 });
 test('sacred study location is account scoped and restored without overriding an active choice',()=>{
  const s=read('src/screens/SacredSpacesScreen.tsx'),a=read('src/screens/MinistryScreens.tsx');
- assert.ok(s.includes("'pm.sacred.location.v1.'+owner")&&s.includes('!live||touched.current||!raw')&&s.includes('spaces[i].stops.findIndex'));
+ assert.ok(s.includes("'pm.sacred.location.v1.'+owner")&&s.includes('if(!live)return;if(raw)')&&s.includes('if(!touched.current){setSpaceRaw(i);setStationRaw(j);}')&&s.includes('spaces[i].stops.findIndex'));
  assert.ok(s.includes('if(!locationReady)return')&&s.includes('Continue guided study')&&s.includes('nextUnstudied'));
  assert.ok(a.includes("'pm.sacred.location.v1.'")&&s.includes('Schematic floor plan · not to scale.'));
 });
