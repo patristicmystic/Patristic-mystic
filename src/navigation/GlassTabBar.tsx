@@ -10,6 +10,7 @@ const labels=['Today','Bible','Book','Prayer','Fathers','Account'];
 const iconColors=['#F4CB70','#91C6E7','#F0AD8C','#B8D99C','#D6B4E8','#C4D0DB'];
 const iconWashes=['#48391D','#263D4C','#4B3027','#30462B','#42324B','#303D43'];
 const limit=(n:number,max:number)=>Math.min(max,Math.max(0,n));
+const StableGlassBackdrop=React.memo(GlassBackdrop);
 
 // A single glass lens tracks the finger across the six destinations.
 // Only release commits a navigation action, so moving across tabs does not
@@ -47,7 +48,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
   onPanResponderMove:(_,g)=>{if(g.numberActiveTouches>1)cancelled.current=true;if(cancelled.current)return;const p=position(g.moveX);if(p===null)return;lens.setValue(p);const index=Math.round(p);setHover(previous=>previous===index?previous:index);},
   onPanResponderTerminationRequest:()=>true,
   onPanResponderTerminate:resetDrag,
-  onPanResponderRelease:(_,g)=>{const p=position(g.moveX);if(cancelled.current||p===null||Math.abs(g.dx)<=7||Math.abs(g.dx)<=Math.abs(g.dy)*1.3){resetDrag();return;}const index=Math.round(p);drag.current=false;setHover(null);settle(index);select(index);}
+  onPanResponderRelease:(_,g)=>{const p=position(g.moveX);if(cancelled.current||p===null||Math.abs(g.dx)<=7||Math.abs(g.dx)<=Math.abs(g.dy)*1.3){resetDrag();return;}const index=Math.round(p);drag.current=false;setHover(null);select(index);}
  })).current;
  if(hidden&&hideOnKeyboard)return null;
  const count=routes.length||6,slot=width/count;
@@ -56,7 +57,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const size=slot<58?21:23;
  const labelStyle=StyleSheet.flatten(options.tabBarLabelStyle)||{};
  return <Animated.View style={[style,{height:barHeight,overflow:'visible',paddingHorizontal:4,paddingVertical:4,position:'relative'}]}>
-  <GlassBackdrop radius={30}/>
+  <StableGlassBackdrop radius={30}/>
   <View ref={row} collapsable={false} onLayout={e=>{setWidth(e.nativeEvent.layout.width);row.current?.measureInWindow(x=>{if(Number.isFinite(x))origin.current=x;})}} {...pan.panHandlers} style={{flex:1,flexDirection:'row',position:'relative'}}>
    {(current>=0||hover!==null)&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:c.raised,borderWidth:1,borderColor:c.heroLine,transform:[{translateX:Animated.multiply(lens,slot)}]}}><View style={{...StyleSheet.absoluteFill,backgroundColor:c.amberWash,opacity:reduceTransparency?1:dark?.68:.78,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:dark?'#C2A36B':'#FFF9EC'}}/></Animated.View>}
    {routes.map((route,index)=>{
