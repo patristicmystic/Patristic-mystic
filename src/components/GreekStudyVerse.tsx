@@ -145,7 +145,7 @@ export default function GreekStudyVerse(props:any){
 }
 function InteractiveGreekVerse({
  text,edition,book,chapter,verseNumber,
- TextComponent,children,selectable,showVerseNumber=true,...props
+ TextComponent,children,selectable,showVerseNumber=true,inlineStudy=false,...props
 }:any){
 
  const {colors:c}=useAppearance();
@@ -181,58 +181,7 @@ function InteractiveGreekVerse({
  let position=0;
 
  const serif=Platform.OS==='ios'?'Georgia':'serif';
-
- return <>
-
-  <TextComponent
-   {...props}
-   selectable={greek?false:selectable}>
-
-   {greek?<>
-    {showVerseNumber?String(verseNumber)+'  ':null}
-
-    {parts.map((part,i)=>{
-     if(!norm(part))return part;
-
-     const index=position++;
-
-     return <RNText key={i}
-      onPress={()=>{
-       const tag=contextualTag(index);
-
-       setActive({
-        word:part,
-        ids:tag?[tag[1]]:lookup(part),
-        tag:tag?.[2]
-       });
-      }}
-      accessibilityRole="button">
-      {part}
-     </RNText>;
-    })}
-   </>:children}
-
-  </TextComponent>
-
-  {active&&<Modal
-   visible
-   animationType="slide"
-   presentationStyle={
-    Platform.OS==='ios'?'pageSheet':'fullScreen'
-   }
-   onRequestClose={()=>setActive(null)}>
-
-   <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}><SafeAreaView style={{flex:1,backgroundColor:c.background}}>
-   <ScrollView
-    style={{
-     flex:1,backgroundColor:c.background
-    }}
-    contentContainerStyle={{
-     padding:24,paddingBottom:60,
-     gap:18,width:'100%',
-     maxWidth:760,alignSelf:'center'
-    }}>
-
+ const studyDetails=active?<View style={{gap:16}}>
     <Pressable
      accessibilityRole="button"
      onPress={()=>setActive(null)}
@@ -293,7 +242,7 @@ function InteractiveGreekVerse({
        }}>{entry.derivation}</RNText>
       </>}
 
-      <Pressable
+      {!inlineStudy&&<Pressable
        accessibilityRole="button"
        onPress={()=>{
         research(id);
@@ -305,7 +254,7 @@ function InteractiveGreekVerse({
        <RNText style={{
         color:c.gold,fontWeight:'600'
        }}>Explore related research ›</RNText>
-      </Pressable>
+      </Pressable>}
 
      </View>;
     })}
@@ -344,7 +293,7 @@ function InteractiveGreekVerse({
 
     </View>
 
-    <Pressable
+    {!inlineStudy&&<Pressable
      accessibilityRole="button"
      onPress={()=>{
       research(active.word);
@@ -358,7 +307,7 @@ function InteractiveGreekVerse({
       textAlign:'center',
       fontWeight:'600'
      }}>Find this word in Scripture</RNText>
-    </Pressable>
+    </Pressable>}
 
     <RNText style={{
      color:c.muted,fontSize:12,lineHeight:20
@@ -370,6 +319,62 @@ function InteractiveGreekVerse({
      Definitions: Open Scriptures Strong's
      Greek Dictionary, CC BY-SA.
     </RNText>
+
+ </View>:null;
+
+ return <>
+
+  <TextComponent
+   {...props}
+   selectable={greek?false:selectable}>
+
+   {greek?<>
+    {showVerseNumber?String(verseNumber)+'  ':null}
+
+    {parts.map((part,i)=>{
+     if(!norm(part))return part;
+
+     const index=position++;
+
+     return <RNText key={i}
+      onPress={()=>{
+       const tag=contextualTag(index);
+
+       setActive({
+        word:part,
+        ids:tag?[tag[1]]:lookup(part),
+        tag:tag?.[2]
+       });
+      }}
+      accessibilityRole="button">
+      {part}
+     </RNText>;
+    })}
+   </>:children}
+
+  </TextComponent>
+
+  {active&&inlineStudy&&<View style={{gap:10,marginTop:12,paddingTop:12,borderTopWidth:1,borderColor:c.border}}>{studyDetails}</View>}
+  {active&&!inlineStudy&&<Modal
+   visible
+   animationType="slide"
+   presentationStyle={
+    Platform.OS==='ios'?'pageSheet':'fullScreen'
+   }
+   onRequestClose={()=>setActive(null)}>
+
+   <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}><SafeAreaView style={{flex:1,backgroundColor:c.background}}>
+   <ScrollView
+    style={{
+     flex:1,backgroundColor:c.background
+    }}
+    contentContainerStyle={{
+     padding:24,paddingBottom:60,
+     gap:18,width:'100%',
+     maxWidth:760,alignSelf:'center'
+    }}>
+
+    {studyDetails}
 
    </ScrollView>
    </SafeAreaView></SafeAreaProvider>
