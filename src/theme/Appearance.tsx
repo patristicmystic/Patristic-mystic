@@ -43,6 +43,7 @@ export function AppearanceProvider({children}:{
 }){
  const system=RN.useColorScheme();
  const [mode,setMode]=useState<Mode>('dark');
+ const appearanceWrites=React.useRef(Promise.resolve());
  const [ready,setReady]=useState(false);
  const [reduceTransparency,setReduceTransparency]=useState(true);
  useEffect(()=>{if(RN.Platform.OS!=='ios')return;let alive=true;RN.AccessibilityInfo.isReduceTransparencyEnabled().then(v=>{if(alive)setReduceTransparency(v)}).catch(()=>{});const sub=RN.AccessibilityInfo.addEventListener('reduceTransparencyChanged',setReduceTransparency);return()=>{alive=false;sub.remove()};},[]);
@@ -61,7 +62,7 @@ export function AppearanceProvider({children}:{
 
  const change=useCallback((next:Mode)=>{
   setMode(next);
-  AsyncStorage.setItem('pm.appearance.v1',next)
+  appearanceWrites.current=appearanceWrites.current.catch(()=>{}).then(()=>AsyncStorage.setItem('pm.appearance.v1',next))
    .catch(()=>RN.Alert.alert('Appearance',
     'Unable to save preference.'));
  },[]);
@@ -114,15 +115,20 @@ const borders=[
 ];
 
 const semanticColors=new WeakMap<object,Set<string>>();
+// Cache registered, immutable StyleSheet IDs per palette. Dynamic styles are still adapted each render.
+const registeredStyles=new WeakMap<object,Map<number,any>>();
 function paletteColors(c:typeof palettes.dark){let found=semanticColors.get(c);if(!found){found=new Set(Object.values(c).map(color=>color.toLowerCase()));semanticColors.set(c,found);}return found;}
 function adapt(style:any,c:typeof palettes.dark):any{
  if(typeof style==='function')
   return (state:any)=>adapt(style(state),c);
 
+ const registered=typeof style==='number';let cache=registeredStyles.get(c);
+ if(registered&&!cache){cache=new Map();registeredStyles.set(c,cache);}
+ if(registered&&cache?.has(style))return cache.get(style);
  const flat=RN.StyleSheet.flatten(style);
  if(!flat)return style;
 
- return Object.fromEntries(
+ const result=Object.fromEntries(
   Object.entries(flat).map(([key,value])=>{
    if(typeof value!=='string')return [key,value];
    const v=value.toLowerCase();
@@ -155,6 +161,8 @@ function adapt(style:any,c:typeof palettes.dark):any{
    return [key,value];
   })
  );
+ if(registered)cache?.set(style,result);
+ return result;
 }
 
 function themed(Component:any){
@@ -184,7 +192,7 @@ export const KeyboardAvoidingView=themed(RN.KeyboardAvoidingView) as unknown as 
 
 // Use the platform glass material on supported iOS devices. Keep the fallback
 // legible, with a quiet gradient and highlight rather than a heavy opaque card.
-export function GlassBackdrop({radius=26,tone='surface'}:{radius?:number;tone?:'surface'|'hero'}={}){
+export const GlassBackdrop=React.memo(function GlassBackdrop({radius=26,tone='surface'}:{radius?:number;tone?:'surface'|'hero'}={}){
  const {dark,colors:c,reduceTransparency}=useAppearance();
  const hero=tone==='hero';
  const style={position:'absolute' as const,top:0,right:0,bottom:0,left:0,borderRadius:radius};
@@ -202,7 +210,7 @@ export function GlassBackdrop({radius=26,tone='surface'}:{radius?:number;tone?:'
   </DashboardSvg>}
   <RN.View style={[style,{borderTopWidth:RN.StyleSheet.hairlineWidth,borderColor:darkGlass?'rgba(251,221,153,.38)':'rgba(255,255,255,.90)'}]}/>
  </RN.View>;
-}
+});
 
 export function AppearancePicker(){
  const {mode,change,colors:c,ready}=useAppearance();
