@@ -33,4 +33,4 @@ if(require.main===module){
  if(!filename){console.log('No combined library found. Checking separate private source files next.');}
  else {const result=args.includes('--check')?splitLibrary(fs.readFileSync(filename,'utf8')):install(root,filename,args.includes('--replace'));console.log('Verified private library: '+result.sections+' book sections; '+result.verses+' TVT verses.');}
 }
-module.exports={splitLibrary,install};
+module.exports={splitLibrary,install,load};
