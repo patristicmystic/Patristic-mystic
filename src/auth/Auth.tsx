@@ -57,9 +57,10 @@ export async function api(
   }
 
   const controller = new AbortController();
-  const timeout = path.startsWith('/auth/')
-    ? setTimeout(() => controller.abort(), 12000)
-    : undefined;
+  // Bound slow reads and beta community actions. A timed-out write is not
+  // assumed to have failed; the caller must refresh before trying again.
+  const deadline = path.startsWith('/auth/') ? 12000 : method === 'GET' || path.startsWith('/rest/v1/pm_circle_') ? 20000 : undefined;
+  const timeout = deadline === undefined ? undefined : setTimeout(() => controller.abort(), deadline);
 
   try {
     const res = await fetch(url + path, {
