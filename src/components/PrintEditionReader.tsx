@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Alert,BackHandler,Image,Pressable,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {BackHandler,Image,Pressable,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 import {File,Paths} from 'expo-file-system';
@@ -13,6 +13,7 @@ const COUNT=294, WIDTH=720, HEIGHT=1044, LIMIT=55_000_000;
 const SOURCE='ddcaef8ff57eeb449579cc20f43c03fc6cb5000346cc3fc44373bcc20ac102d6';
 const SLOT_KEY='pm.print.edition.slot.v1.'+SOURCE;
 type Slot='a'|'b';
+let installationActive=false;
 type PrintPackage={format:'pm-print-edition-v1';title:string;edition:string;sourceSha256:string;width:number;height:number;pages:string[]};
 const root=(slot:Slot)=>new File(Paths.document,'pm-print-v1-'+slot).uri+'/';
 const pageUri=(slot:Slot,page:number)=>root(slot)+'page-'+String(page).padStart(3,'0')+'.jpg';
@@ -39,7 +40,7 @@ export default function PrintEditionReader({owner,onClose,onJump}:{owner:string;
  useEffect(()=>{if(!focused)return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(lock.current)return true;if(contents)setContents(false);else onClose();return true;});return()=>sub.remove();},[focused,contents,onClose]);
  function move(n:number){if(!ready||!slot||lock.current||!Number.isFinite(n))return;const next=clamp(n);pageRef.current=next;setPage(next);setEntry(String(next));setBroken(false);setContents(false);onJump?.();writeQueue.current=writeQueue.current.catch(()=>{}).then(()=>AsyncStorage.setItem(positionKey,String(next))).catch(()=>{if(alive.current)setNotice('Could not save your print reading position.');});}
  async function install(){
-  if(lock.current)return;lock.current=true;setBusy(true);setStage(0);setNotice('');
+  if(lock.current||installationActive){setNotice('A print edition import is already in progress.');return;}lock.current=true;installationActive=true;setBusy(true);setStage(0);setNotice('');
   let target:Slot|null=null,committed=false;
   try{
    const result=await DocumentPicker.getDocumentAsync({type:'*/*',copyToCacheDirectory:true});
@@ -53,15 +54,16 @@ export default function PrintEditionReader({owner,onClose,onJump}:{owner:string;
     const uri=pageUri(target,i+1);
     await writeAsStringAsync(uri,pack.pages[i],{encoding:EncodingType.Base64});
     const info=await getInfoAsync(uri);
-    if(!info.exists||info.isDirectory||info.size<=0)throw Error('Could not save print page '+(i+1)+'.');
-    if((i+1)%10===0||i===COUNT-1)setStage(i+1);
+    const expectedBytes=pack.pages[i].length/4*3-(pack.pages[i].endsWith('==')?2:pack.pages[i].endsWith('=')?1:0);
+    if(!info.exists||info.isDirectory||info.size!==expectedBytes)throw Error('Could not save print page '+(i+1)+'.');
+    if(alive.current&&((i+1)%10===0||i===COUNT-1))setStage(i+1);
    }
    await writeAsStringAsync(manifest(target),JSON.stringify({sourceSha256:SOURCE,count:COUNT}));
    if(!alive.current)throw Error('Import interrupted.');
    await AsyncStorage.setItem(SLOT_KEY,target);committed=true;
    if(alive.current){setSlot(target);setBroken(false);setNotice('All 294 print pages are installed for offline reading.');}
   }catch(e){if(target&&!committed)await deleteAsync(root(target),{idempotent:true}).catch(()=>{});if(alive.current)setNotice(e instanceof Error?e.message:'Unable to install print edition.');}
-  finally{lock.current=false;if(alive.current)setBusy(false);}
+  finally{lock.current=false;installationActive=false;if(alive.current)setBusy(false);}
  }
  const action=(label:string,fn:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} onPress={fn} style={{minHeight:44,paddingHorizontal:10,justifyContent:'center',opacity:disabled?.4:1}}><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;
  const displayWidth=Math.min(650,Math.max(1,width-48));
