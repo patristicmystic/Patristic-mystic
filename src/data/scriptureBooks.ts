@@ -19,3 +19,25 @@ export function ntCrossReference(reference:string){
  const label=bibleBookName(book)+' '+chapter+':'+verse+(endBook?endBook===osis&&endChapter===chapter?'–'+endVerse:' – '+bibleBookName(ntOsis[endBook]||endBook)+' '+endChapter+':'+endVerse:'');
  return {book,chapter,verse,label};
 }
+
+
+// Parse explicit chapter:verse references from trusted book names, preserving a
+// numbered book and semicolon shorthand (e.g. Hebrews 9:11–14; 10:19–25).
+export type StudyReference={book:string;chapter:string;verse:string;endVerse:string};
+export function studyReferences(input:string):StudyReference[]{
+ const names=[...new Set([...Object.values(labels),...Object.keys(labels),...Object.keys(aliases)])].sort((a,b)=>b.length-a.length);
+ const named=new RegExp('\\b('+names.map(n=>n.replace(/ +/g,'\\s+')).join('|')+')\\s+(\\d{1,3}):(\\d{1,3})(?:\\s*[-–—]\\s*(\\d{1,3}))?\\b','gi');
+ const result:StudyReference[]=[];
+ let previousBook:string|undefined;
+ for(const segment of input.split(';')){
+  const hits=Array.from(segment.matchAll(named));
+  if(hits.length){
+   for(const m of hits){const book=findBook(m[1].replace(/\s+/g,' '));if(!book)continue;previousBook=book;const last=m[4]||m[3];if(Number(m[2])<1||Number(m[3])<1||Number(last)<Number(m[3]))continue;result.push({book,chapter:m[2],verse:m[3],endVerse:last});}
+  }else{
+   const m=segment.trim().match(/^(\d{1,3}):(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?$/);
+   if(m&&previousBook&&Number(m[1])>0&&Number(m[2])>0&&Number(m[3]||m[2])>=Number(m[2]))result.push({book:previousBook,chapter:m[1],verse:m[2],endVerse:m[3]||m[2]});
+   else previousBook=undefined;
+  }
+ }
+ return result;
+}
