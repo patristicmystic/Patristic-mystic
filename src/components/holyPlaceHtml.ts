@@ -6,7 +6,7 @@ const send=s=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(s
 try{
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas');
 const era='${variant}',first=era==='solomon',temple=era!=='tabernacle',half=temple?5:2.5,length=temple?20:10,ceiling=first?15:temple?24:5,entry=length-1.8;
-let yaw=0,pitch=0,camera=[0,1.6,entry],zoom=1,frame=0,faces=[];
+let yaw=0,pitch=0,camera=[0,1.6,entry],zoom=1,frame=0,faces=[],reportedReady=false;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const add=(points,color,detail=0)=>faces.push({points,color,detail});
 function box(x,y,z,w,h,d,color){const a=x-w/2,b=x+w/2,c=y-h/2,e=y+h/2,f=z-d/2,g=z+d/2;
@@ -25,7 +25,8 @@ for(let z=0;z<length;z+=.5){
  box(-half,ceiling/2,z,.13,ceiling,.5,wall);box(half,ceiling/2,z,.13,ceiling,.5,wall);box(0,ceiling-.02,z,half*2,.06,.5,first?[126,81,38]:temple?[126,98,61]:[85,54,57]);
 }
 for(let z=.25;z<length;z+=temple?1:.5){box(-half+.11,ceiling/2,z,.05,ceiling,.035,gold);box(half-.11,ceiling/2,z,.05,ceiling,.035,gold);}
-for(let x=-half;x<half;x+=.5)for(let z=0;z<length;z+=.5){const n=Math.round(8*Math.sin(x*8+z*3));add([[x,0,z],[x+.5,0,z],[x+.5,0,z+.5],[x,0,z+.5]],first?[145+n,105,48]:temple?[149+n,134,107]:[115+n,91,63],.8);}
+const tile=temple?1:.5;
+for(let x=-half;x<half;x+=tile)for(let z=0;z<length;z+=tile){const n=Math.round(8*Math.sin(x*8+z*3));add([[x,0,z],[x+tile,0,z],[x+tile,0,z+tile],[x,0,z+tile]],first?[145+n,105,48]:temple?[149+n,134,107]:[115+n,91,63],.8);}
 if(first){
 // Kings describes carved, gold-covered surfaces and inner doors. Abstract relief motifs, not recovered designs.
 for(let side of [-1,1])for(let z=1;z<length;z+=2){let x=side*(half-.15);tube([x,1.2,z],[x,3.8,z],.04,gold,6);for(let k=0;k<4;k++){tube([x,2.5+k*.32,z],[x,2.95+k*.32,z-.42],.045,gold,6);tube([x,2.5+k*.32,z],[x,2.95+k*.32,z+.42],.045,gold,6);}}
@@ -56,9 +57,9 @@ let clipped=[];for(let i=0;i<pts.length;i++){let a=pts[i],b=pts[(i+1)%pts.length
 if(clipped.length<3)continue;let depth=clipped.reduce((sum,p)=>sum+p[2],0)/clipped.length;polys.push({pts:clipped.map(p=>[W/2+f*p[0]/p[2],H/2-f*p[1]/p[2]]),depth,face});}
 polys.sort((a,b)=>b.depth-a.depth);for(const {pts,depth,face} of polys){let k=(face.detail||1)*clamp(1.07-depth*.029,.68,1);ctx.fillStyle='rgb('+face.color.map(n=>Math.round(clamp(n*k,0,255))).join(',')+')';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.45;ctx.stroke();}
 let vignette=ctx.createRadialGradient(W/2,H*.46,Math.min(W,H)*.2,W/2,H*.5,Math.max(W,H)*.75);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.52)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);}
-function request(){if(!frame)frame=requestAnimationFrame(draw);}
+function request(){if(!frame)frame=requestAnimationFrame(()=>{try{draw();if(!reportedReady&&canvas.width>0&&canvas.height>0){reportedReady=true;send('ready');}}catch{frame=0;send('error');}});}
 let pointer=null;canvas.addEventListener('pointerdown',e=>{if(pointer)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;yaw=clamp(yaw+(e.clientX-pointer.x)*.004,-1.12,1.12);pitch=clamp(pitch+(e.clientY-pointer.y)*.004,-.52,.52);pointer.x=e.clientX;pointer.y=e.clientY;request();});for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{pointer=null;});
-window.pmHolyPlace=function(action){switch(action){case 'forward':camera[2]=Math.max(temple?4.0:3.0,camera[2]-.6);break;case 'back':camera[2]=Math.min(length-1,camera[2]+.6);break;case 'lamp':camera=[-.35,1.6,temple?11.6:6];yaw=-.42;pitch=0;break;case 'bread':camera=[.35,1.6,temple?11.6:6];yaw=.42;pitch=0;break;case 'incense':camera=[0,1.6,temple?4.2:3];yaw=pitch=0;break;case 'reset':camera=[0,1.6,entry];yaw=pitch=0;zoom=1;break;case 'in':zoom=Math.min(1.7,zoom+.15);break;case 'out':zoom=Math.max(.8,zoom-.15);break;}request();};window.addEventListener('resize',request);request();send('ready');
+window.pmHolyPlace=function(action){switch(action){case 'forward':camera[2]=Math.max(temple?4.0:3.0,camera[2]-.6);break;case 'back':camera[2]=Math.min(length-1,camera[2]+.6);break;case 'lamp':camera=[-.35,1.6,temple?11.6:6];yaw=-.42;pitch=0;break;case 'bread':camera=[.35,1.6,temple?11.6:6];yaw=.42;pitch=0;break;case 'incense':camera=[0,1.6,temple?4.2:3];yaw=pitch=0;break;case 'reset':camera=[0,1.6,entry];yaw=pitch=0;zoom=1;break;case 'in':zoom=Math.min(1.7,zoom+.15);break;case 'out':zoom=Math.max(.8,zoom-.15);break;}request();};window.addEventListener('resize',request);request();
 }catch(e){send('error');}
 })();
 </script></body></html>`;}
