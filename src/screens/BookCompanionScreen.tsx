@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useAuth} from '../auth/Auth';
 import BookAudiobook from '../components/BookAudiobook';
 import {useEdgeBack} from '../components/EdgeBack';
+import {canPopTab,popTab} from '../navigation/tabBack';
 import {useIsFocused} from '@react-navigation/native';
 import {Text,View,TextInput} from '@theme/Appearance';
 import {S,Button,Card} from './MinistryScreens';
@@ -20,7 +21,7 @@ function BookScreen({owner,request,needsTopInset,navigation}:{navigation:any;own
  React.useLayoutEffect(()=>{if(needsTopInset)return;navigation.setOptions({gestureEnabled:!localBack});return()=>navigation.setOptions({gestureEnabled:true});},[needsTopInset,navigation,localBack]);
 
  const [selected,setSelected]=useState<number|null>(null),[query,setQuery]=useState(''),[done,setDone]=useState<number[]>([]);
- const edge=useEdgeBack(()=>focused&&(!!backRef.current||(needsTopInset&&navigation.canGoBack())),()=>{if(backRef.current)backRef.current();else if(navigation.canGoBack())navigation.goBack();});
+ const edge=useEdgeBack(()=>focused&&(!!backRef.current||(needsTopInset&&canPopTab(navigation))),()=>{if(backRef.current)backRef.current();else if(needsTopInset)popTab(navigation);});
  const [loaded,setLoaded]=useState(false);const saving=useRef(false);const [notice,setNotice]=useState('');
  const key='pm.book.study.v1.'+owner;
  useEffect(()=>{let active=true;AsyncStorage.getItem(key).then(raw=>{if(!active)return;const v=raw?JSON.parse(raw):[];setDone(Array.isArray(v)?v.filter((n:unknown)=>chapters.some(c=>c.id===n)):[]);setLoaded(true);}).catch(()=>{if(active)setNotice('Unable to load study progress.');});return()=>{active=false}},[key]);
