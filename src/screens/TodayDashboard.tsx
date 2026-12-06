@@ -2,6 +2,7 @@ import {LocalHorizontalScroll} from '../navigation/TabSwipeSurface';
 
 import React,{useState,useCallback,useRef,useEffect} from 'react';
 import ActualBookCover,{useImportedBookCover} from '../components/ActualBookCover';
+import {useEpubCoverUri} from '../components/useEpubCoverUri';
 import {BrandMark} from '../components/BrandIdentity';
 import {AudioPlayer} from '../components/EarlyTeachings';
 import {earlyTeachings,type EarlyTeaching} from '../data/earlyTeachings';
@@ -102,7 +103,7 @@ const collections:Record<string,Item[]>={
 
 export default function TodayDashboard(props:any){const {session}=useAuth();return <Dashboard key={session?.user.id||'guest'} {...props}/>;}
 function Dashboard({navigation}:any){
- const {session}=useAuth();const owner=session?.user.id||'guest';const bookCover=useImportedBookCover();
+ const {session}=useAuth();const owner=session?.user.id||'guest';const bookCover=useImportedBookCover();const epubCoverUri=useEpubCoverUri();const [failedEpubCover,setFailedEpubCover]=useState<string|null>(null);const visibleEpubCover=epubCoverUri&&failedEpubCover!==epubCoverUri?epubCoverUri:null;
  const {colors:c}=useAppearance();
  const {width,fontScale}=useWindowDimensions();
  const insets=useSafeAreaInsets();
@@ -233,7 +234,7 @@ function Dashboard({navigation}:any){
     opacity:pressed?.76:1
    })}>
    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-    {item.route==='BookTab'&&bookCover?<ActualBookCover cover={bookCover} width={44}/>:<View style={{width:42,height:42,borderRadius:14,backgroundColor:sectionColor(c,item.route).wash,alignItems:'center',justifyContent:'center'}}>{icon(item.icon,24,sectionColor(c,item.route).ink)}</View>}
+    {item.route==='BookTab'&&visibleEpubCover?<Image source={{uri:visibleEpubCover}} resizeMode="contain" accessibilityLabel="Original EPUB cover" onError={()=>setFailedEpubCover(visibleEpubCover)} style={{width:44,aspectRatio:1600/2319,borderRadius:4}}/>:item.route==='BookTab'&&bookCover?<ActualBookCover cover={bookCover} width={44}/>:<View style={{width:42,height:42,borderRadius:14,backgroundColor:sectionColor(c,item.route).wash,alignItems:'center',justifyContent:'center'}}>{icon(item.icon,24,sectionColor(c,item.route).ink)}</View>}
     <Text style={{color:c.muted,fontSize:20}}>›</Text>
    </View>
    <View style={{gap:4}}>
@@ -263,7 +264,7 @@ function Dashboard({navigation}:any){
   {title:'The Fathers',detail:'Ancient Christian wisdom',icon:'fathers',route:'ChatWithFathers',tab:true},
   {title:'My Journal',detail:'Reflect and remember',icon:'journal',route:'PersonalSanctuary'}
  ];
- function openBook(mode:'Read'|'Listen'|'Study',play=false){navigation.getParent()?.navigate('BookTab',{bookRequest:{mode,play,id:Date.now()}});}
+ function openBook(mode:'Read'|'Listen'|'Study',play=false){navigation.getParent()?.navigate('BookTab',{bookRequest:{mode:mode==='Read'&&epubCoverUri?'Library':mode,play,id:Date.now()}});}
  const readingParams=last?{edition:last.edition,book:last.book.toUpperCase(),chapter:last.chapter,verse:last.verse}:{edition:verse.edition,book:verse.book,chapter:verse.chapter,verse:verse.verse};
 
  return <GestureDetector gesture={drawerEdge}><View collapsable={false} style={{flex:1}}><Animated.ScrollView {...(page==='Today'?{}:dashboardBack)} ref={scrollRef} style={{flex:1,backgroundColor:c.background}} directionalLockEnabled
@@ -318,7 +319,7 @@ function Dashboard({navigation}:any){
     <View style={{gap:d.space.md,borderRadius:d.radius.hero,borderWidth:1,borderColor:c.border,overflow:'hidden',padding:d.space.base}}>
      <GlassBackdrop radius={d.radius.hero}/>
      <View style={{flexDirection:'row',alignItems:'center',gap:d.space.base}}>
-      {bookCover?<ActualBookCover cover={bookCover} width={82}/>:<View style={{width:82,height:112,borderRadius:8,backgroundColor:c.raised,alignItems:'center',justifyContent:'center'}}>{icon('book',32)}</View>}
+      {visibleEpubCover?<Image source={{uri:visibleEpubCover}} resizeMode="contain" accessibilityLabel="Original EPUB cover" onError={()=>setFailedEpubCover(visibleEpubCover)} style={{width:82,aspectRatio:1600/2319,borderRadius:5}}/>:bookCover?<ActualBookCover cover={bookCover} width={82}/>:<View style={{width:82,height:112,borderRadius:8,backgroundColor:c.raised,alignItems:'center',justifyContent:'center'}}>{icon('book',32)}</View>}
       <View style={{flex:1,gap:6}}>{label('THE BOOK')}<Text style={[d.type.section,{color:c.text}]}>A House Not Made With Hands</Text><Text style={[d.type.supporting,{color:c.muted}]}>From Adam to Christ · Alberto Carlesimo</Text></View>
      </View>
      <View style={{flexDirection:'row',gap:d.space.sm}}>
