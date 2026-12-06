@@ -43,5 +43,59 @@
     "reference": "Epistle to Diognetus 9 · ANF I",
     "text": "He gave His own Son as a ransom for us, the holy One for transgressors, the blameless One for the wicked",
     "reflection": "The anonymous writer contrasts God's mercy with our unrighteousness. Salvation begins with God's gracious initiative."
+  },
+  {
+    "id": "clement-repentance",
+    "workId": "clement",
+    "page": 1,
+    "author": "Clement of Rome",
+    "reference": "First Clement 7 · ANF I",
+    "text": "Let us attend to what is good, pleasing, and acceptable in the sight of Him who formed us.",
+    "reflection": "Clement calls the divided Corinthian church to repentance, humility and renewed attention to God."
+  },
+  {
+    "id": "clement-faith",
+    "workId": "clement",
+    "page": 5,
+    "author": "Clement of Rome",
+    "reference": "First Clement 32 · ANF I",
+    "text": "And we, too, being called by His will in Christ Jesus, are not justified by ourselves, nor by our own wisdom, or understanding, or godliness, or works which we have wrought in holiness of heart; but by that faith through which, from the beginning, Almighty God has justified all men;",
+    "reflection": "Read alongside chapter 33, where Clement exhorts believers to good works and love. Do not isolate justification from his wider exhortation."
+  },
+  {
+    "id": "polycarp-hope",
+    "workId": "polycarp",
+    "page": 1,
+    "author": "Polycarp",
+    "reference": "Epistle to the Philippians 8 · ANF I",
+    "text": "Let us then continually persevere in our hope, and the earnest of our righteousness, which is Jesus Christ,",
+    "reflection": "Polycarp centers perseverance on Christ and connects the life of faith with His suffering."
+  },
+  {
+    "id": "diognetus-world",
+    "workId": "diognetus",
+    "page": 1,
+    "author": "Anonymous",
+    "reference": "Epistle to Diognetus 6 · ANF I",
+    "text": "The soul is dispersed through all the members of the body, and Christians are scattered through all the cities of the world.",
+    "reflection": "The anonymous author describes Christians' distinctive life within society. This is an analogy, not an identification of the Church with God's essence."
+  },
+  {
+    "id": "irenaeus-restoration",
+    "workId": "irenaeus-3",
+    "page": 23,
+    "author": "Irenaeus",
+    "reference": "Against Heresies III.18 · ANF I",
+    "text": "God recapitulated in Himself the ancient formation of man, that He might kill sin, deprive death of its power, and vivify man;",
+    "reflection": "Irenaeus connects restoration with the real incarnation of the Word, rather than an apparent humanity."
+  },
+  {
+    "id": "athanasius-renewal",
+    "workId": "athanasius-inc",
+    "page": 0,
+    "author": "Athanasius",
+    "reference": "On the Incarnation §1.4 · NPNF II",
+    "text": "the renewal of creation has been the work of the self-same Word that made it at the beginning.",
+    "reflection": "The Word through whom creation came to be is also the agent of its renewal."
   }
 ]
