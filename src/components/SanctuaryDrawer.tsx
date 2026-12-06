@@ -12,7 +12,7 @@ import {stageId} from '../data/journeyProgress';
 import sonship from '../data/sonshipPath.json';
 type Destination={title:string;route:string;tab?:boolean;params?:any};
 const groups:{title:string;items:Destination[]}[]=[
- {title:'MY SANCTUARY',items:[{title:'My account',route:'AccountTab',tab:true},{title:'My Library',route:'Bookmarks'},{title:'Encounter journal',route:'PersonalSanctuary'},{title:'Settings',route:'Settings'}]},
+ {title:'MY SANCTUARY',items:[{title:'Settings',route:'Settings'},{title:'My account',route:'AccountTab',tab:true},{title:'My Library',route:'Bookmarks'},{title:'Encounter journal',route:'PersonalSanctuary'}]},
  {title:'DEVOTION',items:[{title:'Prayer life',route:'Liturgy',tab:true},{title:'The Secret Place',route:'SecretPlace'},{title:'Calendar & commemorations',route:'Calendar',tab:true},{title:'The Psalter',route:'Psalter'}]},
  {title:'EXPLORE THE FAITH',items:[{title:'Patristic Wisdom',route:'PatristicWisdom'},{title:'School of Sonship',route:'Journey'},{title:'Mystic Academy',route:'Academy'},{title:'Ancient Library',route:'AncientLibrary'},{title:'Greek studies',route:'Lexicon',tab:true},{title:'Apostolic Timeline',route:'ApostolicTimeline'},{title:'Sacred Spaces',route:'SacredSpaces'},{title:'Research library',route:'ResearchLibrary'}]},
  {title:'MINISTRY',items:[{title:'Teaching Vault',route:'Teachings'},{title:'Community',route:'Community'},{title:'The Book',route:'BookTab',tab:true},{title:'Patristic Mystic Shop',route:'Shop'},{title:'Ministry Studio',route:'Admin'}]}
@@ -20,7 +20,7 @@ const groups:{title:string;items:Destination[]}[]=[
 export default function SanctuaryDrawer({visible,onClose,onNavigate,streak,ready,reduced}:{visible:boolean;onClose:()=>void;onNavigate:(item:Destination)=>void;streak:number;ready:boolean;reduced:boolean}){
  const {colors:c,dark,change}=useAppearance();const {session}=useAuth();const {width}=useWindowDimensions();
  const panelWidth=Math.min(width*.84,400);const [offset]=useState(()=>new Animated.Value(-panelWidth));
- const [mounted,setMounted]=useState(visible),[expanded,setExpanded]=useState<string[]>(['DEVOTION']);
+ const [mounted,setMounted]=useState(visible),[expanded,setExpanded]=useState<string[]>([]);
  const toggleGroup=(title:string)=>setExpanded(old=>old.includes(title)?old.filter(x=>x!==title):[...old,title]);
  const owner=session?.user.id||'guest';
  const [profile,setProfile]=useState<{owner:string;name:string;photo:string|null}>({owner,name:'',photo:null});
