@@ -39,7 +39,6 @@ export default function TabSwipeSurface({navigation,tab,children}:{navigation:Ta
   onTouchesDown:e=>{if(e.allTouches.length>1)start.current.multi=true;},
   onTouchesMove:e=>{const g=start.current;if(!g.active&&Date.now()-g.time>650){g.slow=true;GestureStateManager.fail(e.handlerTag);}},
   onActivate:e=>{const g=start.current;if(Date.now()-g.time>650||g.multi){g.slow=true;GestureStateManager.fail(e.handlerTag);return;}g.active=true;},
-  onUpdate:e=>{if(e.numberOfPointers>1)start.current.multi=true;},
   onDeactivate:e=>{
    const a=latest.current,g=start.current,n=a.navigation;
    if(!g.active)return;
@@ -51,6 +50,7 @@ export default function TabSwipeSurface({navigation,tab,children}:{navigation:Ta
    const route=state.routes.find(r=>r.name===target);if(!route||!MAIN_TABS.includes(target))return;
    const event=n.emit?.({type:'tabPress',target:route.key,canPreventDefault:true});
    if(event?.defaultPrevented)return;
+   const after=n.getState();if(after.key!==state.key||after.routes[after.index]?.key!==g.key||!latest.current.enabled||Keyboard.isVisible())return;
    if(Platform.OS!=='web')void Haptics.selectionAsync().catch(()=>{});
    n.dispatch({...TabActions.jumpTo(target),target:state.key});
   }
