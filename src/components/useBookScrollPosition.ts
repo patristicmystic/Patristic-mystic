@@ -1,8 +1,8 @@
-import {useCallback,useEffect,useRef,type RefObject} from 'react';
+import {useCallback,useEffect,useRef,type RefObject,type ComponentRef} from 'react';
 import {AppState,ScrollView,type NativeScrollEvent,type NativeSyntheticEvent} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 type Position={key:string;offset:number;ready:boolean;lastWrite:number;desired:number|null|undefined;frame:number|null};
-export function useBookScrollPosition(scroll:RefObject<ScrollView|null>,owner:string){
+export function useBookScrollPosition(scroll:RefObject<ComponentRef<typeof ScrollView>|null>,owner:string){
  const current=useRef<Position|null>(null);
  const save=useCallback((p:Position)=>{if(p.ready)void AsyncStorage.setItem(p.key,String(Math.max(0,p.offset))).catch(()=>{});},[]);
  const release=useCallback(()=>{const p=current.current;current.current=null;if(!p)return;if(p.frame!==null)cancelAnimationFrame(p.frame);save(p);},[save]);
