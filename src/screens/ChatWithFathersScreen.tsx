@@ -206,6 +206,8 @@ export default function ChatWithFathersScreen({navigation}:any) {
   };
 
   const handleClearChat = () => {
+    nextAnswer.current=null;answerOffsets.current={};
+    scrollViewRef.current?.scrollTo({y:0,animated:false});
     dispatch(clearThread(thread));
   };
 
@@ -215,7 +217,7 @@ export default function ChatWithFathersScreen({navigation}:any) {
   const close=()=>{Keyboard.dismiss();setDetails(false);setMenuOpen(false);setShowFatherGallery(true);};
   const read=(title:string,url:string)=>{close();openStudyReading(navigation,title,url);};
   const openAccount=()=>{close();navigation.navigate('AccountTab');};
-  const swipeBack=useEdgeBack(true,close);
+  const swipeBack=useEdgeBack(true,()=>{if(keyboardOpen){Keyboard.dismiss();return;}if(menuOpen){setMenuOpen(false);return;}if(details){setDetails(false);return;}close();});
   const sendDisabled=loading||!inputText.trim()||(mode==='live'&&(!session||!consent));
 
   const action=(label:string,fn:()=>void)=> <Pressable accessibilityRole="button" onPress={fn} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:12,opacity:pressed?.6:1})}><Text style={{color:c.gold,fontWeight:'600',fontSize:14}}>{label}</Text></Pressable>;
