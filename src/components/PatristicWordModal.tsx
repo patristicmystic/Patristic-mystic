@@ -5,6 +5,7 @@ import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import {earlyChurchPalettes} from '../theme/earlyChurchPalette';
 import {sanctuaryDesign as d,useAppearance} from '../theme/Appearance';
 import {useEdgeBack} from './EdgeBack';
+import QuoteCard from './QuoteCard';
 import {BrandMark} from './BrandIdentity';
 import type {DailyWord} from '../data/patristicMysticWord';
 
@@ -34,6 +35,7 @@ export default function PatristicWordModal({visible,word,bookVerified,onClose,on
     {divider}
     {bookVerified?section('From the book','“'+word.bookQuote+'”','A House Not Made With Hands · '+word.chapter,onBook):<Text style={{...d.type.supporting,color:c.muted,textAlign:'center'}}>Book excerpt withheld until matched against the installed edition.</Text>}
     {section('From the Fathers','“'+word.father.quote+'”',word.father.author+' · '+word.father.reference,onSource)}
+    <QuoteCard key={word.father.workId+':'+word.father.quote} text={word.father.quote} source={word.father.author+' · '+word.father.reference}/>
     {section('Why it matters',word.why)}
     {section('In practice',word.practice)}
     {divider}

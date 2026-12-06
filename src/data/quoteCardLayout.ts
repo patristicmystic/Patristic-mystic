@@ -1,0 +1,3 @@
+// Wrap without truncating or changing source wording.
+export function quoteCardLines(text:string,maxChars:number){const words=text.trim().split(/\s+/);const lines:string[]=[];let line='';for(const word of words){if(word.length>maxChars)return null;if(line&&line.length+1+word.length>maxChars){lines.push(line);line=word;}else line=line?line+' '+word:word;}if(line)lines.push(line);return lines;}
+export function quoteCardLayout(text:string,source:string){if(!text.trim()||!source.trim())return null;for(const size of [58,52,46,40,34]){const lines=quoteCardLines(text,Math.floor(850/(size*.58))),attribution=quoteCardLines(source,45);if(lines&&attribution&&lines.length*size*1.28+attribution.length*34<650)return {size,lines,attribution};}return null;}

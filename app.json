@@ -55,7 +55,8 @@
           "enableBackgroundPlayback": true,
           "enableBackgroundRecording": false
         }
-      ]
+      ],
+      "expo-notifications"
     ]
   }
 }

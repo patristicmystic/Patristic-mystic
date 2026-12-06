@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Animated,AccessibilityInfo,Keyboard,PanResponder,Platform,Pressable,StyleSheet,Text,View} from 'react-native';
+import * as Haptics from 'expo-haptics';
 import {TabActions} from '@react-navigation/native';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import {GlassBackdrop,useAppearance} from '../theme/Appearance';
@@ -34,6 +35,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
   const {routes,state,navigation}=latest.current;const route=routes[index];if(!route)return;
   const event=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
   if(!event.defaultPrevented&&route.key!==state.routes[state.index].key){
+   if(Platform.OS!=='web')void Haptics.selectionAsync().catch(()=>{});
    navigation.dispatch({...TabActions.jumpTo(route.name),target:state.key});
   }else settle(latest.current.current);
  }
