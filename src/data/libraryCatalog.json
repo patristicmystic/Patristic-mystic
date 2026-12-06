@@ -1,0 +1,236 @@
+[
+  {
+    "id": "clement",
+    "author": "Clement of Rome",
+    "title": "First Epistle to the Corinthians",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 10,
+    "selection": false
+  },
+  {
+    "id": "diognetus",
+    "author": "Anonymous",
+    "title": "Epistle to Diognetus",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 4,
+    "selection": false
+  },
+  {
+    "id": "polycarp",
+    "author": "Polycarp",
+    "title": "Epistle to the Philippians",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 2,
+    "selection": false
+  },
+  {
+    "id": "ignatius-eph",
+    "author": "Ignatius of Antioch",
+    "title": "Epistle to the Ephesians",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 5,
+    "selection": false
+  },
+  {
+    "id": "ignatius-rom",
+    "author": "Ignatius of Antioch",
+    "title": "Epistle to the Romans",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 3,
+    "selection": false
+  },
+  {
+    "id": "ignatius-smy",
+    "author": "Ignatius of Antioch",
+    "title": "Epistle to the Smyrnaeans",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 4,
+    "selection": false
+  },
+  {
+    "id": "justin-apology",
+    "author": "Justin Martyr",
+    "title": "First Apology",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 16,
+    "selection": false
+  },
+  {
+    "id": "justin-dialogue",
+    "author": "Justin Martyr",
+    "title": "Dialogue with Trypho",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 54,
+    "selection": false
+  },
+  {
+    "id": "irenaeus-1",
+    "author": "Irenaeus",
+    "title": "Against Heresies — Book I",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 28,
+    "selection": false
+  },
+  {
+    "id": "irenaeus-2",
+    "author": "Irenaeus",
+    "title": "Against Heresies — Book II",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 36,
+    "selection": false
+  },
+  {
+    "id": "irenaeus-3",
+    "author": "Irenaeus",
+    "title": "Against Heresies — Book III",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 32,
+    "selection": false
+  },
+  {
+    "id": "irenaeus-4",
+    "author": "Irenaeus",
+    "title": "Against Heresies — Book IV",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 43,
+    "selection": false
+  },
+  {
+    "id": "irenaeus-5",
+    "author": "Irenaeus",
+    "title": "Against Heresies — Book V",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume I",
+    "pageCount": 29,
+    "selection": false
+  },
+  {
+    "id": "athanasius-inc",
+    "author": "Athanasius",
+    "title": "On the Incarnation",
+    "collection": "Christian",
+    "edition": "Nicene and Post-Nicene Fathers, Series II",
+    "pageCount": 19,
+    "selection": false
+  },
+  {
+    "id": "athanasius-antony",
+    "author": "Athanasius",
+    "title": "Life of Antony",
+    "collection": "Christian",
+    "edition": "Nicene and Post-Nicene Fathers, Series II",
+    "pageCount": 17,
+    "selection": false
+  },
+  {
+    "id": "basil-spirit",
+    "author": "Basil the Great",
+    "title": "On the Holy Spirit",
+    "collection": "Christian",
+    "edition": "Nicene and Post-Nicene Fathers, Series II",
+    "pageCount": 28,
+    "selection": false
+  },
+  {
+    "id": "josephus-antiquities",
+    "author": "Flavius Josephus",
+    "title": "Antiquities of the Jews",
+    "collection": "Jewish",
+    "edition": "William Whiston translation",
+    "pageCount": 439,
+    "selection": false
+  },
+  {
+    "id": "josephus-war",
+    "author": "Flavius Josephus",
+    "title": "The Jewish War",
+    "collection": "Jewish",
+    "edition": "William Whiston translation",
+    "pageCount": 189,
+    "selection": false
+  },
+  {
+    "id": "josephus-apion",
+    "author": "Flavius Josephus",
+    "title": "Against Apion",
+    "collection": "Jewish",
+    "edition": "William Whiston translation",
+    "pageCount": 37,
+    "selection": false
+  },
+  {
+    "id": "philo-creation",
+    "author": "Philo of Alexandria",
+    "title": "On the Creation",
+    "collection": "Jewish",
+    "edition": "Charles Duke Yonge translation",
+    "pageCount": 18,
+    "selection": false
+  },
+  {
+    "id": "didache-selection",
+    "author": "Anonymous (Didache)",
+    "title": "Didache — selected passage, 1.1",
+    "collection": "Christian",
+    "edition": "Ante-Nicene Fathers, Volume VII",
+    "pageCount": 1,
+    "selection": true
+  },
+  {
+    "id": "chrysostom-john-selection",
+    "author": "John Chrysostom",
+    "title": "Homilies on John — selected passage, Homily XI",
+    "collection": "Christian",
+    "edition": "Nicene and Post-Nicene Fathers, First Series, Volume XIV",
+    "pageCount": 1,
+    "selection": true
+  },
+  {
+    "id": "gregory-making-man-selection",
+    "author": "Gregory of Nyssa",
+    "title": "On the Making of Man — selected passage, XVI",
+    "collection": "Christian",
+    "edition": "Nicene and Post-Nicene Fathers, Second Series, Volume V",
+    "pageCount": 1,
+    "selection": true
+  },
+  {
+    "id": "cyril-john-selection",
+    "author": "Cyril of Alexandria",
+    "title": "Commentary on John — selected passage, Book I",
+    "collection": "Christian",
+    "edition": "Library of the Fathers 43, 48 (1874/1885), Book I",
+    "pageCount": 1,
+    "selection": true
+  },
+  {
+    "id": "cyril-jerusalem-chrism-selection",
+    "author": "Cyril of Jerusalem (traditional attribution)",
+    "title": "Catechetical Lecture 21 — selected passages, §§2, 6",
+    "collection": "Christian",
+    "edition": "Nicene and Post-Nicene Fathers, Second Series, Volume VII; E. H. Gifford, New Advent edition",
+    "pageCount": 2,
+    "selection": true
+  },
+  {
+    "id": "chrysostom-hebrews-selection",
+    "author": "John Chrysostom",
+    "title": "Homilies on Hebrews — selected passage, Homily XIX §2",
+    "collection": "Christian",
+    "edition": "Nicene and Post-Nicene Fathers, First Series, Volume XIV; New Advent edition",
+    "pageCount": 1,
+    "selection": true
+  }
+]
