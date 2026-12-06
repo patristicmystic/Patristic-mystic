@@ -80,8 +80,8 @@ function draw(){frame=0;let W=canvas.clientWidth,H=canvas.clientHeight;if(W<1||H
 let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,garden?'#86a8a0':church?'#242b39':'#211a14');bg.addColorStop(1,garden?'#d8d8a5':church?'#54412d':'#47321d');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
 let co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=Math.min(W,H)*.83*zoom;
 const trans=p=>{let x=p[0]-camera[0],y=p[1]-camera[1],z=camera[2]-p[2];let xx=x*co-z*si,zz=x*si+z*co;return [xx,y*cp-zz*sp,y*sp+zz*cp];};
-let polys=[];for(const face of faces){let pts=face.points.map(trans); // near-plane polygon clipping
-let clipped=[];for(let i=0;i<pts.length;i++){let a=pts[i],b=pts[(i+1)%pts.length],ai=a[2]>=.12,bi=b[2]>=.12;if(ai)clipped.push(a);if(ai!==bi){let t=(.12-a[2])/(b[2]-a[2]);clipped.push(a.map((n,j)=>n+t*(b[j]-n)));}}
+let polys=[];for(const face of faces){let cameraPoints=face.points.map(trans); // near-plane polygon clipping
+let clipped=[];for(let i=0;i<cameraPoints.length;i++){let a=cameraPoints[i],b=cameraPoints[(i+1)%cameraPoints.length],ai=a[2]>=.12,bi=b[2]>=.12;if(ai)clipped.push(a);if(ai!==bi){let t=(.12-a[2])/(b[2]-a[2]);clipped.push(a.map((n,j)=>n+t*(b[j]-n)));}}
 if(clipped.length<3)continue;let depth=clipped.reduce((sum,p)=>sum+p[2],0)/clipped.length;const pts=clipped.map(p=>[W/2+f*p[0]/p[2],H/2-f*p[1]/p[2]]);if(pts.every(p=>p[0]<-2)||pts.every(p=>p[0]>W+2)||pts.every(p=>p[1]<-2)||pts.every(p=>p[1]>H+2))continue;polys.push({pts,depth,face});}
 polys.sort((a,b)=>b.depth-a.depth);for(const {pts,depth,face} of polys){let k=clamp(1.07-depth*(garden?.013:.023),garden?.80:.68,1);ctx.fillStyle=rgb(face.lit.map(n=>n*k));ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.45;ctx.stroke();}
 // Subtle projected lamp glow; only for visible lamp positions, never a flashing animation.
