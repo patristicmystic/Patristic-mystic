@@ -87,7 +87,7 @@ const HomeStackNavigator = () => {
         headerBackTitle:'Back',
         gestureEnabled:true,
         fullScreenGestureEnabled:false,
-        headerBackTitleVisible:false,
+        headerBackButtonDisplayMode:'minimal',
         headerShadowVisible:false,
         headerTransparent:false,
         header:props=><SanctuaryHeader {...props}/>,
@@ -169,12 +169,12 @@ export const RootNavigator = () => {
   const horizontalMargin=wide?Math.max(24,(availableWidth-660)/2):compact?6:12;
   return (
     <Tab.Navigator
-      sceneContainerStyle={{backgroundColor:palette.background,overflow:'hidden'}}
       safeAreaInsets={{bottom:0}}
-      backBehavior="history"
+      backBehavior="fullHistory"
       tabBar={props=><GlassTabBar {...props}/>}
       screenOptions={{
         headerShown: false,
+        sceneStyle:{backgroundColor:palette.background,overflow:'hidden'},
         tabBarActiveTintColor: palette.gold,
         tabBarInactiveTintColor: palette.muted,
         tabBarHideOnKeyboard: true,
