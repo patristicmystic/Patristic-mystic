@@ -25,3 +25,16 @@ function roundTrip(visits){
 test('direct jumps go to the actual last tab, not fixed order',()=>roundTrip(['Home','BookTab','ChatWithFathers','AccountTab']));
 test('repeated visits remain chronological',()=>roundTrip(['Home','BibleTab','Liturgy','BibleTab','ChatWithFathers','BibleTab']));
 test('walking across visible tabs reverses in visual order',()=>roundTrip(visible));
+
+test('ordinary navigate actions, route focus and repeated current tab preserve exact history',()=>{
+ const router=chronologicalRouter({backBehavior:'history'});
+ let state=router.getInitialState(config);
+ state=router.getStateForAction(state,CommonActions.navigate('BibleTab'),config);
+ state=router.getStateForAction(state,CommonActions.navigate('ChatWithFathers'),config);
+ state=router.getStateForRouteFocus(state,state.routes.find(r=>r.name==='BibleTab').key);
+ state=router.getStateForAction(state,CommonActions.navigate('BibleTab'),config);
+ const actual=[state.routes[state.index].name];
+ for(let i=0;i<3;i++){state=router.getStateForAction(state,CommonActions.goBack(),config);assert.ok(state);actual.push(state.routes[state.index].name);}
+ assert.deepEqual(actual,['BibleTab','ChatWithFathers','BibleTab','Home']);
+ assert.equal(router.getStateForAction(state,CommonActions.goBack(),config),null);
+});
