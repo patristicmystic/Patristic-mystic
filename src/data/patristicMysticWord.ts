@@ -1,3 +1,4 @@
+import {isCompleteBook} from './audiobook';
 // Short author excerpts checked against A House Not Made with Hands.epub.
 // Father excerpts are from the bundled historical ANF/NPNF translations.
 // Reflections, practices and prayers below are original editorial material.
@@ -38,6 +39,6 @@ export function patristicMysticWord(date=new Date()){
 export function findDailyWordTrack(book:import('./audiobook').Audiobook|null,word:DailyWord){
  const normalize=(s:string)=>s.replace(/\s+/g,' ').trim();
  const quote=normalize(word.bookQuote);
- if(!book||!quote)return undefined;
+ if(!isCompleteBook(book)||!quote)return undefined;
  return book.tracks.find(t=>normalize(t.text).includes(quote))?.id;
 }
