@@ -4,6 +4,7 @@ import {useIsFocused} from '@react-navigation/native';
 import Svg,{Circle,Defs,RadialGradient,Stop} from 'react-native-svg';
 import {useAppearance,sanctuaryDesign as d,GlassBackdrop} from '../theme/Appearance';
 import {dailyScripture} from '../data/dailyScripture';
+import PrayerAmbient from '../components/PrayerAmbient';
 import NarrationControl from '../components/NarrationControl';
 import {BrandMark} from '../components/BrandIdentity';
 const durations=[1,3,5,10,15];
@@ -25,6 +26,7 @@ export default function SecretPlaceScreen({navigation}:any){
  <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8}}>{durations.map(n=><Pressable key={n} accessibilityRole="button" accessibilityState={{selected:minutes===n}} onPress={()=>{setRunning(false);setMinutes(n);setRemaining(n*60)}} style={{minHeight:44,minWidth:44,padding:10,borderRadius:22,backgroundColor:minutes===n?c.gold:c.panel,alignItems:'center',justifyContent:'center'}}><Text style={{color:minutes===n?c.inverse:c.text}}>{n}m</Text></Pressable>)}</View>
  <View style={{flexDirection:'row',gap:10}}>{button(running?'Pause':remaining===0?'Begin again':'Begin',()=>{if(remaining===0)setRemaining(minutes*60);setRunning(v=>!v)},true)}{button('Reset',()=>{setRunning(false);setRemaining(minutes*60)})}</View></View>
  <View style={{backgroundColor:c.panel,borderWidth:1,borderColor:c.border,borderRadius:24,padding:20,gap:12}}><Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='meditate'?'SCRIPTURE MEDITATION':mode==='intercede'?'PRAY FOR OTHERS':'A QUIET INVITATION'}</Text><Text selectable style={{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:22,lineHeight:34,color:c.text}}>{mode==='meditate'?(verse.text||'Scripture unavailable in the installed edition.'):mode==='intercede'?'Father, have mercy on those in need. Teach me to love them and to serve with wisdom.':'Father, I turn my attention toward You through Your Son in the Holy Spirit.'}</Text>{mode==='meditate'?<><Text style={{color:c.muted}}>{verse.label} · {verse.edition}</Text>{!!verse.text&&<NarrationControl text={verse.text} voiceProfile="prayer" active={focused&&foreground&&!running}/>}{button('Open in Bible',()=>navigation.navigate('BibleLibrary',{studyReference:{book:verse.book,chapter:verse.chapter,verse:verse.verse,edition:verse.edition}}))}</>:<Text style={{color:c.muted}}>Original devotional prayer · not a historic liturgical text.</Text>}</View>
+ <PrayerAmbient active={focused&&foreground}/>
  {button('Guided prayer and the Hours',()=>navigation.getParent()?.navigate('Liturgy'),true)}{button('Record a private reflection',()=>navigation.navigate('PersonalSanctuary'))}
  <Text style={{color:c.muted,textAlign:'center',lineHeight:20}}>The timer pauses when you leave the screen or background the app. Silence is an option, not a measure of spiritual achievement.</Text></ScrollView>;
 }

@@ -11,7 +11,10 @@
     ],
     "ios": {
       "bundleIdentifier": "com.patristicmystic.app",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "CADisableMinimumFrameDurationOnPhone": true
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -42,6 +45,15 @@
           "photosPermission": "Allow Patristic Mystic to choose a photo for your private account profile.",
           "cameraPermission": false,
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": true,
+          "enableBackgroundRecording": false
         }
       ]
     ]

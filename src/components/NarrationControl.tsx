@@ -49,7 +49,7 @@ export default function NarrationControl({text,language='en-US',active=true,labe
    await Speech.stop();
    if(!valid(id))return;
    if(Platform.OS==='ios'){
-    await setAudioModeAsync({playsInSilentMode:true,allowsRecording:false,interruptionMode:'duckOthers'});
+    await setAudioModeAsync({playsInSilentMode:true,allowsRecording:false,shouldPlayInBackground:false,interruptionMode:'duckOthers'});
     if(!valid(id))return;
     await setIsAudioActiveAsync(true);
    }

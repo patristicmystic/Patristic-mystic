@@ -17,7 +17,7 @@
     "submit:android": "eas submit --platform android",
     "typecheck": "tsc --noEmit",
     "test:server": "node --test tests/*.test.js",
-    "postinstall": "node scripts/prepare-book.cjs && node scripts/prepare-scripture.cjs",
+    "postinstall": "node scripts/prepare-book.cjs && node scripts/prepare-scripture.cjs && node scripts/prepare-ambient.cjs",
     "book:install": "node scripts/prepare-book.cjs",
     "book:narrate": "node scripts/record-book.cjs",
     "content:install": "node scripts/install-private-library.cjs && node scripts/prepare-book.cjs --require-book && node scripts/prepare-scripture.cjs --require-tvt",
