@@ -81,11 +81,15 @@ export default function SacredSpaceModel({scene,title,station,onSelect,stationNa
  const {colors:c}=useAppearance();const [angle,setAngle]=useState(35);const start=useRef(35);const current=useRef(angle);current.current=angle;
  const blocks=useMemo(()=>geometry(scene),[scene]);
  const faces=useMemo(()=>renderFaces(blocks,angle),[blocks,angle]);
- const project=projector(angle);
- const markers=(landmarks[scene]||[]).map(project);
+ const markers=useMemo(()=>(landmarks[scene]||[]).map(projector(angle)),[scene,angle]);
  const [showMarkers,setShowMarkers]=useState(true);const [zoom,setZoom]=useState(1);
- const viewport=`${180-180/zoom} ${140-140/zoom} ${360/zoom} ${280/zoom}`;
- const drag=useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>g.x0>28&&Math.abs(g.dx)>12&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderGrant:()=>{start.current=current.current},onPanResponderMove:(_,g)=>setAngle(Math.round((start.current+g.dx*.55)/3)*3)}),[]);
+ const [focusStation,setFocusStation]=useState(false);
+ const target=focusStation?markers[station]:undefined;
+ const viewWidth=360/zoom,viewHeight=280/zoom;
+ const centerX=target&&zoom>1?Math.max(viewWidth/2,Math.min(360-viewWidth/2,target[0])):180;
+ const centerY=target&&zoom>1?Math.max(viewHeight/2,Math.min(280-viewHeight/2,target[1]-14)):140;
+ const viewport=`${centerX-viewWidth/2} ${centerY-viewHeight/2} ${viewWidth} ${viewHeight}`;
+ const drag=useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>g.x0>28&&Math.abs(g.dx)>12&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderGrant:()=>{start.current=current.current},onPanResponderMove:(_,g)=>setAngle(((Math.round((start.current+g.dx*.55)/3)*3)%360+360)%360)}),[]);
  return <View style={{gap:10}}>
   <View accessibilityLabel={'Illustrative three-dimensional architectural model of '+title} style={{borderRadius:20,overflow:'hidden',borderWidth:1,borderColor:c.heroLine,backgroundColor:'#211913'}} {...drag.panHandlers}>
    <Svg width="100%" height={expanded?380:280} viewBox={viewport}>
@@ -97,9 +101,10 @@ export default function SacredSpaceModel({scene,title,station,onSelect,stationNa
    </Svg>
   </View>
   <View style={{flexDirection:'row',gap:8,alignItems:'center',justifyContent:'space-between'}}>
-   {[-45,0,45].map((delta,i)=><Pressable key={i} accessibilityRole="button" accessibilityLabel={delta===0?'Reset view':delta<0?'Rotate left':'Rotate right'} onPress={()=>{if(delta===0)setZoom(1);setAngle(v=>delta===0?35:v+delta)}} style={{flex:1,minHeight:44,borderWidth:1,borderColor:c.border,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:c.panel}}><Text style={{color:c.gold,fontWeight:'600'}}>{delta===0?'Reset':delta<0?'‹ Rotate':'Rotate ›'}</Text></Pressable>)}
+   {[-45,0,45].map((delta,i)=><Pressable key={i} accessibilityRole="button" accessibilityLabel={delta===0?'Reset view':delta<0?'Rotate left':'Rotate right'} onPress={()=>{if(delta===0){setZoom(1);setFocusStation(false);}setAngle(v=>delta===0?35:((v+delta)%360+360)%360)}} style={{flex:1,minHeight:44,borderWidth:1,borderColor:c.border,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:c.panel}}><Text style={{color:c.gold,fontWeight:'600'}}>{delta===0?'Reset':delta<0?'‹ Rotate':'Rotate ›'}</Text></Pressable>)}
   </View>
   <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>{[-.2,.2].map(delta=><Pressable key={delta} accessibilityRole="button" accessibilityLabel={delta<0?'Zoom out':'Zoom in'} disabled={delta<0?zoom<=.8:zoom>=1.8} onPress={()=>setZoom(v=>Math.max(.8,Math.min(1.8,Math.round((v+delta)*10)/10)))} style={{minHeight:44,minWidth:52,alignItems:'center',justifyContent:'center',borderRadius:12,borderWidth:1,borderColor:c.border}}><Text style={{color:c.gold,fontSize:20}}>{delta<0?'−':'+'}</Text></Pressable>)}<Text style={{color:c.muted,flex:1,textAlign:'right'}}>{Math.round(zoom*100)}% · {Math.round(((angle%360)+360)%360)}°</Text></View>
+  <Pressable accessibilityRole="button" accessibilityState={{selected:focusStation}} onPress={()=>{setFocusStation(v=>!v);if(!focusStation)setZoom(1.6);else setZoom(1);}} style={{minHeight:44,justifyContent:'center',alignItems:'center',borderRadius:12,borderWidth:1,borderColor:focusStation?c.gold:c.border,backgroundColor:focusStation?c.raised:c.panel,padding:8}}><Text style={{color:c.gold,fontWeight:'600',textAlign:'center'}}>{focusStation?'Return to whole sanctuary':'Focus on selected station'}</Text></Pressable>
   <Pressable accessibilityRole="button" accessibilityState={{selected:showMarkers}} onPress={()=>setShowMarkers(v=>!v)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{showMarkers?'Hide numbered stations':'Show numbered stations'}</Text></Pressable>
   <Text style={{color:c.text,fontSize:15,fontWeight:'600'}}>{stationNames[station]}</Text>
   <Text style={{color:c.muted,fontSize:12,lineHeight:18}}>Interactive architectural study model · illustrative, not surveyed or photorealistic. Drag to rotate, zoom, and select numbered stations.</Text>
