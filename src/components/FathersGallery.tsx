@@ -103,6 +103,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
 
  const cardWidth=Math.floor((usable-(columns-1)*12)/columns);
 
+ const portraitTones=['#3A4731','#3F3047','#443323','#293E4C','#4B3027'];
  const serif=Platform.OS==='ios'
   ?'Georgia':'serif';
 
@@ -149,7 +150,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
     flexWrap:'wrap',gap:12
    }}>
 
-    {visible.map(p=>{
+    {visible.map((p,portraitIndex)=>{
      const image=
       resolveFatherPortrait(p.id,p.name,portraits);
 
@@ -167,15 +168,14 @@ function ScopedGallery({profiles,portraits,onSelect,owner}:any){
        backgroundColor:c.panel,padding:compact?0:14,flexDirection:compact?'column':'row',alignItems:compact?'stretch':'center',gap:compact?0:12
       })}>
 
-      {image?<Image
+      {image?<View style={{width:compact?'100%':96,height:compact?200:136,backgroundColor:portraitTones[portraitIndex%portraitTones.length],padding:7,borderBottomWidth:compact?1:0,borderColor:'#B88B43',borderRadius:compact?0:14}}><Image
        source={image}
        resizeMode="contain"
        style={{
-        width:compact?'100%':88,
-        height:compact?184:124,
-        borderRadius:compact?0:12,borderWidth:compact?0:1,borderColor:c.porphyry,
+        width:'100%',height:'100%',
+        borderRadius:10,borderWidth:1,borderColor:'#B88B43',
         backgroundColor:c.quiet
-       }}/>:<View style={{
+       }}/></View>:<View style={{
         width:compact?'100%':88,height:compact?158:108,
         backgroundColor:c.border,
         alignItems:'center',
