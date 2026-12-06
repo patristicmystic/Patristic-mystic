@@ -1,4 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {readReviews,inspectRecording}=require('./narration-review.cjs');
 const root=path.resolve(__dirname,'..'),generated=path.join(root,'src/data/generated');
 const explicit=process.argv.slice(2).find(a=>!a.startsWith('--'));const exact=path.join(root,'Patristic_Mystic_Complete_Book.json');
 const candidates=fs.readdirSync(root).filter(n=>/patristic.*\.json$/i.test(n)).map(n=>path.join(root,n));
@@ -15,13 +16,13 @@ if(fs.existsSync(source)){
 }else{fs.writeFileSync(out,'null');}
 const b=JSON.parse(fs.readFileSync(out,'utf8'));
 const dir=path.join(root,'private-book-audio');
-const entries=[];
+const entries=[],reviews=readReviews(dir);
 for(const id of b?.narrationTrackIds||[]){
  if(!/^[a-z0-9-]+$/.test(id))throw Error('Invalid audio section id');
  const file=path.join(dir,id+'.mp3');
  const track=b.tracks.find(t=>t.id===id),stamp=file+'.text.sha256';
  const hash=track?crypto.createHash('sha256').update(track.text).digest('hex'):null;
- if(hash&&fs.existsSync(file)&&fs.statSync(file).size>1024&&fs.existsSync(stamp)&&fs.readFileSync(stamp,'utf8').trim()===hash)entries.push(JSON.stringify(id)+':require('+JSON.stringify('../../../private-book-audio/'+id+'.mp3')+')');
+ if(hash&&inspectRecording(dir,id,track.text,reviews).status==='reviewed')entries.push(JSON.stringify(id)+':require('+JSON.stringify('../../../private-book-audio/'+id+'.mp3')+')');
 }
 fs.writeFileSync(audioIndex,'// Generated local media manifest. Never commit author content.\nexport const bookAudio: Record<string,number> = {'+entries.join(',')+'};\n');
 if(process.argv.includes('--require-audio')&&(!b||entries.length!==b.narrationTrackIds.length)){console.error('Complete narration required: '+entries.length+' of '+(b?.narrationTrackIds?.length||29)+' recordings bundled.');process.exitCode=1;}
