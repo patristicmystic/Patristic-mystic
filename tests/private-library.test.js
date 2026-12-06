@@ -13,3 +13,21 @@ function fixture(){
 }
 test('complete device library validates and preserves original text',()=>{const d=fixture();const p=parsePrivateLibrary(JSON.stringify(d));assert.equal(p.book.tracks.length,36);assert.equal(Object.keys(p.verses).length,27);assert.equal(Object.keys(p.details).length,7953);assert.equal(p.verses.MAT['1'][0][1],d.tvt.verses[0].text);});
 test('reject incomplete translation, duplicate IDs and changed formatting',()=>{for(const mutate of [d=>d.tvt.verses.pop(),d=>{d.tvt.verses[1]={...d.tvt.verses[0]}},d=>{d.tvt.verses[0].segments[0].text='Different'}]){const d=fixture();mutate(d);assert.throws(()=>parsePrivateLibrary(JSON.stringify(d)));}});
+
+test('local one-file installer preserves source data and refuses conflicting editions',()=>{
+ const os=require('node:os'),{install,splitLibrary}=require('../scripts/install-private-library.cjs');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'pm-library-'));
+ try{
+  const d=fixture(),filename=path.join(root,'combined.json');
+  fs.writeFileSync(filename,JSON.stringify(d));const result=install(root,filename);
+  assert.equal(result.sections,36);assert.equal(result.verses,7953);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'Patristic_Mystic_Complete_Book.json'),'utf8')),d.book);
+  const tvtFile=path.join(root,'private-scripture','TVT-NT.json');
+  assert.deepEqual(JSON.parse(fs.readFileSync(tvtFile,'utf8')),d.tvt);
+  install(root,filename);
+  const original=fs.readFileSync(tvtFile,'utf8');d.book.edition='different edition';fs.writeFileSync(filename,JSON.stringify(d));
+  assert.throws(()=>install(root,filename),/Existing author content differs/);
+  assert.equal(fs.readFileSync(tvtFile,'utf8'),original);
+  d.tvt.verses.pop();assert.throws(()=>splitLibrary(JSON.stringify(d)));
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
