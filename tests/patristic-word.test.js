@@ -1,7 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),Module=require('node:module');
-const file=path.resolve(__dirname,'../src/data/patristicMysticWord.ts'),mod=new Module(file,module);mod.filename=file;mod.paths=module.paths;
-mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,file);
-const {dailyWords,localDayKey,patristicMysticWord,findDailyWordTrack}=mod.exports;
+function load(filename){filename=path.resolve(filename);const mod=new Module(filename,module);mod.filename=filename;mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=id=>{const p=id.startsWith('.')?path.resolve(path.dirname(filename),id+'.ts'):'';return p&&fs.existsSync(p)?load(p):original(id);};mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,filename);return mod.exports;}
+const {dailyWords,localDayKey,patristicMysticWord,findDailyWordTrack}=load(path.resolve(__dirname,'../src/data/patristicMysticWord.ts'));
 const library=require('../src/data/ancient-library.json');
 const norm=t=>t.replace(/\s+/g,' ').trim();
 test('each Patristic Mystic Word links to its exact primary-source excerpt',()=>{
@@ -23,8 +22,9 @@ test('daily word is stable during the local day and rotates through the curated 
 });
 
 test('daily word opens only a chapter containing the actual quotation',()=>{
- const word=dailyWords[0],book={tracks:[{id:'wrong',text:'Unrelated text'},{id:'exact',text:'Before '+word.bookQuote.replace(/ /g,'  \n')+' after'}]};
- assert.equal(findDailyWordTrack(book,word),'exact');
- assert.equal(findDailyWordTrack({tracks:[book.tracks[0]]},word),undefined);
+ const word=dailyWords[0],fixture=require('./helpers/complete-book-fixture.cjs'),book=fixture('Before '+word.bookQuote.replace(/ /g,'  \n')+' after');
+ assert.equal(findDailyWordTrack(book,word),'chapter-1');
+ assert.equal(findDailyWordTrack(fixture('Unrelated text'),word),undefined);
+ assert.equal(findDailyWordTrack({...book,tracks:book.tracks.slice(0,1)},word),undefined);
  assert.equal(findDailyWordTrack(null,word),undefined);
 });
