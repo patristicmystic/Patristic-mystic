@@ -245,20 +245,20 @@ function Dashboard({navigation}:any){
 
   {page!=='Today'&&<Pressable accessibilityRole="button" onPress={()=>switchPage('Today')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'700'}}>‹ Back to Today</Text></Pressable>}
   {page==='Today'?<>
-   <View style={{backgroundColor:'#171710',borderRadius:28,borderCurve:'continuous',overflow:'hidden',borderWidth:1,borderColor:c.heroLine,minHeight:tablet?390:340}}>
+     <View style={{flexDirection:'row',alignItems:'center',gap:9,flexWrap:'wrap'}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Open sanctuary menu" onPress={()=>setDrawerOpen(true)} style={{minWidth:44,minHeight:44,justifyContent:'center'}}><BrandMark size={44}/></Pressable>
+      <View style={{flex:1,minWidth:90}}><Text style={{fontFamily:serif,color:c.text,fontSize:27}}>{greeting}</Text><Text style={{fontSize:11,color:c.muted}}>{date}</Text></View>
+      {([{label:'Search',icon:'search',action:()=>navigation.navigate('ResearchLibrary')}]).map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={item.action} style={{width:44,height:44,borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.panel,alignItems:'center',justifyContent:'center'}}>{icon(item.icon,21,c.gold)}</Pressable>)}
+     </View>
+   <View style={{backgroundColor:'#171710',borderRadius:28,borderCurve:'continuous',overflow:'hidden',borderWidth:0,minHeight:tablet?290:230}}>
     <Image source={require('../../assets/images/original-banner.webp')} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%',opacity:.8}} accessible={false}/>
     {!heroImageFailed&&<Image source={{uri:kashvetiPanorama.uri.replace('3840px','960px')}} onError={()=>setHeroImageFailed(true)} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}} accessible={false}/>}
     <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,backgroundColor:'rgba(15,14,10,.26)'}}/>
-    <Svg pointerEvents="none" width="100%" height="100%" style={{position:'absolute'}}><Defs><LinearGradient id="todayShade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#16140E" stopOpacity=".7"/><Stop offset=".45" stopColor="#16140E" stopOpacity=".35"/><Stop offset="1" stopColor="#16140E" stopOpacity=".96"/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#todayShade)"/></Svg>
-    <View style={{padding:18,gap:16}}>
-     <View style={{flexDirection:'row',alignItems:'center',gap:9,flexWrap:'wrap'}}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Open sanctuary menu" onPress={()=>setDrawerOpen(true)} style={{minWidth:44,minHeight:44,justifyContent:'center'}}><BrandMark size={44}/></Pressable>
-      <View style={{flex:1,minWidth:90}}><Text style={{fontFamily:serif,color:'#FFF5DF',fontSize:25}}>{greeting}</Text><Text style={{fontSize:11,color:'#E7CA8D'}}>{date}</Text></View>
-      {([{label:'Search',icon:'search',action:()=>navigation.navigate('ResearchLibrary')}]).map(item=><Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={item.action} style={{width:44,height:44,borderRadius:22,borderWidth:1,borderColor:'#927B50',backgroundColor:'rgba(38,35,26,.72)',alignItems:'center',justifyContent:'center'}}>{icon(item.icon,21,'#F4CB70')}</Pressable>)}
-     </View>
+    <Svg pointerEvents="none" width="100%" height="100%" style={{position:'absolute'}}><Defs><LinearGradient id="todayShade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#16140E" stopOpacity=".48"/><Stop offset=".45" stopColor="#16140E" stopOpacity=".4"/><Stop offset="1" stopColor="#16140E" stopOpacity=".96"/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#todayShade)"/></Svg>
+    <View style={{padding:20,gap:10}}>
      <Pressable accessibilityRole="button" accessibilityLabel={'Scripture of the day: '+verse.label} onPress={()=>open(actions[0])} style={{gap:10,paddingVertical:12}}>
       <Text style={{...d.type.eyebrow,color:'#F4CB70'}}>SCRIPTURE OF THE DAY</Text>
-      <Text numberOfLines={fontScale>1.3?4:5} style={{fontFamily:serif,fontSize:tablet?34:25,lineHeight:tablet?45:34,color:'#FFF5DF'}}>{verse.text||verse.label}</Text>
+      <Text numberOfLines={fontScale>1.3?4:5} style={{fontFamily:serif,fontSize:tablet?32:24,lineHeight:tablet?44:34,color:'#FFF5DF'}}>{verse.text||verse.label}</Text>
       <Text style={{fontFamily:serif,fontSize:20,color:'#F4CB70',fontStyle:'italic'}}>{verse.label}</Text><Text style={{color:'#E8D9B9',fontSize:12}}>{verse.edition} · Read full passage ›</Text>
      </Pressable>
      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
