@@ -13,3 +13,9 @@ export function nextPsalterPosition(value:number){return Math.min(psalterRanges.
 import {parseEncounterDay,encounterDayKey} from './encounterPosition';
 export type GuidedPrayerPosition={day:string;step:number};
 export function restoreGuidedPrayer(raw:string|null,today:Date):GuidedPrayerPosition|null{try{const p=raw?JSON.parse(raw):null;if(!p||typeof p.day!=='string'||!parseEncounterDay(p.day)||p.day>encounterDayKey(today)||!Number.isInteger(p.step)||p.step<0||p.step>=prayerSteps.length)return null;return {day:p.day,step:p.step};}catch{return null;}}
+
+// Reject malformed or blank text instead of marking an incomplete reading as complete.
+// This checks structural integrity, not textual fidelity or expected verse counts.
+export function hasUsablePsalmText(rows:unknown):boolean{
+ return Array.isArray(rows)&&rows.length>0&&rows.every(row=>Array.isArray(row)&&row.length>=2&&((typeof row[0]==='string'&&row[0].trim().length>0)||(typeof row[0]==='number'&&Number.isFinite(row[0])))&&typeof row[1]==='string'&&row[1].trim().length>0);
+}
