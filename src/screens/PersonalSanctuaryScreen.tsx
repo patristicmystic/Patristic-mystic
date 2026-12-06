@@ -1,5 +1,5 @@
 
-import React,{useState,useEffect,useRef,useLayoutEffect} from 'react';
+import React,{useState,useEffect,useRef,useLayoutEffect,useMemo} from 'react';
 import {useIsFocused} from '@react-navigation/native';
 import {useEdgeBack} from '../components/EdgeBack';
 import {View,Text,TextInput,Pressable} from '@theme/Appearance';
@@ -57,7 +57,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  const [category,setCategory]=useState(categories[0]);
  const [title,setTitle]=useState('');
  const [body,setBody]=useState('');
- const [editing,setEditing]=useState<string|null>(null);
+ const [editing,setEditing]=useState<string|null>(null);const newEntryId=useRef('');
  const [query,setQuery]=useState('');
  const [filter,setFilter]=useState('All');
  const [notice,setNotice]=useState('');
@@ -66,12 +66,12 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  const [busy,setBusy]=useState(false);
  const [deleting,setDeleting]=useState<string|null>(null);
  const [backup,setBackup]=useState(false);
- const draftKey='pm.personal.journal.draft.v1.'+owner;const [draftReady,setDraftReady]=useState(false),[draftNotice,setDraftNotice]=useState('');
+ const draftKey='pm.personal.journal.draft.v1.'+owner;const [draftReady,setDraftReady]=useState(false),[draftNotice,setDraftNotice]=useState(''),[draftRetry,setDraftRetry]=useState(0);
  const pendingDraft=useRef<string|null>(null),lastDraft=useRef<string|null|undefined>(null),draftLoaded=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
- useEffect(()=>{let live=true;void (async()=>{try{await draftQueues.get(draftKey)?.catch(()=>{});const raw=await AsyncStorage.getItem(draftKey);if(!live)return;const v=raw?JSON.parse(raw):null;if(v&&typeof v.title==='string'&&typeof v.body==='string'&&categories.includes(v.category)){setTitle(v.title.slice(0,200));setBody(v.body.slice(0,20000));setCategory(v.category);setEditing(typeof v.editing==='string'?v.editing:null);setSection('write');setDraftNotice('Recovered your unsaved draft.');lastDraft.current=raw;}draftLoaded.current=true;setDraftReady(true);}catch{if(live){setDraftNotice('Draft recovery unavailable. Existing draft storage was not overwritten.');setDraftReady(true);}}})();return()=>{live=false;};},[draftKey]);
+ useEffect(()=>{let live=true;void (async()=>{try{await draftQueues.get(draftKey)?.catch(()=>{});const raw=await AsyncStorage.getItem(draftKey);if(!live)return;const v=raw?JSON.parse(raw):null;if(raw&&(!v||typeof v.title!=='string'||typeof v.body!=='string'||!categories.includes(v.category)))throw Error('Invalid draft');if(v){newEntryId.current=typeof v.newId==='string'?v.newId:'';setTitle(v.title.slice(0,200));setBody(v.body.slice(0,20000));setCategory(v.category);setEditing(typeof v.editing==='string'?v.editing:null);setSection('write');setDraftNotice('Recovered your unsaved draft.');lastDraft.current=raw;}draftLoaded.current=true;setDraftReady(true);}catch{if(live){setDraftNotice('Unable to restore your draft. Retry before writing so existing draft storage is protected.');setDraftReady(false);}}})();return()=>{live=false;};},[draftKey,draftRetry]);
  function flushDraft(){if(!draftLoaded.current||pendingDraft.current===lastDraft.current)return;const value=pendingDraft.current;lastDraft.current=value;void writeDraft(draftKey,value).catch(()=>{if(lastDraft.current===value)lastDraft.current=undefined;if(mounted.current)setDraftNotice('Draft could not be saved automatically. Use Save Reflection before leaving.');});}
- useEffect(()=>{if(!draftReady||!draftLoaded.current)return;pendingDraft.current=title.trim()||body.trim()||editing?JSON.stringify({category,title,body,editing}):null;const timer=setTimeout(flushDraft,300);return()=>clearTimeout(timer);},[draftReady,category,title,body,editing]);
+ useEffect(()=>{if(!draftReady||!draftLoaded.current)return;if(!editing&&(title.trim()||body.trim())&&!newEntryId.current)newEntryId.current=Date.now().toString()+Math.random().toString(36).slice(2);pendingDraft.current=title.trim()||body.trim()||editing?JSON.stringify({category,title,body,editing,newId:newEntryId.current}):null;const timer=setTimeout(flushDraft,300);return()=>clearTimeout(timer);},[draftReady,category,title,body,editing]);
  useEffect(()=>{const sub=AppState.addEventListener('change',state=>{if(state!=='active')flushDraft();});return()=>{sub.remove();flushDraft();};},[draftKey]);
  async function copyToAccount(e:Entry){
   if(copyLock.current||busy||!session||session.user.id!==owner||activeOwner.current!==owner)return;
@@ -97,7 +97,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
   let live=true;setReady(false);
   AsyncStorage.getItem(storageKey).then(raw=>{
    const data=raw?JSON.parse(raw):[];
-   if(!Array.isArray(data)||!data.every(e=>e&&typeof e.id==='string'&&typeof e.title==='string'&&typeof e.body==='string'))throw new Error('Invalid journal');
+   if(!Array.isArray(data)||new Set(data.map(e=>e?.id)).size!==data.length||!data.every(e=>e&&typeof e.id==='string'&&typeof e.title==='string'&&typeof e.body==='string'&&typeof e.category==='string'&&typeof e.created==='string'&&typeof e.updated==='string'))throw new Error('Invalid journal');
    if(live){setEntries(data);setReady(true);setNotice('');}
   }).catch(()=>{if(live)setNotice('Unable to load journals. Saving is disabled to protect existing entries. Retry loading below.');});
   return()=>{live=false};
@@ -113,7 +113,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
    setEntries(next);
    return true;
   }catch{
-   setNotice('Journal save could not be confirmed. Your draft is still open; retry or reload before editing other entries.');
+   setReady(false);setNotice('Journal save could not be confirmed. Your draft is retained. Retry loading journal before saving again.');
    return false;
   }finally{
    writeLock.current=false;setBusy(false);
@@ -121,7 +121,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
  }
 
  function reset(){
-  pendingDraft.current=null;flushDraft();
+  pendingDraft.current=null;flushDraft();newEntryId.current='';setDraftNotice('');
   setTitle('');
   setBody('');
   setEditing(null);
@@ -134,14 +134,15 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
    return;
   }
   const now=new Date().toISOString();
-  const existing=entries.find(x=>x.id===editing);
+  const existing=entries.find(x=>x.id===(editing||newEntryId.current));
   if(editing&&!existing){setNotice('The original entry is no longer available. Discard this recovered edit before creating another entry.');return;}
   const item:Entry={
-   id:existing?.id||Date.now().toString()+Math.random().toString(36).slice(2),
+   id:existing?.id||(newEntryId.current||(newEntryId.current=Date.now().toString()+Math.random().toString(36).slice(2))),
    category,title:title.trim(),body:body.trim(),
    created:existing?.created||now,updated:now
   };
   const next=[item,...entries.filter(x=>x.id!==item.id)];
+  pendingDraft.current=JSON.stringify({category,title,body,editing,newId:newEntryId.current});flushDraft();
   if(await persist(next)){
    reset();setSection('journal');
    setFilter('All');setQuery('');setNotice('Journal entry saved on this device.');
@@ -156,11 +157,13 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
   }
  }
 
- const filtered=entries.filter(e=>
+ const filtered=useMemo(()=>entries.filter(e=>
   (filter==='All'||filter===e.category)&&
   (e.title+' '+e.body).toLowerCase()
     .includes(query.toLowerCase())
- );
+ ),[entries,filter,query]);
+ const [expandedEntries,setExpandedEntries]=useState<Record<string,boolean>>({});const [limit,setLimit]=useState(12);
+ useEffect(()=>setLimit(12),[filter,query]);
 
  const focused=useIsFocused();
  const localBack=section==='write'||!!deleting||backup;
@@ -178,7 +181,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
   </View>
   <View style={{flexDirection:'row',gap:8}}>{(['journal','write'] as const).map(item=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:section===item}} onPress={()=>setSection(item)} style={[S.chip,{flex:1,borderColor:section===item?c.gold:c.border,backgroundColor:section===item?c.raised:c.panel}]}><Text style={{color:section===item?c.gold:c.text,fontWeight:'600'}}>{item==='journal'?'Reflections':'Write'}</Text></Pressable>)}</View>
   {!!notice&&<Text accessibilityLiveRegion="polite" style={S.body}>{notice}</Text>}
-  {!!draftNotice&&<Text accessibilityLiveRegion="polite" style={S.muted}>{draftNotice}</Text>}
+  {!!draftNotice&&<Text accessibilityLiveRegion="polite" style={S.muted}>{draftNotice}</Text>}{!draftReady&&!!draftNotice&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>{setDraftNotice('');setDraftRetry(v=>v+1);}}><Text style={S.body}>Retry draft recovery</Text></Pressable>}
   {!ready&&!!notice&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>{setNotice('');setRestoreAttempt(v=>v+1)}}><Text style={S.body}>Retry loading journal</Text></Pressable>}
   {section==='write'?<View style={S.card}>
    <Text style={S.heading}>
@@ -240,14 +243,14 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
 
   {!ready&&!notice&&<Text style={S.muted}>Loading your reflections…</Text>}
   {ready&&!filtered.length&&<View style={S.card}><Text style={S.heading}>{entries.length?'No matching reflections':'Begin your journal'}</Text><Text style={S.muted}>{entries.length?'Try a different search or category.':'Save a prayer, encounter or Scripture reflection to revisit later.'}</Text>{!entries.length&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>setSection('write')}><Text style={S.body}>Write your first reflection ›</Text></Pressable>}</View>}
-  {filtered.map(e=>
+  {filtered.slice(0,limit).map(e=>
    <View key={e.id} style={S.card}>
     <Text style={S.eyebrow}>{e.category}</Text>
     <Text style={S.heading}>{e.title}</Text>
     <Text style={S.muted}>
      {new Date(e.created).toLocaleDateString()}
     </Text>
-    <Text selectable style={S.body}>{e.body}</Text>
+    <Text selectable style={S.body} numberOfLines={expandedEntries[e.id]||e.body.length<=180?undefined:4}>{e.body}</Text>{e.body.length>180&&<Pressable accessibilityRole="button" accessibilityState={{expanded:!!expandedEntries[e.id]}} onPress={()=>setExpandedEntries(old=>({...old,[e.id]:!old[e.id]}))} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{expandedEntries[e.id]?'Show less':'Read full reflection'}</Text></Pressable>}
     {session&&<Pressable accessibilityRole="button" disabled={busy} style={S.chip} onPress={()=>Alert.alert('Copy reflection to account?','This uploads a copy to your signed-in account. The original stays on this device. Copies are not automatically synchronized.',[{text:'Cancel',style:'cancel'},{text:'Copy',onPress:()=>void copyToAccount(e)}])}><Text style={S.body}>Copy to account journal ›</Text></Pressable>}
 
     <Pressable disabled={busy} style={S.card}
@@ -282,6 +285,7 @@ function ScopedJournal({owner,navigation}:{owner:string;navigation:any}){
      </Pressable>
     </>}
    </View>)}
+  {filtered.length>limit&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>setLimit(v=>v+12)}><Text style={S.body}>Show more reflections ({filtered.length-limit})</Text></Pressable>}
 
   <Pressable accessibilityRole="button" style={S.chip} onPress={()=>navigation.getParent()?.navigate('AccountTab')}><Text style={S.body}>Open account-synced journal ›</Text></Pressable>
   {legacyAvailable&&<Pressable accessibilityRole="button" style={S.chip} onPress={()=>void exportLegacy()}><Text style={S.body}>Export earlier device reflections ›</Text></Pressable>}
