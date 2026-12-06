@@ -8,3 +8,14 @@ export const isNewTestament=(id:string)=>ntCodes.has(canonicalBook(id));
 export const sameBook=(a:string,b:string)=>canonicalBook(a)===canonicalBook(b);
 export function resolveBook<T>(edition:Record<string,T>,id:string){return Object.keys(edition).find(k=>sameBook(k,id));}
 export function findBook(input:string){const q=input.trim().toLowerCase();const id=Object.keys(labels).find(k=>labels[k].toLowerCase()===q||k.toLowerCase()===q);return id||aliases[q.toUpperCase()];}
+
+const ntOsis:Record<string,string>={Matt:'MAT',Mark:'MAR',Luke:'LUK',John:'JOH',Acts:'ACT',Rom:'ROM','1Cor':'1CO','2Cor':'2CO',Gal:'GAL',Eph:'EPH',Phil:'PHI',Col:'COL','1Thess':'1TH','2Thess':'2TH','1Tim':'1TI','2Tim':'2TI',Titus:'TIT',Phlm:'PHM',Heb:'HEB',Jas:'JAM','1Pet':'1PE','2Pet':'2PE','1John':'1JO','2John':'2JO','3John':'3JO',Jude:'JUD',Rev:'REV'};
+// TVT cross references use KJV/OSIS numbering. Do not silently interpret an
+// Old Testament OSIS verse as a Brenton Septuagint verse with the same number.
+export function ntCrossReference(reference:string){
+ const match=/^([1-3]?[A-Za-z]+)\.(\d+)\.(\d+)(?:-([1-3]?[A-Za-z]+)\.(\d+)\.(\d+))?$/.exec(reference);
+ if(!match||!ntOsis[match[1]])return null;
+ const [,osis,chapter,verse,endBook,endChapter,endVerse]=match,book=ntOsis[osis];
+ const label=bibleBookName(book)+' '+chapter+':'+verse+(endBook?endBook===osis&&endChapter===chapter?'–'+endVerse:' – '+bibleBookName(ntOsis[endBook]||endBook)+' '+endChapter+':'+endVerse:'');
+ return {book,chapter,verse,label};
+}
