@@ -18,3 +18,7 @@ export function splitNarration(text:string,max=1200):string[]{
  while(rest){let cut=rest.length<=max?rest.length:rest.lastIndexOf(' ',max);if(rest.length>max){const end=rest.slice(0,max).match(/.*[.!?](?=\s)/s);if(end&&end[0].length>max/2)cut=end[0].length;}if(cut<1)cut=Math.min(max,rest.length);chunks.push(rest.slice(0,cut));rest=rest.slice(cut).trimStart();}
  return chunks;
 }
+
+export function isCompleteBook(book:Audiobook|null):book is Audiobook{
+ return !!book&&!!book.cover&&book.tracks.length===36&&Array.from({length:19},(_,i)=>'chapter-'+(i+1)).every(id=>book.tracks.some(t=>t.id===id&&t.text.length>1000))&&['title-page','section-1','section-2','section-3','section-4','part-1','part-2','part-3','part-4','part-5','section-10','section-11','section-12','section-13','section-14','section-15','section-16'].every(id=>book.tracks.some(t=>t.id===id&&t.text.trim()))&&book.narrationTrackIds?.length===29;
+}
