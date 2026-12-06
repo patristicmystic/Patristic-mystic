@@ -24,11 +24,11 @@ const dayIndex=(date:Date)=>Math.floor(Date.UTC(date.getFullYear(),date.getMonth
 const mod=(n:number,d:number)=>((n%d)+d)%d;
 const norm=(s:string)=>s.replace(/\s+/g,' ').trim();
 type BookWord={kind:'book';text:string;label:string;trackId:string;source:string};
-const verifiedWordsCache=new WeakMap<Audiobook,BookWord[]>();
-export function verifiedBookWords(book:Audiobook|null):BookWord[]{if(!isCompleteBook(book))return [];const cached=verifiedWordsCache.get(book);if(cached)return cached;const tracks=book.tracks.map(track=>({track,text:norm(track.text)}));const words=wisdom.flatMap(q=>{
+const verifiedWordsCache=new WeakMap<Audiobook,{tracks:Audiobook['tracks'];words:BookWord[]}>();
+export function verifiedBookWords(book:Audiobook|null):BookWord[]{if(!isCompleteBook(book))return [];const cached=verifiedWordsCache.get(book);if(cached&&cached.tracks.length===book.tracks.length&&cached.tracks.every((t,i)=>t.id===book.tracks[i].id&&t.title===book.tracks[i].title&&t.text===book.tracks[i].text))return cached.words;const tracks=book.tracks.map(track=>({track,text:norm(track.text)}));const words=wisdom.flatMap(q=>{
  const match=tracks.find(t=>t.text.includes(norm(q.quote)));
  return match?[{kind:'book' as const,text:q.quote,label:match.track.title+' · A House Not Made With Hands',trackId:match.track.id,source:'A House Not Made With Hands'}]:[];
-});verifiedWordsCache.set(book,words);return words;}
+});verifiedWordsCache.set(book,{tracks:book.tracks.map(t=>({...t})),words});return words;}
 function selectScripture(edition:string,choices:string[][],index:number){
  if(!choices.length||!corpus[edition])return null;
  for(let i=0;i<choices.length;i++){
