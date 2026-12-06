@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('guided tour prioritizes credited images, with optional schematic geometry',()=>{
  const s=read('src/screens/SacredSpacesScreen.tsx'),tour=s.slice(s.indexOf('<Modal visible={immersive}'));
- assert.ok(s.includes('Enter guided visual tour')&&s.includes('setTourDiagram(false);setImmersive(true)'));
+ assert.ok(s.includes('Enter guided visual tour')&&s.includes('setTourDiagram(false);setInsideHolyPlace(false);setImmersive(true)'));
  assert.ok(tour.includes('selectedView?.kind')&&tour.includes('Photo license · CC BY-SA 3.0'));
  assert.ok(tour.includes('{tourDiagram&&<SacredSpaceModel')&&tour.includes('Retry image'));
  assert.ok(tour.indexOf('source={{uri:sceneArt.uri}}')<tour.indexOf('{tourDiagram&&<SacredSpaceModel'));
