@@ -20,6 +20,8 @@ import {PrivateLibraryImport} from './PrivateLibraryProvider';
 import {bundledBook,bookAudio,isCompleteBook,narrativeIds,privateDeviceBook,setPrivateDeviceBook} from '../data/bundledBook';
 import {parseAudiobook,narrationStorageIdentity,type Audiobook} from '../data/audiobook';
 import NarrationControl from './NarrationControl';
+import {usePrivateBookRecordings} from './usePrivateBookRecordings';
+import {orderedRecordedSections} from '../data/privateBookRecordings';
 import * as Speech from 'expo-speech';
 import {speechOwnership} from '../services/speechOwnership';
 import {findBookSections} from '../data/bookSearch';
@@ -81,7 +83,8 @@ function BookShelf({owner,study,request,onReaderJump,registerBack,onReadPosition
 }
 function CompleteBook({epub,book,owner,study,request,onReaderJump,registerBack,onReadPosition,onReplace,onOpenPrint,replacing,importNotice}:{epub:EpubLibraryState;book:Audiobook;owner:string;study:React.ReactNode;request?:Request;onReaderJump?:()=>void;registerBack?:RegisterBack;onReadPosition?:RegisterReadPosition;onReplace:()=>void;onOpenPrint:()=>void;replacing:boolean;importNotice:string}){
  const {colors:c}=useAppearance();const focused=useIsFocused();
- const ids=useMemo(()=>narrativeIds(book),[book]);const first=ids[0]||book.tracks[0].id;
+ const localAudio=usePrivateBookRecordings(book,owner);
+ const ids=useMemo(()=>orderedRecordedSections(book.tracks,narrativeIds(book),Object.keys(localAudio.sources)),[book,localAudio.sources]);const first=ids[0]||book.tracks[0].id;
  const [mode,setMode]=useState<Mode>(request?.mode||'Library'),[readId,setReadId]=useState(book.tracks[0].id),[listenId,setListenId]=useState(first),[ready,setReady]=useState(false),[contents,setContents]=useState(false),[size,setSize]=useState(19),[autoPlay,setAutoPlay]=useState(false),[playRequest,setPlayRequest]=useState(0);
  const [readPage,setReadPage]=useState(0),[readerSettings,setReaderSettings]=useState(false);const [continuousAudio,setContinuousAudio]=useState(true);const [audioPrefsReady,setAudioPrefsReady]=useState(false);const continuousKey='pm.book.continuous.v1.'+owner;const audioPrefWrites=useRef(Promise.resolve());
  useEffect(()=>{let live=true;AsyncStorage.getItem(continuousKey).then(raw=>{if(live)setContinuousAudio(raw!=='off');}).catch(()=>{}).finally(()=>{if(live)setAudioPrefsReady(true);});return()=>{live=false;};},[continuousKey]);
@@ -122,7 +125,9 @@ const [savedOnly,setSavedOnly]=useState(false);const [searchOpen,setSearchOpen]=
  const recordings=book===bundledBook?bookAudio:{};
  const audioIdentity=useMemo(()=>mode==='Listen'?narrationStorageIdentity(book.edition,track):'',[mode,book.edition,track]);
  useFocusEffect(useCallback(()=>()=>{setAutoPlay(false);},[]));
- const source=recordings[listenId];
+ const localSource=localAudio.sources[listenId];
+ const source=localSource??recordings[listenId];
+ useEffect(()=>{if(ready&&!ids.includes(listenId)&&ids.length)saveListeningSection(ids[0]);},[ready,ids,listenId]);
 
  const pageWrites=useRef(Promise.resolve());
  function saveReadPage(id:string,page:number){setReadId(id);setReadPage(page);const snapshot=JSON.stringify({edition:book.edition,id,page});pageWrites.current=pageWrites.current.catch(()=>{}).then(()=>AsyncStorage.multiSet([[readKey,id],[pageKey,snapshot]])).catch(()=>{});}
@@ -146,6 +151,7 @@ const [savedOnly,setSavedOnly]=useState(false);const [searchOpen,setSearchOpen]=
    <View style={{flexDirection:'row',padding:4,gap:4,borderRadius:16,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}>{(['featured','ancient'] as const).map(t=><Pressable key={t} accessibilityRole="tab" accessibilityState={{selected:shelfTab===t}} onPress={()=>setShelfTab(t)} style={{flex:1,minHeight:44,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:shelfTab===t?c.gold:'transparent'}}><Text style={{color:shelfTab===t?c.inverse:c.text,fontWeight:'600',fontSize:14}}>{t==='featured'?'My book':'Ancient writings'}</Text></Pressable>)}</View>
    {shelfTab==='featured'?<>
    <EpubFeaturedBook library={epub} owner={owner} legacyCover={book.cover} onReadText={()=>switchReading('Read')} onListen={()=>{switchReading('Listen');setPlayRequest(v=>v+1);}} onPrint={onOpenPrint}/>
+   <View style={{gap:6,padding:12,borderRadius:14,backgroundColor:c.panel,borderWidth:1,borderColor:c.border}}><Text style={{color:c.text,fontWeight:'600'}}>Your private audiobook</Text><Text style={{color:c.muted,fontSize:12}}>{localAudio.ready?Object.keys(localAudio.sources).length+' recordings on this device':'Checking saved recordings…'}. Import the named MP3 files from Files. Imported recordings stay on this device and are not approved for distribution.</Text>{link(localAudio.busy?'Importing recordings…':'Import audiobook MP3 files',()=>void localAudio.install(),!localAudio.ready||localAudio.busy)}{!!localAudio.notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted,fontSize:12}}>{localAudio.notice}</Text>}</View>
    <View style={{gap:13}}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:studyTools}} onPress={()=>setStudyTools(v=>!v)} style={{minHeight:48,paddingHorizontal:14,borderRadius:14,backgroundColor:c.panel,borderWidth:1,borderColor:c.border,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={[d.type.eyebrow,{color:c.gold}]}>TEXT EDITION & STUDY TOOLS</Text><Text style={{color:c.gold,fontSize:18}}>{studyTools?'−':'+'}</Text></Pressable>
     {studyTools&&<>
@@ -182,17 +188,17 @@ const [savedOnly,setSavedOnly]=useState(false);const [searchOpen,setSearchOpen]=
     <View style={{alignItems:'center',gap:16,paddingVertical:24,paddingHorizontal:16,borderRadius:24,borderCurve:'continuous',backgroundColor:c.hero,borderWidth:0,borderColor:c.heroLine}}>
      <Text style={[d.type.eyebrow,{color:'#F4CB70',textAlign:'center'}]}>NOW LISTENING · {Math.max(1,index+1)} / {list.length}</Text>
      <View style={{borderRadius:6,backgroundColor:'#30271D',shadowColor:'#000',shadowOpacity:.38,shadowRadius:16,shadowOffset:{width:0,height:8},elevation:4}}>{epub.installed?<Image accessibilityLabel="Original EPUB cover" source={{uri:epub.installed.coverUri}} resizeMode="contain" style={{width:listeningCoverWidth,aspectRatio:1600/2319,borderRadius:5}}/>:<ActualBookCover cover={book.cover} width={listeningCoverWidth}/>}</View>
-     <View style={{alignItems:'center',gap:6,width:'100%'}}><Text accessibilityRole="header" style={{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:25,lineHeight:33,color:c.onHero,textAlign:'center'}}>{track.title}</Text><Text style={{fontSize:14,color:'#D1C4A8',textAlign:'center'}}>Alberto Carlesimo</Text><Text style={{fontSize:12,color:'#E5C78C',textAlign:'center'}}>{source?'Recorded audiobook':'Device narration'}</Text></View>
+     <View style={{alignItems:'center',gap:6,width:'100%'}}><Text accessibilityRole="header" style={{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:25,lineHeight:33,color:c.onHero,textAlign:'center'}}>{track.title}</Text><Text style={{fontSize:14,color:'#D1C4A8',textAlign:'center'}}>Alberto Carlesimo</Text><Text style={{fontSize:12,color:'#E5C78C',textAlign:'center'}}>{localSource?'Imported audiobook · private copy':source?'Recorded audiobook':'Device narration'}</Text></View>
     </View>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>{link('Read this section',readListeningSection)}{link(listenOptions?'Hide options':'Listening options',()=>setListenOptions(v=>!v))}</View>{listenOptions&&<View style={{gap:8}}><Pressable accessibilityRole="switch" accessibilityState={{checked:continuousAudio,disabled:!audioPrefsReady}} disabled={!audioPrefsReady} onPress={toggleContinuousAudio} style={{minHeight:44,justifyContent:'center',paddingHorizontal:10}}><Text style={{color:c.gold,fontWeight:'600'}}>Auto-next {continuousAudio?'on':'off'}</Text></Pressable></View>}
-    {source?<RecordedPlayer key={listenId+':'+playRequest} source={source} storageKey={'pm.book.recording.v3.'+owner+'.'+audioIdentity} active={focused&&mode==='Listen'} autoPlay={autoPlay} onNext={nextAudio}/>:<View style={{gap:12,paddingVertical:8}}><NarrationControl key={listenId+':'+playRequest} text={track.text} active={focused&&mode==='Listen'} autoPlay={autoPlay} voiceProfile="book" progressKey={'pm.book.speech.v2.'+owner+'.'+audioIdentity} large label="Play section" onComplete={nextAudio}/></View>}
+    {source!==undefined?<RecordedPlayer key={listenId+':'+playRequest+':'+String(source)} source={source} storageKey={'pm.book.recording.v3.'+owner+'.'+audioIdentity+(localSource?'.'+localSource.split('/').pop():'')} active={focused&&mode==='Listen'} autoPlay={autoPlay} onNext={nextAudio}/>:<View style={{gap:12,paddingVertical:8}}><NarrationControl key={listenId+':'+playRequest} text={track.text} active={focused&&mode==='Listen'} autoPlay={autoPlay} voiceProfile="book" progressKey={'pm.book.speech.v2.'+owner+'.'+audioIdentity} large label="Play section" onComplete={nextAudio}/></View>}
 
    </>}
    {!contents&&!searchOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',borderTopWidth:1,borderColor:c.border}}>{mode==='Read'?<>{link('‹ Previous',()=>moveReadPage(-1),!canPrevious||pageJump)}<Text style={{color:c.muted,fontSize:12}}>{pageIndex+1} / {pages.length}</Text>{link('Next ›',()=>moveReadPage(1),!canNext||pageJump)}</>:<>{link('‹ Previous',()=>choose(list[index-1].id),index<=0)}{link('Next ›',()=>choose(list[index+1].id),index<0||index>=list.length-1)}</>}</View>}
   </>}
  </View>;
 }
-export function RecordedPlayer({source,storageKey,autoPlay=false,onNext,active=true,label='book'}:{source:number;storageKey:string;autoPlay?:boolean;onNext?:()=>void;active?:boolean;label?:string}){
+export function RecordedPlayer({source,storageKey,autoPlay=false,onNext,active=true,label='book'}:{source:number|string;storageKey:string;autoPlay?:boolean;onNext?:()=>void;active?:boolean;label?:string}){
  const {colors:c}=useAppearance();const focused=useIsFocused();
  const player=useAudioPlayer(source,{updateInterval:500});const status=useAudioPlayerStatus(player);
  const [ready,setReady]=useState(false),[rate,setRate]=useState(1),[error,setError]=useState(''),[background,setBackground]=useState(false);
