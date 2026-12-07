@@ -131,7 +131,7 @@ function FathersStudy({navigation,route}:any) {
  const nextAnswer=useRef<string|null>(null);
  const [keyboardOpen,setKeyboardOpen]=useState(false);const [keyboardInset,setKeyboardInset]=useState(0);
  const [viewportHeight,setViewportHeight]=useState(0);
- const keyboardOpenRef=useRef(false);const modalBody=useRef<View>(null);const keyboardRevision=useRef(0);
+ const keyboardOpenRef=useRef(false);const modalBody=useRef<React.ComponentRef<typeof View>>(null);const keyboardRevision=useRef(0);
  const composerRef=useRef<React.ComponentRef<typeof TextInput>>(null);const pendingSource=useRef<(()=>void)|null>(null);
  useEffect(()=>{
   const update=(e:import('react-native').KeyboardEvent)=>{
