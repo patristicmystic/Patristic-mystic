@@ -30,3 +30,7 @@ const viewpoints:Record<SanctuaryEra,Record<string,SacredViewpoint>>={
 export function sacredViewpoint(era:SanctuaryEra,station:string):SacredViewpoint|undefined{
  const map=viewpoints[era];return map&&Object.prototype.hasOwnProperty.call(map,station)?map[station]:undefined;
 }
+
+export function sacredTour(era:SanctuaryEra){
+ return Object.entries(viewpoints[era]).map(([station,view])=>({station,...view}));
+}

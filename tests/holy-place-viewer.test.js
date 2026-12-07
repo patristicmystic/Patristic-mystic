@@ -27,3 +27,17 @@ test('first-person mode fills the existing tour viewport and keeps study control
 
 test('station-specific initial camera actions differ from the overview and invalid actions fall back to reset',()=>{assert.notEqual(exercise('tabernacle','lamp'),exercise('tabernacle'));assert.notEqual(exercise('herodian','veil'),exercise('herodian'));assert.equal(exercise('church','unknown'),exercise('church'));});
 test('viewpoint mapping is era-scoped and never promises unmodeled inner sanctuary access',()=>{const m={exports:{}};new Function('module','exports',ts.transpileModule(read('src/data/sacredViewpoints.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports);const v=m.exports.sacredViewpoint;assert.equal(v('tabernacle','Menorah').action,'lamp');assert.equal(v('herodian','Holy of Holies').action,'veil');assert.match(v('herodian','Holy of Holies').note,/no Ark or inner chamber/);assert.equal(v('tabernacle','Ark of the Covenant'),undefined);assert.equal(v('herodian','Court of Women'),undefined);assert.equal(v('church','toString'),undefined);const ui=read('src/components/HolyPlaceViewer.tsx');assert.ok(ui.includes('flexDirection:wide?')&&ui.includes('onContentProcessDidTerminate')&&ui.includes('The selected station is not modeled'));});
+
+
+test('each guided tour follows its mapped stations without inventing restricted views',()=>{
+ const m={exports:{}};
+ new Function('module','exports',ts.transpileModule(read('src/data/sacredViewpoints.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(m,m.exports);
+ const {sacredTour,sacredViewpoint}=m.exports;
+ for(const era of ['eden','tabernacle','solomon','herodian','church']){
+  const tour=sacredTour(era);
+  assert.ok(tour.length>=2);
+  assert.equal(new Set(tour.map(stop=>stop.action)).size,tour.length);
+  for(const {station,...view} of tour)assert.deepEqual(view,sacredViewpoint(era,station));
+ }
+ assert.deepEqual(sacredTour('herodian').map(stop=>stop.action),['reset','veil']);
+});

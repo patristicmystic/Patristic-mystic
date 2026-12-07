@@ -133,3 +133,8 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Connected mapped historical study stations to initial camera viewpoints in all five existing offline scenes. Closed veil/doors views remain outside restricted inner sanctuaries; unmapped courtyards, Ark and other stations explicitly remain unmodeled. Existing station history/progress identifiers preserved.
 - Added station viewpoint return, closed veil/door viewpoint, landscape side-by-side controls for wide screens, WebView process termination recovery, and readiness only after a nonzero-size scene renders. No new photographs, photorealistic meshes, commercial assets or external network dependencies. Existing 360 photographs and study diagrams remain available.
 - Added simulated Canvas/viewpoint regressions. CI and actual iPhone/iPad rendering/smoothness pending; no paid build or deployment.
+
+### Consolidated device candidate (December 7)
+
+- See [consolidated checkpoint](CONSOLIDATED-CANDIDATE-CHECKPOINT-2026-12-07.md) for software fixes, private asset verification and remaining acceptance.
+- Owner preview aliases bind to localhost. Prepare the test checkout separately from the populated private checkout and use the [private device acceptance protocol](DEVELOPMENT-ONLY.md).

@@ -13,7 +13,7 @@ const add=(points,color,detail=1)=>{
  faces.push({points,color,detail,center,lit:null});
 };
 const flame=(x,y,z)=>lights.push([x,y,z]);
-const rgb=(a)=>'rgb('+a.map(n=>Math.round(clamp(n,0,255))).join(',')+')';
+const rgb=(a,k)=>'rgb('+Math.round(a[0]*k)+','+Math.round(a[1]*k)+','+Math.round(a[2]*k)+')';
 function box(x,y,z,w,h,d,color){const a=x-w/2,b=x+w/2,c=y-h/2,e=y+h/2,f=z-d/2,g=z+d/2;
 add([[a,c,f],[b,c,f],[b,e,f],[a,e,f]],color,.82);add([[a,c,g],[a,e,g],[b,e,g],[b,c,g]],color,1);
 add([[a,e,f],[b,e,f],[b,e,g],[a,e,g]],color,1.22);add([[a,c,f],[a,e,f],[a,e,g],[a,c,g]],color,.70);
@@ -26,6 +26,11 @@ for(let i=0;i<steps;i++){let t=i*2*Math.PI/steps,k=(i+1)*2*Math.PI/steps;add([pt
 const gold=[178,119,43],wood=[104,65,37];
 function ellipsoid(x,y,z,rx,ry,rz,color){for(let j=0;j<6;j++)for(let i=0;i<12;i++){const p=(a,b)=>[x+rx*Math.cos(a)*Math.cos(b),y+ry*Math.sin(a),z+rz*Math.cos(a)*Math.sin(b)];let a=-Math.PI/2+j*Math.PI/6,b=a+Math.PI/6,c=i*Math.PI/6,d=c+Math.PI/6;add([p(a,c),p(a,d),p(b,d),p(b,c)],color,.73+.36*(j/5)+.09*Math.cos(c));}}
 if(garden){
+// Low bank stones and subtle water highlights make the river legible from the path.
+for(let z=0;z<length;z+=2){
+ box(2.9,.06,z,.26,.12,.64,[95,106,76]);
+ add([[3.15,.012,z+.11],[5.7,.012,z+.28],[5.7,.012,z+.33],[3.15,.012,z+.19]],[99,151,146],1);
+}
 // A contemplative landscape inspired by Genesis, not a geographical reconstruction.
 for(let z=-2;z<length+4;z++)for(let x=-half-2;x<half+2;x++){let n=Math.round(8*Math.sin(x*4+z*7)),path=Math.abs(x+.5)<1.4,river=x>=3&&x<6;add([[x,0,z],[x+1,0,z],[x+1,0,z+1],[x,0,z+1]],river?[42+n,105+n,112+n]:path?[139+n,113+n,69+n]:[61+n,93+n,45+n],.96);}
 for(let z=0;z<length;z+=3)for(let side of [-1,1]){let x=side*(side>0?7.3:4.7)+.45*Math.sin(z),h=3.2+.35*Math.sin(z*2);tube([x,0,z],[x,h,z],.23,wood,8);for(let k=0;k<3;k++){const a=k*Math.PI*2/3+z;ellipsoid(x+.8*Math.cos(a),h-.15,z+.8*Math.sin(a),1.4,1.3,1.25,[47+7*k,95+6*k,44]);}}
@@ -35,6 +40,8 @@ for(let z=1;z<length;z+=2)for(let side of [-1,1]){const x=side*2.15;ellipsoid(x,
 // Representative iconostasis and nave; no named church or historic icon is reproduced.
 for(let z=0;z<length;z+=1){box(-half,4,z,.2,8,1,[162,139,106]);box(half,4,z,.2,8,1,[162,139,106]);for(let x=-half;x<half;x++)add([[x,0,z],[x+1,0,z],[x+1,0,z+1],[x,0,z+1]],Math.abs(x+.5)<1.4?[111,43,42]:((x+z)%2===0?[170,151,123]:[126,113,94]),.95);}
 for(let z=0;z<length;z+=3){for(let side of [-1,1]){let x=side*4.15;tube([x,0,z],[x,5.2,z],.25,[155,130,89],12);box(x,.17,z,.73,.34,.73,[181,151,90]);box(x,5.16,z,.7,.32,.7,gold);}for(let i=0;i<16;i++){let a=i*Math.PI/16,b=(i+1)*Math.PI/16;const p=(t,zz)=>[half*Math.cos(t),5.2+2.8*Math.sin(t),zz];add([p(a,z),p(b,z),p(b,Math.min(length,z+3)),p(a,Math.min(length,z+3))],[84,91,117],.83+.15*Math.sin(a));}}
+// Stylized trim frames the iconostasis without replicating any historical icon.
+box(0,.22,1,11.8,.18,.28,[145,105,61]);box(0,4.5,.94,11.9,.18,.26,gold);
 box(0,2.3,.6,11.8,4.6,.25,[109,69,40]);for(let x of [-4.7,-2.8,-.85,.85,2.8,4.7]){box(x,2.2,.82,1.5,2.75,.18,gold);box(x,2.2,.94,1.18,2.4,.08,[80,49,41]);box(x,2.48,1.01,.99,1.7,.04,[43,66,78]);ellipsoid(x,2.96,1.06,.29,.29,.04,[194,146,70]);}box(0,2.5,1.02,.035,3.2,.1,[61,37,22]);for(let x of [-1.7,1.7]){tube([x,0,3],[x,1.25,3],.09,gold);for(let k=-1;k<=1;k++){tube([x+k*.18,1.2,3],[x+k*.18,1.56,3],.045,[229,194,133]);ellipsoid(x+k*.18,1.62,3,.045,.1,.045,[255,194,76]);flame(x+k*.18,1.62,3);}}
 }else{
 // Visitor faces west; the room proportions and ornamental details are interpretive.
@@ -43,6 +50,17 @@ for(let z=0;z<length;z+=.5){
  box(-half,ceiling/2,z,.13,ceiling,.5,wall);box(half,ceiling/2,z,.13,ceiling,.5,wall);box(0,ceiling-.02,z,half*2,.06,.5,first?[126,81,38]:temple?[126,98,61]:[85,54,57]);
 }
 for(let z=.25;z<length;z+=temple?1:.5){box(-half+.11,ceiling/2,z,.05,ceiling,.035,gold);box(half-.11,ceiling/2,z,.05,ceiling,.035,gold);}
+// Low trim, textile folds and stone courses distinguish the three interiors.
+for(let side of [-1,1]){
+ const x=side*(half-.11);
+ if(first){
+  box(x,.32,length/2,.10,.18,length,[205,155,74]);box(x,4.4,length/2,.08,.12,length,gold);
+ }else if(temple){
+  for(let y of [.25,1.15,2.05,2.95])box(x,y,length/2,.07,.045,length,[125,103,70]);
+ }else{
+  for(let z=1;z<length;z+=1)box(x,3.93,z,.045,.63,.42,[99,55,67]);
+ }
+}
 const tile=temple?1:.5;
 for(let x=-half;x<half;x+=tile)for(let z=0;z<length;z+=tile){const n=Math.round(8*Math.sin(x*8+z*3));add([[x,0,z],[x+tile,0,z],[x+tile,0,z+tile],[x,0,z+tile]],first?[145+n,105,48]:temple?[149+n,134,107]:[115+n,91,63],.8);}
 if(first){
@@ -81,9 +99,10 @@ let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,garden?'#86a8a0':chur
 let co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=Math.min(W,H)*.83*zoom;
 const trans=p=>{let x=p[0]-camera[0],y=p[1]-camera[1],z=camera[2]-p[2];let xx=x*co-z*si,zz=x*si+z*co;return [xx,y*cp-zz*sp,y*sp+zz*cp];};
 let polys=[];for(const face of faces){let cameraPoints=face.points.map(trans); // near-plane polygon clipping
+if(cameraPoints.every(p=>p[2]<.12))continue;
 let clipped=[];for(let i=0;i<cameraPoints.length;i++){let a=cameraPoints[i],b=cameraPoints[(i+1)%cameraPoints.length],ai=a[2]>=.12,bi=b[2]>=.12;if(ai)clipped.push(a);if(ai!==bi){let t=(.12-a[2])/(b[2]-a[2]);clipped.push(a.map((n,j)=>n+t*(b[j]-n)));}}
 if(clipped.length<3)continue;let depth=clipped.reduce((sum,p)=>sum+p[2],0)/clipped.length;const pts=clipped.map(p=>[W/2+f*p[0]/p[2],H/2-f*p[1]/p[2]]);if(pts.every(p=>p[0]<-2)||pts.every(p=>p[0]>W+2)||pts.every(p=>p[1]<-2)||pts.every(p=>p[1]>H+2))continue;polys.push({pts,depth,face});}
-polys.sort((a,b)=>b.depth-a.depth);for(const {pts,depth,face} of polys){let k=clamp(1.07-depth*(garden?.013:.023),garden?.80:.68,1);ctx.fillStyle=rgb(face.lit.map(n=>n*k));ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.45;ctx.stroke();}
+polys.sort((a,b)=>b.depth-a.depth);for(const {pts,depth,face} of polys){let k=clamp(1.07-depth*(garden?.013:.023),garden?.80:.68,1);ctx.fillStyle=rgb(face.lit,k);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.45;ctx.stroke();}
 // Subtle projected lamp glow; only for visible lamp positions, never a flashing animation.
 for(const lamp of lights){const p=trans(lamp);if(p[2]<.4)continue;const x=W/2+f*p[0]/p[2],y=H/2-f*p[1]/p[2],r=clamp(f*.25/p[2],5,45);if(x<-r||x>W+r||y<-r||y>H+r)continue;const glow=ctx.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,'rgba(255,220,146,.23)');glow.addColorStop(1,'rgba(255,174,61,0)');ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,2*r,2*r);}
 let vignette=ctx.createRadialGradient(W/2,H*.46,Math.min(W,H)*.2,W/2,H*.5,Math.max(W,H)*.75);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,garden?'rgba(18,37,22,.18)':'rgba(0,0,0,.42)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);return true;}

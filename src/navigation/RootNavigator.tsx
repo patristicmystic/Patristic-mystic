@@ -1,8 +1,6 @@
 import BibleSvg,{Path as BiblePath} from 'react-native-svg';
 import {NavigationGlassBackdrop} from '../theme/Appearance';
 import {useAppearance,GlassBackdrop} from '../theme/Appearance';
-import BibleLibraryScreen from '../screens/BibleLibraryScreen';
-import BookCompanionScreen from '../screens/BookCompanionScreen';
 // src/navigation/RootNavigator.tsx
 
 import React from 'react';
@@ -39,14 +37,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import HomeScreen from '@screens/HomeScreen';
 import CalendarScreen from '@screens/CalendarScreen';
 import LexiconScreen from '@screens/LexiconScreen';
-import LiturgyScreen from '@screens/LiturgyScreen';
-import PsalterScreen from '@screens/PsalterScreen';
-import SearchScreen from '@screens/SearchScreen';
-import SettingsScreen from '@screens/SettingsScreen';
 import SaintDetailScreen from '@screens/SaintDetailScreen';
 import ScriptureDetailScreen from '@screens/ScriptureDetailScreen';
 import LexiconDetailScreen from '@screens/LexiconDetailScreen';
-import ChatWithFathersScreen from '@screens/ChatWithFathersScreen';
 
 import { palette } from '../config/ministry';
 import { SanctuaryHome, Academy, Teachings, Account, Shop } from '../screens/MinistryScreens';
@@ -86,7 +79,7 @@ const HomeStackNavigator = () => {
       }}
     >
       <Stack.Screen name="HomeTab" component={SanctuaryHome} layout={({children,navigation})=><TabSwipeSurface tab="Home" navigation={navigation.getParent()}>{children}</TabSwipeSurface>} options={{title:"Home"}} />
-      <Stack.Screen name="BibleLibrary" component={BibleLibraryScreen} options={{headerShown:true,title:"Scripture Library"}} />
+      <Stack.Screen name="BibleLibrary" getComponent={()=>require('../screens/BibleLibraryScreen').default} options={{headerShown:true,title:"Scripture Library"}} />
       <Stack.Screen name="PatristicWisdom" getComponent={()=>require('../screens/PatristicWisdomScreen').default} options={{headerShown:true,title:"Patristic Wisdom"}} />
       <Stack.Screen name="Community" getComponent={()=>require('../screens/CommunityScreen').default} options={{headerShown:true,title:"Community"}} />
       <Stack.Screen name="SecretPlace" getComponent={()=>require('../screens/SecretPlaceScreen').default} options={{headerShown:true,title:'The Secret Place'}} />
@@ -95,7 +88,7 @@ const HomeStackNavigator = () => {
       <Stack.Screen name="PersonalSanctuary" getComponent={()=>require('../screens/PersonalSanctuaryScreen').default} options={{headerShown:true,title:"My Sanctuary"}} />
       <Stack.Screen name="ResearchLibrary" getComponent={()=>require('../screens/ResearchLibraryScreen').default} options={{headerShown:true,title:"Research Library",headerTransparent:false,headerBackTitle:"Home"}} />
       <Stack.Screen name="AncientLibrary" getComponent={()=>require('../screens/AncientLibraryScreen').default} options={{headerShown:true,title:"Ancient Library",headerTransparent:false,headerBackTitle:"Home"}} />
-      <Stack.Screen name="BookCompanion" component={BookCompanionScreen} options={{headerShown:true,title:"Book"}} />
+      <Stack.Screen name="BookCompanion" getComponent={()=>require('../screens/BookCompanionScreen').default} options={{headerShown:true,title:"Book"}} />
       <Stack.Screen name="Daily" component={HomeScreen} options={{headerShown:true,title:"Daily resources"}} />
       <Stack.Screen name="Journey" getComponent={()=>require('../screens/StudyPathScreen').default} options={{headerShown:true,title:"The Journey"}} />
       <Stack.Screen name="Academy" component={Academy} options={{headerShown:true}} />
@@ -104,13 +97,13 @@ const HomeStackNavigator = () => {
       <Stack.Screen name="Admin" getComponent={()=>require('../screens/AdminScreen').default} options={{headerShown:true,title:"Ministry Studio"}} />
       <Stack.Screen name="Teachings" component={Teachings} options={{headerShown:true,title:"Teaching Vault"}} />
       <Stack.Screen name="Shop" component={Shop} options={{headerShown:true,title:"Ministry Shop"}} />
-      <Stack.Screen name="Search" component={SearchScreen} options={{headerShown:true}} />
+      <Stack.Screen name="Search" getComponent={()=>require('../screens/SearchScreen').default} options={{headerShown:true}} />
       <Stack.Screen name="LexiconDetail" component={LexiconDetailScreen} />
-      <Stack.Screen name="Psalter" component={PsalterScreen} options={{headerShown:true}} />
+      <Stack.Screen name="Psalter" getComponent={()=>require('../screens/PsalterScreen').default} options={{headerShown:true}} />
       <Stack.Screen name="SaintDetail" component={SaintDetailScreen} />
       <Stack.Screen name="ScriptureDetail" component={ScriptureDetailScreen} />
       <Stack.Screen name="Membership" getComponent={()=>require('../screens/MembershipScreen').default} options={{headerShown:true,title:'Invite & membership'}} />
-      <Stack.Screen name="Settings" component={SettingsScreen} options={{headerShown:true,title:'Settings'}} />
+      <Stack.Screen name="Settings" getComponent={()=>require('../screens/SettingsScreen').default} options={{headerShown:true,title:'Settings'}} />
     </Stack.Navigator>
   );
 };
@@ -216,7 +209,7 @@ export const RootNavigator = () => {
       {/* Bible Tab */}
       <Tab.Screen
        name="BibleTab"
-       component={BibleLibraryScreen} layout={({children,navigation})=><TabSwipeSurface tab="BibleTab" navigation={navigation}>{children}</TabSwipeSurface>}
+       getComponent={()=>require('../screens/BibleLibraryScreen').default} layout={({children,navigation})=><TabSwipeSurface tab="BibleTab" navigation={navigation}>{children}</TabSwipeSurface>}
        options={{
         title:'Bible',
         tabBarLabel:'Bible',
@@ -237,12 +230,12 @@ export const RootNavigator = () => {
        }}
       />
 
-      <Tab.Screen name="BookTab" component={BookCompanionScreen} layout={({children,navigation})=><TabSwipeSurface tab="BookTab" navigation={navigation}>{children}</TabSwipeSurface>} options={{title:'Book',tabBarLabel:'Book',tabBarIcon:({color,size})=><SacredIcon name="BookTab" color={color} size={size}/>}}/>
+      <Tab.Screen name="BookTab" getComponent={()=>require('../screens/BookCompanionScreen').default} layout={({children,navigation})=><TabSwipeSurface tab="BookTab" navigation={navigation}>{children}</TabSwipeSurface>} options={{title:'Book',tabBarLabel:'Book',tabBarIcon:({color,size})=><SacredIcon name="BookTab" color={color} size={size}/>}}/>
 
       {/* Liturgy Tab */}
       <Tab.Screen
         name="Liturgy"
-        component={LiturgyScreen} layout={({children,navigation})=><TabSwipeSurface tab="Liturgy" navigation={navigation}>{children}</TabSwipeSurface>}
+        getComponent={()=>require('../screens/LiturgyScreen').default} layout={({children,navigation})=><TabSwipeSurface tab="Liturgy" navigation={navigation}>{children}</TabSwipeSurface>}
         options={{
           tabBarLabel: 'Prayer',
           tabBarIcon: ({ color, size }) => (
@@ -254,7 +247,7 @@ export const RootNavigator = () => {
       {/* Chat with the Fathers Tab */}
       <Tab.Screen
         name="ChatWithFathers"
-        component={ChatWithFathersScreen} layout={({children,navigation})=><TabSwipeSurface tab="ChatWithFathers" navigation={navigation}>{children}</TabSwipeSurface>}
+        getComponent={()=>require('../screens/ChatWithFathersScreen').default} layout={({children,navigation})=><TabSwipeSurface tab="ChatWithFathers" navigation={navigation}>{children}</TabSwipeSurface>}
         options={{
           tabBarLabel: 'Fathers',
           tabBarIcon: ({ color, size }) => (

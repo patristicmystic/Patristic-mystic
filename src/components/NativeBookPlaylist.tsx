@@ -135,21 +135,32 @@ export default function NativeBookPlaylist(props:Props){
     try{updateQueue();}catch{stop();setError('Unable to update the listening queue.');}
   },[props.continuous,stop,updateQueue]);
 
+  const syncChapter=useCallback((snapshot:AudioPlaylistStatus)=>{
+    const track=tracks[snapshot.currentIndex];
+    if(!track)return false;
+    const previous=previousStatus.current;
+    previousStatus.current=snapshot;
+    if(snapshot.currentIndex===lastIndex.current)return false;
+    lastIndex.current=snapshot.currentIndex;
+    if(previous&&previous.currentIndex+1===snapshot.currentIndex&&previous.duration>0
+      &&previous.currentTime>=previous.duration-1)persist(previous,0);
+    ended.current=false;
+    seekRevision.current++;
+    setPendingSeek(null);
+    config.current.onTrackChange(track.id);
+    if(remote.current)player.updateLockScreenMetadata(metadata(track.title));
+    return true;
+  },[persist,player,tracks]);
+
   useEffect(()=>{
     const change=AppState.addEventListener('change',state=>{
       if(state!=='active'&&!config.current.background){stop();return;}
       checkSleep();
       const snapshot=player.currentStatus;
-      const track=tracks[snapshot.currentIndex];
-      if(track&&snapshot.currentIndex!==lastIndex.current){
-        lastIndex.current=snapshot.currentIndex;
-        config.current.onTrackChange(track.id);
-        if(remote.current)player.updateLockScreenMetadata(metadata(track.title));
-      }
-      persist(snapshot);
+      if(syncChapter(snapshot)||!seeking.current)persist(snapshot);
     });
     return()=>change.remove();
-  },[player,tracks,checkSleep,persist,stop]);
+  },[player,checkSleep,persist,stop,syncChapter]);
 
   useEffect(()=>{
     if(!status.isLoaded||status.duration<=0||restoring.current||restored.current)return;
@@ -186,19 +197,8 @@ export default function NativeBookPlaylist(props:Props){
       stop();
       return;
     }
-    const track=tracks[snapshot.currentIndex];
-    if(!track)return;
-    const previous=previousStatus.current;
-    previousStatus.current=snapshot;
-    if(snapshot.currentIndex!==lastIndex.current){
-      lastIndex.current=snapshot.currentIndex;
-      if(previous&&previous.currentIndex+1===snapshot.currentIndex&&previous.duration>0
-        &&previous.currentTime>=previous.duration-1)persist(previous,0);
-      ended.current=false;
-      seekRevision.current++;
-      setPendingSeek(null);
-      config.current.onTrackChange(track.id);
-      if(remote.current)player.updateLockScreenMetadata(metadata(track.title));
+    if(!tracks[snapshot.currentIndex])return;
+    if(syncChapter(snapshot)){
       persist(snapshot);
     }else if(!seeking.current&&((wasPlaying.current&&!snapshot.playing)||(snapshot.playing&&Date.now()-lastWrite.current>=5000))){
       lastWrite.current=Date.now();
@@ -213,7 +213,7 @@ export default function NativeBookPlaylist(props:Props){
       finishSleep();
     }
     checkSleep();
-  },[checkSleep,finishSleep,persist,player,ready,status,stop,tracks]);
+  },[checkSleep,finishSleep,persist,player,ready,status,stop,syncChapter,tracks]);
 
   useEffect(()=>{
     if(pendingSeek&&(pendingSeek.index!==status.currentIndex||Math.abs(status.currentTime-pendingSeek.seconds)<=1)){

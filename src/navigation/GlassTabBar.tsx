@@ -26,7 +26,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const lastVisible=useRef(Math.max(0,current));
  if(current>=0)lastVisible.current=current;
  const [lens]=useState(()=>new Animated.Value(Math.max(0,current)));
- const row=useRef<React.ComponentRef<typeof View>>(null),origin=useRef<number|null>(null),drag=useRef(false),cancelled=useRef(false),latest=useRef({state,descriptors,navigation,routes,width,current,reduced});
+ const row=useRef<React.ComponentRef<typeof View>>(null),origin=useRef<number|null>(null),layoutRevision=useRef(0),drag=useRef(false),cancelled=useRef(false),latest=useRef({state,descriptors,navigation,routes,width,current,reduced});
  latest.current={state,descriptors,navigation,routes,width,current,reduced};
  useEffect(()=>{let live=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(live)setReduced(v)}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduced);return()=>{live=false;sub.remove()}},[]);
  const options=descriptors[state.routes[state.index].key].options;
@@ -62,7 +62,7 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const labelStyle=StyleSheet.flatten(options.tabBarLabelStyle)||{};
  return <Animated.View style={[style,{height:barHeight,overflow:'visible',paddingHorizontal:4,paddingVertical:4,position:'relative'}]}>
   <StableGlassBackdrop radius={30}/>
-  <View ref={row} collapsable={false} onLayout={e=>{setWidth(e.nativeEvent.layout.width);row.current?.measureInWindow(x=>{if(Number.isFinite(x))origin.current=x;})}} {...pan.panHandlers} style={{flex:1,flexDirection:'row',position:'relative'}}>
+  <View ref={row} collapsable={false} onLayout={e=>{const revision=++layoutRevision.current;origin.current=null;setWidth(e.nativeEvent.layout.width);row.current?.measureInWindow(x=>{if(revision===layoutRevision.current&&Number.isFinite(x))origin.current=x;});}} {...pan.panHandlers} style={{flex:1,flexDirection:'row',position:'relative'}}>
    {(current>=0||hover!==null)&&slot>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,overflow:'hidden',backgroundColor:c.raised,borderWidth:1,borderColor:c.heroLine,transform:[{translateX}]}}><View style={{...StyleSheet.absoluteFill,backgroundColor:c.amberWash,opacity:reduceTransparency?1:dark?.68:.78,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:dark?'#C2A36B':'#FFF9EC'}}/></Animated.View>}
    {routes.map((route,index)=>{
     const selected=route.key===state.routes[state.index].key,highlight=(hover??current)===index;

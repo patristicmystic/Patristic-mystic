@@ -135,7 +135,7 @@ function FathersStudy({navigation,route}:any) {
  const composerRef=useRef<React.ComponentRef<typeof TextInput>>(null);const pendingSource=useRef<(()=>void)|null>(null);
  useEffect(()=>{
   const update=(e:import('react-native').KeyboardEvent)=>{
-   keyboardOpenRef.current=true;setKeyboardOpen(true);nextAnswer.current=null;
+   keyboardOpenRef.current=true;setKeyboardOpen(true);
    if(Platform.OS!=='ios')return;
    Keyboard.scheduleLayoutAnimation(e);const id=++keyboardRevision.current,k=e.endCoordinates;
    modalBody.current?.measureInWindow((x,y,width,height)=>{if(id!==keyboardRevision.current)return;setKeyboardInset(dockedKeyboardInset({x,y,width,height},{x:k.screenX,y:k.screenY,width:k.width,height:k.height}));});
@@ -222,6 +222,7 @@ function FathersStudy({navigation,route}:any) {
   };
 
   const handleClearChat = () => {
+    if(inFlight.current)return;
     setListeningId(null);nextAnswer.current=null;answerOffsets.current={};
     scrollViewRef.current?.scrollTo({y:0,animated:false});
     dispatch(clearThread(thread));
