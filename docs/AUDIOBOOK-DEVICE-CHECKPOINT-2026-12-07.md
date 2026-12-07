@@ -12,3 +12,9 @@
 - iPad owner reports sleep timer works. Initially speed did not work; native Expo playback-rate correction committed at 4936fa1, regression test at c2c48e0, Actions run 47833013936 passed.
 - iPhone initially showed zero recordings and Ava device narration; separate device-local import from the existing iCloud Drive ZIP succeeded, screenshot confirms 35 recordings imported. Owner subsequently confirms playback-speed test works on iPhone. No need to re-import either device.
 - Production charter commit 1c9426e requires recorded audiobook availability for all users without manual import; production packaging and distribution approval remain outstanding.
+
+## Lock-screen acceptance failure
+- Owner reports lock-screen listening does not work on iPhone in Expo Go. Exact failure mode (audio stops vs missing/unresponsive media controls) still needs clarification.
+- Reviewed app.json: expo-audio enableBackgroundPlayback is already true. RecordedPlayer configures shouldPlayInBackground and activates lock-screen metadata when enabled before playback. No source-code root cause established yet.
+- Expo SDK 58 documentation requires the native audio background mode; Expo Go is a fixed native host and cannot validate our own generated native configuration. See https://docs.expo.dev/versions/v58.0.0/sdk/audio/ and https://docs.expo.dev/develop/development-builds/faq/ . Verify generated native settings and perform physical-device tests in a separately authorized standalone development build. Do not assume this alone fixes the failure. No build or submission initiated.
+- Native acceptance must include screen lock, Control Center and lock-screen pause/resume, interruptions, foreground return, and cross-chapter background continuation (currently explicitly stops at track end in background). Preserve already imported files and do not remove Expo Go.
