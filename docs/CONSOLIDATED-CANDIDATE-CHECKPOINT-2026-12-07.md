@@ -19,3 +19,5 @@ Started with a clean, fast-forward pull of `b87ca28` on `feature/navigation-secu
 ## Automated results
 
 - Local TypeScript and all 343 regressions passed. The runtime dependency audit reported three moderate advisories and no high or critical advisories. Dependencies were left intact.
+- Both audiobook ZIPs passed CRC. All 35 installed files exactly matched the prepared archive, with all 29 core narration IDs present and zero unknown recording IDs. The title page remains the sole unrecorded section.
+- Consolidated runtime commit `7bd41e3` also passed TypeScript and iOS JavaScript and asset export in a separate, owner-only tracked-files checkout with no copied credentials or private inputs. Generated book, EPUB and TVT were empty in that checkout. No native build, device launch or preview server was started.

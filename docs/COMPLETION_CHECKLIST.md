@@ -15,7 +15,7 @@ A code change is not a device test. Check off each item only after its acceptanc
 | 7 | Visual polish | Consistent gold/ivory and dark themes; readable type; smooth door arrival/opening; no obstructive overlays | Device review needed |
 | 8 | Shop/teachings | Correct store links and product presentation; working video and playback; no broken links | Device review needed |
 | 9 | Security/performance | Dependency audit; auth, recovery and account deletion; private preview only; error handling | Staged private-path and credential-pattern checks passed. Dependency gate reported no high or critical advisories and three moderate findings. Broader account and device QA remains open. |
-| 10 | Complete book and TVT | All 36 manuscript sections and cover; 27 books/260 chapters/7953 verses; offline reader and narration | Approved EPUB and JSON received and installed privately. All 36 sections and 19 chapters match the original body text. The generated assets preserve the exact original EPUB cover. Native offline acceptance, reviewed audiobook distribution and TVT completion remain open. |
+| 10 | Complete book and TVT | All 36 manuscript sections and cover; 27 books/260 chapters/7953 verses; offline reader and narration | Approved EPUB and JSON received and installed privately. All 36 sections and 19 chapters match the original body text. The generated assets preserve the exact original EPUB cover. TVT exact generated readback passed for 27 books, 260 chapters and 7,953 verses. Native offline acceptance and reviewed audiobook distribution remain open. |
 | 11 | Release QA | iPhone/iPad/Android tests; airplane mode; accessibility; author approval | Not started |
 
 ## Test record
@@ -138,3 +138,4 @@ A code change is not a device test. Check off each item only after its acceptanc
 
 - See [consolidated checkpoint](CONSOLIDATED-CANDIDATE-CHECKPOINT-2026-12-07.md) for software fixes, private asset verification and remaining acceptance.
 - Owner preview aliases bind to localhost. Prepare the test checkout separately from the populated private checkout and use the [private device acceptance protocol](DEVELOPMENT-ONLY.md).
+- Candidate `7bd41e3` passed 343 regressions, TypeScript, private library audits and a separate tracked-only iOS JavaScript and asset export. Native device acceptance remains open.
