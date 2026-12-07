@@ -2,3 +2,12 @@ const test=require('node:test'),assert=require('node:assert/strict');const lib=r
 test('every server dialogue excerpt occurs in its named offline edition and page',()=>{for(const e of index){const m=e.label.match(/app reading page (\d+)/);const w=lib.find(w=>e.label.startsWith(w.author+', '+w.title+', app reading page'));assert.ok(w&&m,e.label);assert.ok(e.label.includes(w.edition),e.label);assert.ok(norm(w.pages[Number(m[1])-1]||'').includes(norm(e.excerpt)),e.label);}});
 test('mixed Ignatian recensions are not automatically eligible as authentic teaching',()=>{assert.deepEqual(index.filter(e=>e.profile==='ignatius'),reviewed);assert.equal(reviewed.length,2);for(const e of reviewed){assert.equal(e.recension,'middle');assert.ok(e.comparison&&e.section);const p=lib.find(w=>w.id===e.workId).pages[e.page];assert.ok(p.includes(e.excerpt));}assert.ok(reviewed[0].excerpt.includes('temple of the Father'));assert.ok(reviewed[1].excerpt.endsWith('that we should live for ever in Jesus Christ.'));});
 test('offline formation links are valid and cover the named section anchors',()=>{for(const e of [...Object.values(links.stages),...Object.values(links.lessons)])assert.ok([...lib,...require('../src/data/ancient-selections.json')].find(w=>w.id===e.workId)?.pages[e.page],JSON.stringify(e));assert.ok(lib.find(w=>w.id==='irenaeus-5').pages[4].includes('Chapter VI.-God Will Bestow Salvation'));assert.ok(lib.find(w=>w.id==='irenaeus-3').pages[22].includes('Chapter XVIII.-Continuation'));});
+
+const liveSelections=require('../supabase/functions/fathers-study/reviewed-selections.json');
+const selectionLibrary=require('../src/data/ancient-selections.json');
+test('live reviewed selections exactly reproduce their local passage and bibliographic metadata',()=>{
+ const expected={'chrysostom-john-selection':'chrysostom','gregory-making-man-selection':'gregory','cyril-john-selection':'cyril','chrysostom-hebrews-selection':'chrysostom'};
+ assert.equal(liveSelections.length,Object.keys(expected).length);
+ assert.deepEqual(new Set(liveSelections.map(e=>e.workId)),new Set(Object.keys(expected)));
+ for(const e of liveSelections){const w=selectionLibrary.find(w=>w.id===e.workId);assert.ok(w,e.workId);assert.equal(e.profile,expected[e.workId]);assert.equal(e.excerpt,w.pages[e.page]);assert.equal(e.context,w.note);assert.equal(e.source,w.source);assert.equal(e.label,w.author+', '+w.pageReferences[e.page]+' ('+w.edition+'; selected passage)');}
+});

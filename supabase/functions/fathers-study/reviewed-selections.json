@@ -1,0 +1,38 @@
+[
+  {
+    "profile": "chrysostom",
+    "label": "John Chrysostom, Homily XI on John 1:14 (Nicene and Post-Nicene Fathers, First Series, Volume XIV; selected passage)",
+    "excerpt": "…in order that He might make the sons of men to be children of God.",
+    "context": "Selected passage only. Homily XI on John 1:14. Editorial context: the Son's incarnation makes adoption possible; the Son's natural divinity and believers' received sonship remain distinct. Opening ellipsis marks an omitted portion of the sentence.",
+    "workId": "chrysostom-john-selection",
+    "page": 0,
+    "source": "https://www.tertullian.org/fathers2/NPNF1-14/npnf1-14-15.htm"
+  },
+  {
+    "profile": "gregory",
+    "label": "Gregory of Nyssa, On the Making of Man XVI (Nicene and Post-Nicene Fathers, Second Series, Volume V; selected passage)",
+    "excerpt": "He made human nature participant in all good",
+    "context": "Selected passage only. Chapter XVI. Editorial context: Gregory discusses human nature created in the divine image, and its participation in good. This is a short clause, not an exhaustive statement of his anthropology.",
+    "workId": "gregory-making-man-selection",
+    "page": 0,
+    "source": "https://www.tertullian.org/fathers2/NPNF2-05/Npnf2-05-36.htm"
+  },
+  {
+    "profile": "cyril",
+    "label": "Cyril of Alexandria, Commentary on John, Book I, on John 1:1 (Library of the Fathers 43, 48 (1874/1885), Book I; selected passage)",
+    "excerpt": "…the Son will be found to have been not made in time, but rather invisibly existing with the Father…",
+    "context": "Selected passage only. Book I, exposition of John 1:1. Editorial context: Cyril defends the eternal existence of the Son against the idea that the Son originated in time. Opening and closing ellipses indicate an excerpt.",
+    "workId": "cyril-john-selection",
+    "page": 0,
+    "source": "https://www.tertullian.org/fathers/cyril_on_john_01_book1.htm"
+  },
+  {
+    "profile": "chrysostom",
+    "label": "John Chrysostom, Homily XIX on Hebrews §2 (Nicene and Post-Nicene Fathers, First Series, Volume XIV; New Advent edition; selected passage)",
+    "excerpt": "But here not only has this taken place, that the priest has entered into the holy of holies, but that we also enter in.",
+    "context": "Selected sentence only, not the entire homily. Editorial context: in his exposition of Hebrews 10:19–23, Chrysostom links Christ's priestly entry with the believer's access and goes on to discuss faith, virtue and communal love.",
+    "workId": "chrysostom-hebrews-selection",
+    "page": 0,
+    "source": "https://www.newadvent.org/fathers/240219.htm"
+  }
+]
