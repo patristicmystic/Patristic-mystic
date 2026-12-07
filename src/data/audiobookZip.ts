@@ -3,6 +3,14 @@ import {pickedRecordingId,MAX_RECORDING_BYTES} from './privateBookRecordings';
 import type {Track} from './audiobook';
 
 export const MAX_ARCHIVE_BYTES=800*1024*1024;
+export function resolveArchiveLength(handle:unknown,file:unknown,picker:unknown):number{
+ const valid=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=22;
+ // An open descriptor is the authoritative byte length; picker metadata can be stale.
+ const size=valid(handle)?handle:valid(file)?file:valid(picker)?picker:null;
+ if(size===null)throw Error('The selected ZIP is empty or its size is unavailable. Save it locally in Files and try again. Detected bytes: '+[handle,file,picker].map(v=>String(v??'unknown')).join(' / ')+'.');
+ if(size>MAX_ARCHIVE_BYTES)throw Error('This ZIP is '+(size/1048576).toFixed(1)+' MiB; the limit is 800 MiB.');
+ return size;
+}
 const CHUNK=64*1024;
 type ReadAt=(offset:number,length:number)=>Promise<Uint8Array>;
 type Entry={id:string;name:string;method:number;offset:number;compressed:number;size:number;crc:number};
@@ -14,7 +22,7 @@ const invalid=()=>Error('Invalid or unsupported audiobook ZIP. Choose the prepar
 async function exact(read:ReadAt,offset:number,length:number){const b=await read(offset,length);if(b.length!==length)throw invalid();return b;}
 // Standard single-volume ZIP only. Read the small central directory, not the archive into JS memory.
 export async function audiobookZipIndex(read:ReadAt,length:number,tracks:Track[]):Promise<Entry[]>{
- if(!Number.isSafeInteger(length)||length<22||length>MAX_ARCHIVE_BYTES)throw Error('Choose an audiobook ZIP smaller than 800 MB (800 MiB).');
+ resolveArchiveLength(length,undefined,undefined);
  const tailOffset=Math.max(0,length-65557),tail=await exact(read,tailOffset,length-tailOffset),v=view(tail);
  let end=-1;
  for(let i=tail.length-22;i>=0;i--)if(u32(v,i)===0x06054b50&&i+22+u16(v,i+20)===tail.length){end=i;break;}

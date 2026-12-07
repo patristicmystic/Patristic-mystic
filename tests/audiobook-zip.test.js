@@ -1,9 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),Module=require('node:module'),{zipSync}=require('fflate');
 const root=path.resolve(__dirname,'..');
 function load(p){const filename=path.join(root,p),m=new Module(filename,module);m.filename=filename;m.paths=module.paths;m.require=id=>id.startsWith('.')?load(path.relative(root,path.resolve(path.dirname(filename),id+'.ts'))):require(id);m._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);return m.exports;}
-const {audiobookZipIndex,extractAudiobookEntry}=load('src/data/audiobookZip.ts');
+const {audiobookZipIndex,extractAudiobookEntry,resolveArchiveLength}=load('src/data/audiobookZip.ts');
 const tracks=['chapter-1','chapter-2'].map(id=>({id,title:id,text:id}));
 const audio=Buffer.alloc(200001,17);for(let i=0;i<audio.length;i++)audio[i]=i%251;
 const reader=b=>async(o,n)=>b.subarray(o,o+n);
 test('prepared ZIP can be indexed and extracted one recording at a time with CRC',async()=>{for(const level of [0,6]){const z=zipSync({'chapter-1.mp3':audio,'chapter-2.mp3':audio},{level});const r=reader(z),entries=await audiobookZipIndex(r,z.length,tracks);assert.equal(entries.length,2);for(const e of entries){const out=[];await extractAudiobookEntry(r,e,async b=>{out.push(Buffer.from(b));});assert.deepEqual(Buffer.concat(out),audio);}}});
 test('ZIP rejects traversal, unknown tracks, truncated archive and corrupt audio',async()=>{for(const name of ['../chapter-1.mp3','unknown.mp3']){const z=zipSync({[name]:audio});await assert.rejects(audiobookZipIndex(reader(z),z.length,tracks));}const z=zipSync({'chapter-1.mp3':audio},{level:0});const [e]=await audiobookZipIndex(reader(z),z.length,tracks);z[e.offset+10]^=1;await assert.rejects(extractAudiobookEntry(reader(z),e,async()=>{}),/integrity/);await assert.rejects(audiobookZipIndex(reader(z.subarray(0,-1)),z.length-1,tracks));});
+
+test('archive length prefers open file descriptor and falls back to known local or picker size',()=>{assert.equal(resolveArchiveLength(5000,0,8000),5000);assert.equal(resolveArchiveLength(null,6000,8000),6000);assert.equal(resolveArchiveLength(null,0,8000),8000);assert.throws(()=>resolveArchiveLength(0,null,undefined),/empty or its size/);assert.throws(()=>resolveArchiveLength(900*1048576,1000,1000),/900.0 MiB/);});

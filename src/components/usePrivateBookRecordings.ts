@@ -8,11 +8,11 @@ import {MAX_RECORDING_BYTES,pickedRecordingId,readLocalRecordings,type LocalReco
 
 // Private device imports are separate from the release-reviewed bundled manifest.
 // No network requests, cloud uploads, or changes to EPUB/TVT data.
-import {audiobookZipIndex,extractAudiobookEntry} from '../data/audiobookZip';
+import {audiobookZipIndex,extractAudiobookEntry,resolveArchiveLength} from '../data/audiobookZip';
 const locks=new Set<string>();
 function existingSources(rows:Record<string,LocalRecording>){
  const sources:Record<string,string>={};
- for(const [id,row] of Object.entries(rows)){try{const f=new File(Paths.document,row.filename);if(f.exists&&f.size===row.size)sources[id]=f.uri;}catch{}}
+ for(const [id,row] of Object.entries(rows)){try{const f=new File(Paths.document,row.filename);if(f.exists){const h=f.open(FileMode.ReadOnly);try{if(h.size===row.size||(h.size===null&&f.size===row.size))sources[id]=f.uri;}finally{h.close();}}}catch{}}
  return sources;
 }
 export function usePrivateBookRecordings(book:Audiobook,owner:string){
@@ -35,7 +35,9 @@ export function usePrivateBookRecordings(book:Audiobook,owner:string){
     const input=new File(a.uri);if(!input.exists)throw Error('Audiobook archive is unavailable.');
     const handle=input.open(FileMode.ReadOnly);archive=handle;
     const read=async(offset:number,length:number)=>{handle.offset=offset;return await handle.readBytes(length);};
-    const entries=await audiobookZipIndex(read,input.size,book.tracks);
+    const length=resolveArchiveLength(handle.size,input.size,a.size);
+    if(alive.current)setNotice('Checking '+a.name+' ('+(length/1048576).toFixed(1)+' MiB)…');
+    const entries=await audiobookZipIndex(read,length,book.tracks);
     for(const e of entries)selected.set(e.id,{size:e.size,write:async output=>{
      await output.create();const dest=output.open(FileMode.WriteOnly);
      try{await extractAudiobookEntry(read,e,async data=>{await dest.writeBytes(data);},()=>alive.current);}
@@ -62,7 +64,9 @@ export function usePrivateBookRecordings(book:Audiobook,owner:string){
     const output=new File(Paths.document,filename);
     if(output.exists)throw Error('Audio staging conflict.');
     staged.push(output);await write(output);
-    if(!output.exists||output.size!==size)throw Error('Audio copy could not be verified: '+id);
+    if(!output.exists)throw Error('Audio copy could not be verified: '+id);
+    const verification=output.open(FileMode.ReadOnly);let actual:number|null;try{actual=verification.size;}finally{verification.close();}
+    if(actual!==size&&!(actual===null&&output.size===size))throw Error('Audio copy could not be verified: '+id+' (expected '+size+' bytes, found '+actual+').');
     next[id]={identity:narrationStorageIdentity(book.edition,track),filename,size};
     if(alive.current)setNotice('Importing '+(++imported)+' of '+selected.size+' recordings…');
     await new Promise<void>(resolve=>setTimeout(resolve,0));
