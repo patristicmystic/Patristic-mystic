@@ -10,6 +10,7 @@ import Svg,{Path} from 'react-native-svg';
 import { Linking, Alert, Share } from 'react-native';
 import profiles from '../data/fatherProfiles.json';
 import {useEdgeBack} from '../components/EdgeBack';
+import {dockedKeyboardInset} from '../services/keyboardOverlap';
 import {canPopTab,popTab} from '../navigation/tabBack';
 import {useIsFocused} from '@react-navigation/native';
 import React, { useState, useRef, useEffect } from 'react';
@@ -130,13 +131,19 @@ function FathersStudy({navigation,route}:any) {
  const nextAnswer=useRef<string|null>(null);
  const [keyboardOpen,setKeyboardOpen]=useState(false);const [keyboardInset,setKeyboardInset]=useState(0);
  const [viewportHeight,setViewportHeight]=useState(0);
- const keyboardOpenRef=useRef(false);
+ const keyboardOpenRef=useRef(false);const modalBody=useRef<View>(null);const keyboardRevision=useRef(0);
  const composerRef=useRef<React.ComponentRef<typeof TextInput>>(null);const pendingSource=useRef<(()=>void)|null>(null);
  useEffect(()=>{
-  const show=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillShow':'keyboardDidShow',e=>{keyboardOpenRef.current=true;setKeyboardOpen(true);nextAnswer.current=null;if(Platform.OS==='ios'){Keyboard.scheduleLayoutAnimation(e);setKeyboardInset(Math.max(0,Dimensions.get('screen').height-e.endCoordinates.screenY));}});
-  const frame=Platform.OS==='ios'?Keyboard.addListener('keyboardWillChangeFrame',e=>{Keyboard.scheduleLayoutAnimation(e);const inset=Math.max(0,Dimensions.get('screen').height-e.endCoordinates.screenY);setKeyboardInset(inset);keyboardOpenRef.current=inset>0;setKeyboardOpen(inset>0);}):undefined;
-  const hide=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillHide':'keyboardDidHide',e=>{if(Platform.OS==='ios')Keyboard.scheduleLayoutAnimation(e);keyboardOpenRef.current=false;setKeyboardOpen(false);setKeyboardInset(0);});
-  return ()=>{show.remove();hide.remove();frame?.remove();};
+  const update=(e:import('react-native').KeyboardEvent)=>{
+   keyboardOpenRef.current=true;setKeyboardOpen(true);nextAnswer.current=null;
+   if(Platform.OS!=='ios')return;
+   Keyboard.scheduleLayoutAnimation(e);const id=++keyboardRevision.current,k=e.endCoordinates;
+   modalBody.current?.measureInWindow((x,y,width,height)=>{if(id!==keyboardRevision.current)return;setKeyboardInset(dockedKeyboardInset({x,y,width,height},{x:k.screenX,y:k.screenY,width:k.width,height:k.height}));});
+  };
+  const show=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillShow':'keyboardDidShow',update);
+  const frame=Platform.OS==='ios'?Keyboard.addListener('keyboardWillChangeFrame',update):undefined;
+  const hide=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillHide':'keyboardDidHide',e=>{keyboardRevision.current++;if(Platform.OS==='ios')Keyboard.scheduleLayoutAnimation(e);keyboardOpenRef.current=false;setKeyboardOpen(false);setKeyboardInset(0);});
+  return ()=>{keyboardRevision.current++;show.remove();hide.remove();frame?.remove();};
  },[]);
 
   const dispatch = useDispatch<AppDispatch>();
@@ -223,8 +230,8 @@ function FathersStudy({navigation,route}:any) {
   const person=profiles.find(p=>p.id===profile);
   const portrait=resolveFatherPortrait(profile,profile,portraits);
   const author=findAuthor(person?.name||profile);
-  const close=()=>{setListeningId(null);Keyboard.dismiss();setDetails(false);setMenuOpen(false);setShowFatherGallery(true);};
-  const suspend=()=>{setListeningId(null);Keyboard.dismiss();setMenuOpen(false);};
+  const close=()=>{keyboardRevision.current++;keyboardOpenRef.current=false;setKeyboardOpen(false);setKeyboardInset(0);setListeningId(null);Keyboard.dismiss();setDetails(false);setMenuOpen(false);setShowFatherGallery(true);};
+  const suspend=()=>{keyboardRevision.current++;keyboardOpenRef.current=false;setKeyboardOpen(false);setKeyboardInset(0);setListeningId(null);Keyboard.dismiss();setMenuOpen(false);};
   const deliverSource=()=>{const action=pendingSource.current;pendingSource.current=null;action?.();};
   const leaveForSource=(action:()=>void)=>{if(pendingSource.current)return;suspend();pendingSource.current=action;setShowFatherGallery(true);if(Platform.OS!=='ios')requestAnimationFrame(deliverSource);};
   const read=(title:string,url:string)=>leaveForSource(()=>{void openStudyReading(navigation,title,url);});
@@ -241,7 +248,7 @@ function FathersStudy({navigation,route}:any) {
    }}/></View>
    <Modal visible={focused&&!showFatherGallery} presentationStyle="fullScreen" animationType={reduceMotion?'none':'fade'} onRequestClose={close} onDismiss={deliverSource}>
     <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}>
-     <View style={{flex:1,minHeight:0,backgroundColor:c.background,paddingBottom:Platform.OS==='ios'?keyboardInset:0}}>
+     <View ref={modalBody} collapsable={false} style={{flex:1,minHeight:0,backgroundColor:c.background,paddingBottom:Platform.OS==='ios'?keyboardInset:0}}>
       <SafeAreaView {...swipeBack} edges={keyboardOpen?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
        <View style={{flex:1,minHeight:0,width:'100%',maxWidth:850,alignSelf:'center'}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:7,borderBottomWidth:1,borderColor:c.border,overflow:'hidden'}}>
