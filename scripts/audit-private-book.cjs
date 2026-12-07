@@ -21,7 +21,8 @@ function audit(raw,generated){
 }
 if(require.main===module){
  try{
-  const source=path.resolve(process.argv[2]||path.join(root,'Patristic_Mystic_Complete_Book.json'));
+  const canonical=path.join(root,'Patristic_Mystic_Complete_Book.json');
+  const source=path.resolve(process.argv[2]||(fs.existsSync(canonical)?canonical:path.join(root,'private-manuscript',path.basename(canonical))));
   const result=audit(fs.readFileSync(source,'utf8'),path.join(root,'src/data/generated/book.json'));
   console.log(JSON.stringify(result,null,2));
   if(!result.passed)process.exitCode=1;

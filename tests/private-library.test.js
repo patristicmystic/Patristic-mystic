@@ -76,6 +76,9 @@ test('book preparation excludes stale recordings and clears derived manuscript w
   run();assert.ok(!manifest().includes(id+'.mp3'));
   const textSha256=crypto.createHash('sha256').update(track.text).digest('hex');fs.writeFileSync(stamp,textSha256);run();assert.ok(!manifest().includes(id+'.mp3'));const audioSha256=crypto.createHash('sha256').update(fs.readFileSync(audio)).digest('hex');fs.writeFileSync(path.join(dir,'reviewed.json'),JSON.stringify({[id]:{approved:true,textSha256,audioSha256}}));run();assert.ok(manifest().includes(id+'.mp3'));fs.writeFileSync(audio,Buffer.alloc(2048,1));run();assert.ok(!manifest().includes(id+'.mp3'));fs.writeFileSync(audio,Buffer.alloc(2048));run();assert.ok(manifest().includes(id+'.mp3'));
   track.text+=' Revised.';fs.writeFileSync(source,JSON.stringify(b));run();assert.ok(!manifest().includes(id+'.mp3'));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(generated,'bookEpub.json'),'utf8')),null);
+  assert.match(fs.readFileSync(path.join(generated,'bookCover.ts'),'utf8'),/= undefined/);
+  assert.throws(()=>execFileSync(process.execPath,[script,'--require-epub'],{stdio:'pipe'}));
   fs.unlinkSync(source);run();assert.equal(JSON.parse(fs.readFileSync(path.join(generated,'book.json'),'utf8')),null);assert.throws(()=>execFileSync(process.execPath,[script,'--require-book'],{stdio:'pipe'}));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

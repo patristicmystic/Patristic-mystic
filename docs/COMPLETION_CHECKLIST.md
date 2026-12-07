@@ -6,7 +6,7 @@ A code change is not a device test. Check off each item only after its acceptanc
 
 | Priority | Workstream | Acceptance criteria | Status |
 |---|---|---|---|
-| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | All 46 originals reconciled to 35 tracks. Earlier iPhone preview passed speed, saved position, foreground auto-next and in-session offline playback. Screen lock failed. Native retest and spoken-text review are open. |
+| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | All 46 originals reconciled to 35 tracks. All 29 core narration IDs are present. Title page has no recording. Earlier iPhone foreground acceptance stands, and screen lock, full spoken-text review and release rights remain open. |
 | 2 | Navigation/layout | Left-edge back in readers and modals; safe areas; large text; keyboard; no clipping on small iPhone and iPad | Sacred Spaces swipe passed on device; user reports incomplete coverage elsewhere; expanded gesture coverage committed; retest pending |
 | 3 | Fathers | New answers start at top; relevant Scripture; distinguish selected author's writings from related authors; accurate citations; offline and optional live AI | User confirms Fathers response starts at top; research/editorial review pending |
 | 4 | Journey | Offline completion survives relaunch; sync after reconnect; account isolation | User confirms progress persists after closing and reopening; account sync and offline/reconnect still need testing |
@@ -15,11 +15,11 @@ A code change is not a device test. Check off each item only after its acceptanc
 | 7 | Visual polish | Consistent gold/ivory and dark themes; readable type; smooth door arrival/opening; no obstructive overlays | Device review needed |
 | 8 | Shop/teachings | Correct store links and product presentation; working video and playback; no broken links | Device review needed |
 | 9 | Security/performance | Dependency audit; auth, recovery and account deletion; private preview only; error handling | Staged private-path and credential-pattern checks passed. Dependency gate reported no high or critical advisories and three moderate findings. Broader account and device QA remains open. |
-| 10 | Complete book and TVT | All 36 manuscript sections and cover; 27 books/260 chapters/7953 verses; offline reader and narration | 35-track device import confirmed on iPhone/iPad. Restore the approved manuscript privately. Full fidelity, original cover, and built-in offline distribution remain open. |
+| 10 | Complete book and TVT | All 36 manuscript sections and cover; 27 books/260 chapters/7953 verses; offline reader and narration | Approved EPUB and JSON received and installed privately. All 36 sections and 19 chapters match the original body text. The generated assets preserve the exact original EPUB cover. Native offline acceptance, reviewed audiobook distribution and TVT completion remain open. |
 | 11 | Release QA | iPhone/iPad/Android tests; airplane mode; accessibility; author approval | Not started |
 
 ## Test record
-- Feature candidate `a442020` passed [CI run 47858654195](https://github.com/patristicmystic/Patristic-mystic/actions/runs/47858654195), including all 324 regressions and iOS JavaScript and asset export. The manuscript upload and native screen-lock test remain open.
+- Feature candidate `a442020` passed [CI run 47858654195](https://github.com/patristicmystic/Patristic-mystic/actions/runs/47858654195), including all 324 regressions and iOS JavaScript and asset export. The subsequent Pass 1 checkpoint records the received manuscript and EPUB. The native screen-lock test remains open.
 - Record commit, platform, device, test and result.
 - Automated typechecking and bundle builds do not prove physical-device behavior.
 - Review the existing professional recordings against the approved manuscript. Sacred Spaces models remain illustrative.
@@ -88,3 +88,7 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Daily devotional now has nineteen entries using the existing author excerpt catalog and bundled primary-source quotations. Existing five entries retained; all new prayers/reflections are editorial, not ancient attributions.
 - Guided prayer has five user-paced stages with optional device narration. A twenty-session Psalter uses complete bundled Brenton Psalms 1–150, with per-account local session completion and explicit cycle restart. No group prayer, daily scheduling, cloud sync or intra-session resume implemented in this pass. New progress key participates in account-deletion cleanup.
 - Added tests for Psalm coverage, progress boundaries and prayer order. Physical-device QA and new combined CI result pending. Preserve existing private content and release restrictions.
+
+### Audiobook and ebook Pass 1
+
+- See [Pass 1 checkpoint](AUDIOBOOK-EBOOK-PASS-1-2026-12-07.md) for the verified manuscript, original cover, archive and release-gate results.

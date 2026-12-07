@@ -15,7 +15,7 @@ TRACK = re.compile(r"[a-z0-9-]+\.mp3")
 
 
 def read_manuscript(explicit):
-    paths = [explicit] if explicit else [SOURCE, GENERATED]
+    paths = [explicit] if explicit else [SOURCE, ROOT / "private-manuscript" / SOURCE.name, GENERATED]
     for path in paths:
         if not path.is_file():
             continue

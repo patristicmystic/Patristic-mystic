@@ -9,6 +9,7 @@ import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import {parseAuthorEpub,EPUB_MAX_BYTES,type EpubEdition} from '../data/authorEpub';
 import {ebookHtml,readerThemes,type ReaderTheme,type ReaderLocation} from '../data/ebookHtml';
 import ActualBookCover from './ActualBookCover';
+import {bundledEpubCover} from '../data/generated/bookCover';
 
 type Slot='a'|'b';
 type Installed={edition:EpubEdition;coverUri:string};
@@ -23,10 +24,23 @@ async function openSlot(slot:Slot):Promise<Installed>{
  if(!cover.exists||cover.size!==edition.cover.length||!equal(await cover.bytes(),edition.cover)){await cover.create({overwrite:true});await cover.write(edition.cover);if(!equal(await cover.bytes(),edition.cover))throw Error('Could not save original cover.');}
  return {edition,coverUri:cover.uri};
 }
+let bundledEdition:Installed|undefined;
+function openBundledEdition():Installed|null{
+ if(bundledEpubCover===undefined)return null;
+ if(bundledEdition)return bundledEdition;
+ const payload=require('../data/generated/bookEpub.json') as string|null;
+ if(!payload)throw Error('Built-in ebook data is unavailable.');
+ const decoded=atob(payload),bytes=new Uint8Array(decoded.length);
+ for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i);
+ const edition=parseAuthorEpub(bytes);
+ const coverUri=Image.resolveAssetSource?.(bundledEpubCover)?.uri||edition.coverData;
+ bundledEdition={edition,coverUri};
+ return bundledEdition;
+}
 export function useEpubEdition(){
  const [installed,setInstalled]=useState<Installed|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  const alive=useRef(true);
- useEffect(()=>{alive.current=true;void (async()=>{try{const slot=await AsyncStorage.getItem(slotKey);if(slot==='a'||slot==='b'){let result:Installed;try{result=await openSlot(slot);}catch{const fallback=slot==='a'?'b':'a';result=await openSlot(fallback);if(alive.current)await AsyncStorage.setItem(slotKey,fallback);}if(alive.current)setInstalled(result);}}catch{if(alive.current)setNotice('Saved ebook could not be opened. Import your original EPUB again.');}finally{if(alive.current)setReady(true);}})();return()=>{alive.current=false;};},[]);
+ useEffect(()=>{alive.current=true;void (async()=>{try{const slot=await AsyncStorage.getItem(slotKey);if(slot==='a'||slot==='b'){let result:Installed;try{result=await openSlot(slot);}catch{const fallback=slot==='a'?'b':'a';result=await openSlot(fallback);if(alive.current)await AsyncStorage.setItem(slotKey,fallback);}if(alive.current)setInstalled(result);}else if(alive.current)setInstalled(openBundledEdition());}catch{if(alive.current){try{setInstalled(openBundledEdition());}catch{}setNotice('Saved ebook could not be opened.');}}finally{if(alive.current)setReady(true);}})();return()=>{alive.current=false;};},[]);
  async function install(){
   if(installing||!ready)return;installing=true;setBusy(true);setNotice('');
   try{
