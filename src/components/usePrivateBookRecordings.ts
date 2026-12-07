@@ -1,13 +1,14 @@
 import {useEffect,useRef,useState} from 'react';
 import {Alert,Platform} from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
-import {File,Paths} from 'expo-file-system';
+import {File,FileMode,Paths} from 'expo-file-system';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {narrationStorageIdentity,type Audiobook} from '../data/audiobook';
 import {MAX_RECORDING_BYTES,pickedRecordingId,readLocalRecordings,type LocalRecording} from '../data/privateBookRecordings';
 
 // Private device imports are separate from the release-reviewed bundled manifest.
 // No network requests, cloud uploads, or changes to EPUB/TVT data.
+import {audiobookZipIndex,extractAudiobookEntry} from '../data/audiobookZip';
 const locks=new Set<string>();
 function existingSources(rows:Record<string,LocalRecording>){
  const sources:Record<string,string>={};
@@ -22,34 +23,48 @@ export function usePrivateBookRecordings(book:Audiobook,owner:string){
  async function install(){
   if(Platform.OS==='web'){Alert.alert('Private audiobook','Import recordings using the iPhone or iPad app.');return;}
   if(!ready||locks.has(key))return;locks.add(key);setBusy(true);setNotice('');
-  const staged:File[]=[];let committed=false;
+  const staged:File[]=[];let committed=false;let archive:ReturnType<File['open']>|undefined;
   try{
    const picked=await DocumentPicker.getDocumentAsync({type:'*/*',multiple:true,copyToCacheDirectory:true});
    if(picked.canceled||!alive.current)return;
-   const files=picked.assets||[];if(!files.length||files.length>book.tracks.length)throw Error('Select only the named audiobook MP3 files.');
+   const files=picked.assets||[];if(!files.length||files.length>book.tracks.length)throw Error('Select the prepared audiobook ZIP or named MP3 files.');
    const raw=await AsyncStorage.getItem(key),prior=readLocalRecordings(raw,book);
-   const selected=new Map<string,{input:File;size:number}>();
+   const selected=new Map<string,{size:number;write:(output:File)=>Promise<void>}>();
+   if(files.length===1&&/\.zip$/i.test(files[0].name)){
+    const a=files[0];if(!/^file:\/\//i.test(a.uri))throw Error('Download the ZIP to Files first.');
+    const input=new File(a.uri);if(!input.exists)throw Error('Audiobook archive is unavailable.');
+    const handle=input.open(FileMode.ReadOnly);archive=handle;
+    const read=async(offset:number,length:number)=>{handle.offset=offset;return await handle.readBytes(length);};
+    const entries=await audiobookZipIndex(read,input.size,book.tracks);
+    for(const e of entries)selected.set(e.id,{size:e.size,write:async output=>{
+     await output.create();const dest=output.open(FileMode.WriteOnly);
+     try{await extractAudiobookEntry(read,e,async data=>{await dest.writeBytes(data);},()=>alive.current);}
+     finally{dest.close();}
+    }});
+   }else{
    for(const a of files){
     const id=pickedRecordingId(a.name,book.tracks);
     if(!id||selected.has(id)||!/^file:\/\//i.test(a.uri))throw Error('Use the original, uniquely named chapter MP3 files. Unmatched file: '+a.name);
     const input=new File(a.uri),size=input.size;
     if(!input.exists||!Number.isSafeInteger(size)||size<=1024||size>MAX_RECORDING_BYTES)throw Error('Unreadable or oversized audio: '+a.name);
-    selected.set(id,{input,size});
-   }
+    selected.set(id,{size,write:async output=>{await input.copy(output);}});
+   }}
    if([...selected.keys()].some(id=>prior[id])){
     const confirmed=await new Promise<boolean>(resolve=>Alert.alert('Replace selected recordings?','Only the selected audio sections will be replaced. Your ebook and reading progress stay unchanged.',[{text:'Cancel',style:'cancel',onPress:()=>resolve(false)},{text:'Replace',onPress:()=>resolve(true)}],{cancelable:false}));
     if(!confirmed)return;
    }
    const next={...prior};
-   for(const [id,{input,size}] of selected){
+   let imported=0;
+   for(const [id,{write,size}] of selected){
     if(!alive.current)throw Error('Import was interrupted.');
     const track=book.tracks.find(t=>t.id===id)!;
     const filename='pm-local-audio-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+id+'.mp3';
     const output=new File(Paths.document,filename);
     if(output.exists)throw Error('Audio staging conflict.');
-    staged.push(output);input.copy(output);
+    staged.push(output);await write(output);
     if(!output.exists||output.size!==size)throw Error('Audio copy could not be verified: '+id);
     next[id]={identity:narrationStorageIdentity(book.edition,track),filename,size};
+    if(alive.current)setNotice('Importing '+(++imported)+' of '+selected.size+' recordings…');
     await new Promise<void>(resolve=>setTimeout(resolve,0));
    }
    if(!alive.current)throw Error('Import was interrupted.');
@@ -59,7 +74,7 @@ export function usePrivateBookRecordings(book:Audiobook,owner:string){
    // Delete superseded files only after the replacement inventory is committed.
    for(const id of selected.keys()){const old=prior[id];if(old&&old.filename!==next[id].filename&&!Object.values(next).some(row=>row.filename===old.filename)){try{const f=new File(Paths.document,old.filename);if(f.exists)f.delete();}catch{}}}
   }catch(e){if(alive.current)setNotice(e instanceof Error?e.message:'Unable to import recordings.');}
-  finally{if(!committed)for(const f of staged){try{if(f.exists)f.delete();}catch{}}locks.delete(key);if(alive.current)setBusy(false);}
+  finally{try{archive?.close();}catch{}if(!committed)for(const f of staged){try{if(f.exists)f.delete();}catch{}}locks.delete(key);if(alive.current)setBusy(false);}
  }
  return {sources,ready,busy,notice,install};
 }
