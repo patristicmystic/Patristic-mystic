@@ -107,3 +107,6 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Owner's Codespace terminal screenshot reports successful `node scripts/prepare-scripture.cjs --require-tvt` and `npm run tvt:audit`: 27 books, 260 chapters, 7953 verses, 881 headings, 2049 verses with red letters, 327 verses with notes, and 7757 verses with cross-references. Both generated JSON files exactly matched the parsed original export; `passed: true`.
 - The private source is Git-ignored and owner-readable; no translation text is committed. Zero of 260 reviewed TVT audio tracks installed. Structural verification does not establish translation accuracy, rendered formatting, offline device acceptance or production distribution readiness.
 - Fathers source candidate `ed0cfef` passed GitHub Actions push run 47884606124. Live backend deployment and remaining source coverage remain open.
+
+### Populated TVT type compatibility follow-up
+- Owner's local typecheck after installing the real TVT export reported TS2352 at scriptureCorpus.ts:16: explicit null passage_note was incompatible with the optional string type. Updated nullable metadata types and replaced the assertion with a checked assignment; added a synthetic populated JSON compilation regression. Original translation and generated files are unchanged. Actual populated Codespace typecheck and CI remain pending.
