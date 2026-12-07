@@ -27,3 +27,7 @@
 - Owner confirms that advancing near the end with the +15s control and allowing the chapter to finish naturally works, including automatic transition to the next chapter in foreground on iPhone.
 - Owner previously reported that dragging the progress bar triggered page navigation. Scrubber implementation commit 323ca65 and regression test commit 345d230 add a draggable, tappable, accessible seek bar with priority over main tab swipe. The owner's latest confirmation concerns the +15s/automatic advancement test; draggable bar itself is not separately confirmed on device.
 - Next acceptance: airplane-mode playback in the already loaded preview, then restore network. Background playback and production packaging remain open.
+
+## Offline playback acceptance
+- Owner confirms audiobook playback and chapter selection work with Airplane Mode enabled and Wi-Fi disabled in the already loaded iPhone preview. This validates local-media playback without network, not cold-launch offline of a standalone app.
+- Scrubber regression initially failed because an existing source assertion still searched for the previous seek function name; commit 361c33f updates the selector while preserving the seek-persistence assertions. Real-device scrubber verification remains outstanding.
