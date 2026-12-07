@@ -17,3 +17,14 @@ test('scrubbing clamps position, uses saved seek path, and has accessible contro
  assert.match(player,/formatTime\(displayTime\)/);
  assert.match(player,/function seek\(delta:number\)\{void seekToTime\(time\+delta\);\}/);
 });
+
+test('scrubber batches drag frames and holds the released position until native status catches up',()=>{
+ assert.match(player,/requestAnimationFrame\(\(\)=>\{/);
+ assert.match(player,/cancelAnimationFrame\(scrubFrame.current\)/);
+ assert.match(player,/const displayTime=scrubTime\?\?pendingSeek\?\?time/);
+ assert.match(player,/Math.abs\(time-pendingSeek\)<=1/);
+ assert.ok(player.indexOf('setPendingSeek(target)')<player.indexOf('await player.seekTo(target)'));
+ const release=player.slice(player.indexOf('onDeactivate:e=>{if(!scrubSession.current)'),player.indexOf('useEffect(()=>{if(!canScrub)'));
+ assert.ok(release.indexOf('seekToTime(scrubTarget(e.x))')<release.indexOf('setScrubTime(null)'));
+ assert.match(player,/\(x-8\)\/Math.max\(1,barWidth-16\)/);
+});
