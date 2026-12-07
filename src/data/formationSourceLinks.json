@@ -72,5 +72,75 @@
       "page": 0,
       "section": "Homily XIX §2 · short excerpt only"
     }
+  },
+  "companions": {
+    "stages": {
+      "creation": [
+        {
+          "workId": "gregory-making-man-selection",
+          "page": 0,
+          "section": "On the Making of Man XVI",
+          "title": "Gregory of Nyssa · The divine image"
+        }
+      ],
+      "temple": [
+        {
+          "workId": "ephrem-nativity-4-selection",
+          "page": 0,
+          "section": "Hymns on the Nativity IV",
+          "title": "Ephrem · The indwelling Spirit"
+        }
+      ],
+      "adoption": [
+        {
+          "workId": "chrysostom-john-selection",
+          "page": 0,
+          "section": "Homily XI on John 1:14",
+          "title": "John Chrysostom · Children of God"
+        }
+      ],
+      "union": [
+        {
+          "workId": "maximus-love-1-selection",
+          "page": 0,
+          "section": "Chapters on Love I.1",
+          "title": "Maximus · Love and knowledge of God (working rendering)"
+        }
+      ],
+      "priesthood": [
+        {
+          "workId": "chrysostom-hebrews-selection",
+          "page": 0,
+          "section": "Homily XIX on Hebrews §2",
+          "title": "John Chrysostom · Access to the sanctuary"
+        }
+      ]
+    },
+    "lessons": {
+      "adoption": [
+        {
+          "workId": "chrysostom-john-selection",
+          "page": 0,
+          "section": "Homily XI on John 1:14",
+          "title": "John Chrysostom · Children of God"
+        }
+      ],
+      "discernment": [
+        {
+          "workId": "isaac-discernment-selection",
+          "page": 0,
+          "section": "Mystic Treatises · On the Many Varying States Which Cling to the Mind and Are Purified by Prayer",
+          "title": "Isaac of Nineveh · Discernment in prayer"
+        }
+      ],
+      "prayer": [
+        {
+          "workId": "isaac-patience-selection",
+          "page": 0,
+          "section": "Mystic Treatises · How Patience for the Sake of the Love of God Acquires Help from God",
+          "title": "Isaac of Nineveh · Prayer in suffering"
+        }
+      ]
+    }
   }
 }
