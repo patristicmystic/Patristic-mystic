@@ -6,7 +6,7 @@ test('offline formation links are valid and cover the named section anchors',()=
 const liveSelections=require('../supabase/functions/fathers-study/reviewed-selections.json');
 const selectionLibrary=require('../src/data/ancient-selections.json');
 test('live reviewed selections exactly reproduce their local passage and bibliographic metadata',()=>{
- const expected={'chrysostom-john-selection':'chrysostom','gregory-making-man-selection':'gregory','cyril-john-selection':'cyril','chrysostom-hebrews-selection':'chrysostom'};
+ const expected={'chrysostom-john-selection':'chrysostom','gregory-making-man-selection':'gregory','cyril-john-selection':'cyril','chrysostom-hebrews-selection':'chrysostom','ephrem-nativity-4-selection':'ephrem','ephrem-nativity-15-selection':'ephrem','isaac-discernment-selection':'isaac','isaac-patience-selection':'isaac','maximus-love-1-selection':'maximus','maximus-love-15-selection':'maximus'};
  assert.equal(liveSelections.length,Object.keys(expected).length);
  assert.deepEqual(new Set(liveSelections.map(e=>e.workId)),new Set(Object.keys(expected)));
  for(const e of liveSelections){const w=selectionLibrary.find(w=>w.id===e.workId);assert.ok(w,e.workId);assert.equal(e.profile,expected[e.workId]);assert.equal(e.excerpt,w.pages[e.page]);assert.equal(e.context,w.note);assert.equal(e.source,w.source);assert.equal(e.label,w.author+', '+w.pageReferences[e.page]+' ('+w.edition+'; selected passage)');}

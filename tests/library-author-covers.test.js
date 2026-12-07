@@ -2,8 +2,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
 const m={exports:{}};new Function('module','exports',ts.transpileModule(read('src/data/libraryCoverSpec.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports);
 const {libraryCoverSpec}=m.exports,catalog=JSON.parse(read('src/data/libraryCatalog.json'));
-test('all 26 works have coherent cover specifications; named icons are exact and ambiguous authors use symbols',()=>{
- assert.equal(catalog.length,26);
+test('all 32 works have coherent cover specifications; named icons are exact and ambiguous authors use symbols',()=>{
+ assert.equal(catalog.length,32);
  const icons={'Ignatius of Antioch':'ignatius','Irenaeus':'irenaeus','Athanasius':'athanasius','Basil the Great':'basil','John Chrysostom':'chrysostom'};
  for(const w of catalog){const spec=libraryCoverSpec(w.author,w.collection);assert.match(spec.background,/^#[0-9A-Fa-f]{6}$/);assert.match(spec.ink,/^#[0-9A-Fa-f]{6}$/);assert.equal(spec.portrait,icons[w.author],w.author);assert.ok(spec.label);}
  assert.equal(libraryCoverSpec('Cyril of Jerusalem (traditional attribution)').portrait,undefined);

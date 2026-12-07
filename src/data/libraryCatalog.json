@@ -232,5 +232,59 @@
     "edition": "Nicene and Post-Nicene Fathers, First Series, Volume XIV; New Advent edition",
     "pageCount": 1,
     "selection": true
+  },
+  {
+    "id": "ephrem-nativity-4-selection",
+    "author": "Ephrem the Syrian",
+    "title": "Hymns on the Nativity — selected passage, IV",
+    "collection": "Christian",
+    "edition": "Nicene and Post-Nicene Fathers, Second Series, Volume XIII (historical English translation)",
+    "pageCount": 1,
+    "selection": true
+  },
+  {
+    "id": "ephrem-nativity-15-selection",
+    "author": "Ephrem the Syrian",
+    "title": "Hymns on the Nativity — selected passage, XV.39",
+    "collection": "Christian",
+    "edition": "Nicene and Post-Nicene Fathers, Second Series, Volume XIII (historical English translation)",
+    "pageCount": 1,
+    "selection": true
+  },
+  {
+    "id": "isaac-discernment-selection",
+    "author": "Isaac of Nineveh",
+    "title": "Mystic Treatises — selected passage, on discernment in prayer",
+    "collection": "Christian",
+    "edition": "A. J. Wensinck, Mystic Treatises (1923), translated from Bedjan’s Syriac text",
+    "pageCount": 1,
+    "selection": true
+  },
+  {
+    "id": "isaac-patience-selection",
+    "author": "Isaac of Nineveh",
+    "title": "Mystic Treatises — selected passage, on patience",
+    "collection": "Christian",
+    "edition": "A. J. Wensinck, Mystic Treatises (1923), translated from Bedjan’s Syriac text",
+    "pageCount": 1,
+    "selection": true
+  },
+  {
+    "id": "maximus-love-1-selection",
+    "author": "Maximus the Confessor",
+    "title": "Chapters on Love — selected passage, I.1",
+    "collection": "Christian",
+    "edition": "Patristic Mystic working English rendering from the Greek, PG 90; editorial review pending",
+    "pageCount": 1,
+    "selection": true
+  },
+  {
+    "id": "maximus-love-15-selection",
+    "author": "Maximus the Confessor",
+    "title": "Chapters on Love — selected passage, I.15",
+    "collection": "Christian",
+    "edition": "Patristic Mystic working English rendering from the Greek, PG 90; editorial review pending",
+    "pageCount": 1,
+    "selection": true
   }
 ]

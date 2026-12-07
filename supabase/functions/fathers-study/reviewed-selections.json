@@ -34,5 +34,59 @@
     "workId": "chrysostom-hebrews-selection",
     "page": 0,
     "source": "https://www.newadvent.org/fathers/240219.htm"
+  },
+  {
+    "profile": "ephrem",
+    "label": "Ephrem the Syrian, Hymns on the Nativity IV (Nicene and Post-Nicene Fathers, Second Series, Volume XIII (historical English translation); selected passage)",
+    "excerpt": "The Holy Spirit longs for the gates thereof, that He may enter in and dwell there, and sanctify it…",
+    "context": "Selected passage only. In a Nativity hymn, Ephrem uses the gates of the heart as an image of receptivity to the indwelling and sanctifying Holy Spirit. The preceding sentence establishes the heart metaphor; the ellipsis marks the omitted continuation.",
+    "workId": "ephrem-nativity-4-selection",
+    "page": 0,
+    "source": "https://en.wikisource.org/wiki/Nicene_and_Post-Nicene_Fathers:_Series_II/Volume_XIII/Ephraim_the_Syrian_and_Aphrahat/Hymns_on_the_Nativity/Hymn_IV"
+  },
+  {
+    "profile": "ephrem",
+    "label": "Ephrem the Syrian, Hymns on the Nativity XV.39 (Nicene and Post-Nicene Fathers, Second Series, Volume XIII (historical English translation); selected passage)",
+    "excerpt": "…Our visible body Thou hast put on; Thy invisible might we have put on:—our body has become Thy clothing; Thy Spirit has become our robe.",
+    "context": "Selected passage only. Stanza 39 contrasts Christ taking visible humanity with our reception of his invisible might and Spirit. The clothing imagery is poetic participation, not identity with God's essence. Opening ellipsis marks an omitted clause.",
+    "workId": "ephrem-nativity-15-selection",
+    "page": 0,
+    "source": "https://en.wikisource.org/wiki/Nicene_and_Post-Nicene_Fathers:_Series_II/Volume_XIII/Ephraim_the_Syrian_and_Aphrahat/Hymns_on_the_Nativity/Hymn_XV"
+  },
+  {
+    "profile": "isaac",
+    "label": "Isaac of Nineveh, Mystic Treatises, On the Many Varying States Which Cling to the Mind and Are Purified by Prayer (A. J. Wensinck, Mystic Treatises (1923), translated from Bedjan’s Syriac text; selected passage)",
+    "excerpt": "Not every beautiful desire falls into the heart by divine action, but [only] that which is profitable.",
+    "context": "Selected passage only. Wensinck's treatise On the Many Varying States Which Cling to the Mind and Are Purified by Prayer (digital edition treatise 64). Isaac counsels prayer and discrimination concerning desires; this does not establish that every spiritual impression is divine.",
+    "workId": "isaac-discernment-selection",
+    "page": 0,
+    "source": "https://katholikon.org/isaac-the-syrian/mystic-treatises/64"
+  },
+  {
+    "profile": "isaac",
+    "label": "Isaac of Nineveh, Mystic Treatises, How Patience for the Sake of the Love of God Acquires Help from God (A. J. Wensinck, Mystic Treatises (1923), translated from Bedjan’s Syriac text; selected passage)",
+    "excerpt": "God is near to the suffering heart which out of trouble cries to Him.",
+    "context": "Selected passage only. Wensinck's treatise How Patience for the Sake of the Love of God Acquires Help from God (digital edition treatise 57). The surrounding discussion includes the involuntary poverty and illness of Lazarus. This is spiritual consolation, not an instruction to seek harm or refuse care.",
+    "workId": "isaac-patience-selection",
+    "page": 0,
+    "source": "https://katholikon.org/isaac-the-syrian/mystic-treatises/57"
+  },
+  {
+    "profile": "maximus",
+    "label": "Maximus the Confessor, Chapters on Love I.1 (working English rendering) (Patristic Mystic working English rendering from the Greek, PG 90; editorial review pending; selected passage)",
+    "excerpt": "Love is a good disposition of the soul, by which it prefers nothing that exists to the knowledge of God.",
+    "context": "Selected passage only. Original Greek first sentence of I.1; English is a new working rendering, not a quotation of a published modern translation. Maximus defines love by the priority of knowledge of God. The next sentence discusses attachment to earthly things.",
+    "workId": "maximus-love-1-selection",
+    "page": 0,
+    "source": "https://www.myriobiblos.gr/texts/greek/maximos/onlove1.html"
+  },
+  {
+    "profile": "maximus",
+    "label": "Maximus the Confessor, Chapters on Love I.15 (working English rendering) (Patristic Mystic working English rendering from the Greek, PG 90; editorial review pending; selected passage)",
+    "excerpt": "…for love toward God in no way tolerates hatred toward another human being.",
+    "context": "Selected passage only. Original Greek final clause of I.15; English is a new working rendering, not a quotation of a published modern translation. The passage connects love of God to the rejection of hatred toward human beings. The ellipsis marks the omitted preceding clause.",
+    "workId": "maximus-love-15-selection",
+    "page": 0,
+    "source": "https://www.myriobiblos.gr/texts/greek/maximos/onlove1.html"
   }
 ]

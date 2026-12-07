@@ -34,3 +34,9 @@ test('reviewed selections are retrieved only for the selected historical author'
  }
  const f=fixture();const r=await f.request({profile:'mary',messages:[{role:'user',content:'How does the priest enter the holy of holies?'}]});assert.equal(r.status,200);assert.equal(JSON.parse(JSON.parse(f.calls.at(-1).opts.body).input[1].content).reference_material.length,0);assert.ok((await r.json()).sources.includes('No primary writing excerpt'));
 });
+
+test('Syriac and Greek selections remain author-scoped with honest edition labels',async()=>{
+ for(const [profile,question,workId] of [["ephrem","How does the Holy Spirit enter and dwell?","ephrem-nativity-4-selection"],["ephrem","What is the invisible clothing and robe?","ephrem-nativity-15-selection"],["isaac","How can I discern a beautiful desire or divine action?","isaac-discernment-selection"],["isaac","Is God near to the suffering heart?","isaac-patience-selection"],["maximus","How does love relate to knowledge of God?","maximus-love-1-selection"],["maximus","Can love toward God tolerate hatred?","maximus-love-15-selection"]]){
+  const f=fixture();const r=await f.request({profile,messages:[{role:'user',content:question}]});assert.equal(r.status,200,profile);const payload=JSON.parse(JSON.parse(f.calls.at(-1).opts.body).input[1].content);assert.ok(payload.reference_material.some(x=>x.workId===workId),workId);assert.ok(payload.reference_material.every(x=>x.profile===profile));if(profile==='maximus')assert.ok((await r.json()).sources.includes('working English rendering'));
+ }
+});

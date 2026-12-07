@@ -15,6 +15,9 @@ const authors:Record<string,LibraryCoverSpec>={
  'John Chrysostom':{background:'#514031',ink:'#F2D8A9',portrait:'chrysostom',monogram:'JC',label:'Patristic writings'},
  'Gregory of Nyssa':{background:'#433A51',ink:'#E9D4AF',monogram:'GN',label:'Patristic writings'},
  'Cyril of Alexandria':{background:'#304841',ink:'#E8D2A4',monogram:'CA',label:'Patristic writings'},
+ 'Ephrem the Syrian':{background:'#4C3B31',ink:'#F0D8A5',monogram:'ES',label:'Syriac patristic writings'},
+ 'Isaac of Nineveh':{background:'#34473F',ink:'#EBD0A1',monogram:'IN',label:'Syriac patristic writings'},
+ 'Maximus the Confessor':{background:'#433A51',ink:'#E9D4AF',monogram:'MC',label:'Patristic writings'},
  'Cyril of Jerusalem (traditional attribution)':{background:'#483B4F',ink:'#E9D0A3',monogram:'CJ',label:'Patristic writings'}
 };
 export function libraryCoverSpec(author:string,collection?:string):LibraryCoverSpec{
