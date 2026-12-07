@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 function load(book,recordings){
  const filename=path.join(__dirname,'../src/data/bundledBook.ts'),m=new Module(filename,module);
  m.filename=filename;m.paths=module.paths;
- m.require=id=>{if(id==='./generated/book.json')return {default:book};if(id==='./generated/bookAudio')return {bookAudio:recordings};if(id==='./audiobook')return {isCompleteBook:()=>true};throw Error('Unexpected import '+id);};
+ m.require=id=>{if(id==='./generated/book.json')return {__esModule:true,default:book};if(id==='./generated/bookAudio')return {bookAudio:recordings};if(id==='./audiobook')return {isCompleteBook:()=>true};throw Error('Unexpected import '+id);};
  m._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
  return m.exports;
 }
