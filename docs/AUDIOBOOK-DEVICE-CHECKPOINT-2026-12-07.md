@@ -22,3 +22,8 @@
 ## Listening position acceptance
 - Owner confirms the iPhone resumes the same chapter at the saved listening position after pausing, fully closing Expo Go and reopening the app. This specific device acceptance test passed. iPad equivalent and lock-screen continuity remain unverified/failed respectively.
 - Next: verify automatic advancement with Auto-next enabled by seeking near the end of a recorded chapter and allowing playback to finish naturally; then verify airplane-mode playback without closing the Expo Go preview.
+
+## Foreground continuous playback acceptance
+- Owner confirms that advancing near the end with the +15s control and allowing the chapter to finish naturally works, including automatic transition to the next chapter in foreground on iPhone.
+- Owner previously reported that dragging the progress bar triggered page navigation. Scrubber implementation commit 323ca65 and regression test commit 345d230 add a draggable, tappable, accessible seek bar with priority over main tab swipe. The owner's latest confirmation concerns the +15s/automatic advancement test; draggable bar itself is not separately confirmed on device.
+- Next acceptance: airplane-mode playback in the already loaded preview, then restore network. Background playback and production packaging remain open.
