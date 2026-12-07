@@ -18,3 +18,7 @@
 - Reviewed app.json: expo-audio enableBackgroundPlayback is already true. RecordedPlayer configures shouldPlayInBackground and activates lock-screen metadata when enabled before playback. No source-code root cause established yet.
 - Expo SDK 58 documentation requires the native audio background mode; Expo Go is a fixed native host and cannot validate our own generated native configuration. See https://docs.expo.dev/versions/v58.0.0/sdk/audio/ and https://docs.expo.dev/develop/development-builds/faq/ . Verify generated native settings and perform physical-device tests in a separately authorized standalone development build. Do not assume this alone fixes the failure. No build or submission initiated.
 - Native acceptance must include screen lock, Control Center and lock-screen pause/resume, interruptions, foreground return, and cross-chapter background continuation (currently explicitly stops at track end in background). Preserve already imported files and do not remove Expo Go.
+
+## Listening position acceptance
+- Owner confirms the iPhone resumes the same chapter at the saved listening position after pausing, fully closing Expo Go and reopening the app. This specific device acceptance test passed. iPad equivalent and lock-screen continuity remain unverified/failed respectively.
+- Next: verify automatic advancement with Auto-next enabled by seeking near the end of a recorded chapter and allowing playback to finish naturally; then verify airplane-mode playback without closing the Expo Go preview.
