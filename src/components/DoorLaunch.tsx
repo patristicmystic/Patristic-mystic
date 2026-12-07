@@ -46,6 +46,7 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  const value=useRef(new Animated.Value(0)).current;
  const travel=useRef(new Animated.Value(0)).current;
  const [motion,setMotion]=useState<boolean|null>(null);
+ const animationStarted=useRef(false);
  const completed=useRef(false);
  const done=useRef(onDone);
  done.current=onDone;
@@ -63,6 +64,7 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
  useEffect(()=>{
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
+  if(animationStarted.current)return;animationStarted.current=true;
   const animation=Animated.sequence([
    Animated.timing(value,{toValue:1,duration:620,easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false}),
    Animated.timing(travel,{toValue:1,duration:280,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false})
@@ -70,7 +72,7 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
   animation.start(({finished})=>{if(finished)finish()});
   const deadline=setTimeout(finish,1600);
   const state=AppState.addEventListener('change',next=>{if(next==='background')finish()});
-  return()=>{clearTimeout(deadline);state.remove();animation.stop()};
+  return()=>{clearTimeout(deadline);state.remove();animation.stop();animationStarted.current=false;};
  },[ready,motion,value,travel,finish]);
 
  // One native-driven horizontal foreshortening of the original door leaf.
@@ -91,10 +93,10 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
   <Animated.View pointerEvents="none" style={{position:'absolute',left:(width-size)/2,top:(height-size)/2,width:size,height:size,opacity:1,transform:[{scale:portalScale}]}}>
    <Image source={logo} resizeMode="contain" onLoadEnd={onArtworkReady} style={{position:'absolute',width:size,height:size,opacity:0}} accessible={false}/>
    <Animated.View style={[StyleSheet.absoluteFill,lightStyle]}><PortalLight/></Animated.View>
-   <Animated.View style={[StyleSheet.absoluteFill,leafStyle]}>
+   <Animated.View shouldRasterizeIOS renderToHardwareTextureAndroid style={[StyleSheet.absoluteFill,leafStyle]}>
     <ArtworkLayer part="leaf"/>
    </Animated.View>
-   <ArtworkLayer part="frame"/>
+   <View pointerEvents="none" shouldRasterizeIOS renderToHardwareTextureAndroid style={StyleSheet.absoluteFill}><ArtworkLayer part="frame"/></View>
   </Animated.View>
   {ready&&<Pressable accessibilityRole="button" accessibilityLabel="Skip opening animation" onPress={finish} style={StyleSheet.absoluteFill}/>}
  </Animated.View>;
