@@ -1,0 +1,185 @@
+[
+  {
+    "profile": "paul",
+    "kind": "scripture",
+    "reference": "Romans 8:15",
+    "label": "Romans 8:15 (American Standard Version (1901), public-domain reference excerpt)",
+    "excerpt": "ye received the spirit of adoption, whereby we cry, Abba, Father.",
+    "context": "Romans 8:12–17 connects adoption to the Spirit, putting bodily deeds to death, witness and inheritance. This is received sonship, not equality with Christ by nature.",
+    "keywords": [
+      "sonship",
+      "adoption",
+      "abba",
+      "father",
+      "spirit"
+    ],
+    "source": "https://ebible.org/asv/ROM08.htm"
+  },
+  {
+    "profile": "paul",
+    "kind": "scripture",
+    "reference": "Romans 8:17",
+    "label": "Romans 8:17 (American Standard Version (1901), public-domain reference excerpt)",
+    "excerpt": "heirs of God, and joint-heirs with Christ;",
+    "context": "The inheritance is inseparable from the surrounding statement about suffering with Christ and glorification with him (8:17). Do not detach the excerpt from that condition.",
+    "keywords": [
+      "inheritance",
+      "heirs",
+      "suffering",
+      "glory"
+    ],
+    "source": "https://ebible.org/asv/ROM08.htm"
+  },
+  {
+    "profile": "paul",
+    "kind": "scripture",
+    "reference": "Galatians 4:6",
+    "label": "Galatians 4:6 (American Standard Version (1901), public-domain reference excerpt)",
+    "excerpt": "God sent forth the Spirit of his Son into our hearts, crying, Abba, Father.",
+    "context": "The preceding verses describe the sending of God's Son, redemption under the law and reception of adoption. The Son and Spirit are distinguished in the argument.",
+    "keywords": [
+      "adoption",
+      "sonship",
+      "abba",
+      "hearts",
+      "spirit"
+    ],
+    "source": "https://ebible.org/asv/GAL04.htm"
+  },
+  {
+    "profile": "john",
+    "kind": "scripture",
+    "reference": "John 1:12",
+    "label": "John 1:12 (American Standard Version (1901), public-domain reference excerpt)",
+    "excerpt": "to them gave he the right to become children of God",
+    "context": "John 1:12–14 distinguishes believers' birth from God and the incarnation of the unique Son. This is the Gospel's narration; do not imply the historical authorship question is settled.",
+    "keywords": [
+      "children",
+      "birth",
+      "sonship",
+      "adoption",
+      "incarnation"
+    ],
+    "source": "https://ebible.org/asv/JHN01.htm"
+  },
+  {
+    "profile": "john",
+    "kind": "scripture",
+    "reference": "John 15:5",
+    "label": "John 15:5 (American Standard Version (1901), public-domain reference excerpt)",
+    "excerpt": "He that abideth in me, and I in him, the same beareth much fruit: for apart from me ye can do nothing.",
+    "context": "Jesus speaks in the farewell discourse. The vine and branches image describes dependent communion and fruitfulness, not identity of divine and human essence.",
+    "keywords": [
+      "abide",
+      "abiding",
+      "abideth",
+      "union",
+      "fruit",
+      "vine",
+      "branches",
+      "communion"
+    ],
+    "source": "https://ebible.org/asv/JHN15.htm"
+  },
+  {
+    "profile": "john",
+    "kind": "scripture",
+    "reference": "John 17:21",
+    "label": "John 17:21 (American Standard Version (1901), public-domain reference excerpt)",
+    "excerpt": "that they may all be one; even as thou, Father, art in me, and I in thee, that they also may be in us:",
+    "context": "Jesus prays for believers through the apostolic word; the surrounding text connects their unity to the world's belief, love and mission. Distinguish participation by grace from the Son's relation to the Father by nature.",
+    "keywords": [
+      "union",
+      "unity",
+      "oneness",
+      "participation",
+      "prayer",
+      "communion"
+    ],
+    "source": "https://ebible.org/asv/JHN17.htm"
+  },
+  {
+    "profile": "peter",
+    "kind": "scripture",
+    "reference": "1 Peter 2:5",
+    "label": "1 Peter 2:5 (American Standard Version (1901), public-domain reference excerpt)",
+    "excerpt": "ye also, as living stones, are built up a spiritual house, to be a holy priesthood",
+    "context": "The letter depicts the community coming to Christ the living stone and offering spiritual sacrifices through him. This is a corporate temple image. Distinguish the letter's traditional attribution from historical authorship debates.",
+    "keywords": [
+      "temple",
+      "priesthood",
+      "stones",
+      "house",
+      "sacrifice",
+      "sanctuary"
+    ],
+    "source": "https://ebible.org/asv/1PE02.htm"
+  },
+  {
+    "profile": "peter",
+    "kind": "scripture",
+    "reference": "2 Peter 1:4",
+    "label": "2 Peter 1:4 (American Standard Version (1901), public-domain reference excerpt)",
+    "excerpt": "that through these ye may become partakers of the divine nature, having escaped from the corruption that is in the world by lust.",
+    "context": "The promises and escape from corruption precede the call to virtue and love in 1:5–7. The attribution of 2 Peter to the apostle is disputed; cite the canonical epistle, not an authenticated personal recollection.",
+    "keywords": [
+      "theosis",
+      "deification",
+      "participation",
+      "partakers",
+      "nature",
+      "corruption",
+      "virtue"
+    ],
+    "source": "https://ebible.org/asv/2PE01.htm"
+  },
+  {
+    "profile": "mary",
+    "kind": "scripture",
+    "reference": "Luke 1:38",
+    "label": "Luke 1:38 (American Standard Version (1901), public-domain reference excerpt; biblical witness about Mary, not her own writing)",
+    "excerpt": "Behold, the handmaid of the Lord; be it unto me according to thy word.",
+    "context": "Mary's words are reported in Luke's annunciation narrative, not in a surviving writing by Mary. Discuss her response to Gabriel in context; do not generate a private message in her voice.",
+    "keywords": [
+      "annunciation",
+      "obedience",
+      "handmaid",
+      "trust",
+      "consent",
+      "incarnation"
+    ],
+    "source": "https://ebible.org/asv/LUK01.htm"
+  },
+  {
+    "profile": "mary",
+    "kind": "scripture",
+    "reference": "Luke 2:19",
+    "label": "Luke 2:19 (American Standard Version (1901), public-domain reference excerpt; biblical witness about Mary, not her own writing)",
+    "excerpt": "But Mary kept all these sayings, pondering them in her heart.",
+    "context": "This is the evangelist's narration of Mary's response to the shepherds' testimony, not Mary's direct speech or a writing authored by her.",
+    "keywords": [
+      "contemplation",
+      "pondering",
+      "heart",
+      "shepherds",
+      "meditation"
+    ],
+    "source": "https://ebible.org/asv/LUK02.htm"
+  },
+  {
+    "profile": "mary",
+    "kind": "scripture",
+    "reference": "John 2:5",
+    "label": "John 2:5 (American Standard Version (1901), public-domain reference excerpt; biblical witness about Mary, not her own writing)",
+    "excerpt": "His mother saith unto the servants, Whatsoever he saith unto you, do it.",
+    "context": "The Gospel reports Mary's words at Cana. The narrative culminates in Jesus revealing his glory and the disciples believing (2:11). These words are reported testimony, not an independently preserved writing by Mary.",
+    "keywords": [
+      "cana",
+      "obedience",
+      "discipleship",
+      "servants",
+      "wine"
+    ],
+    "source": "https://ebible.org/asv/JHN02.htm"
+  }
+]

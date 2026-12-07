@@ -40,3 +40,24 @@ test('Syriac and Greek selections remain author-scoped with honest edition label
   const f=fixture();const r=await f.request({profile,messages:[{role:'user',content:question}]});assert.equal(r.status,200,profile);const payload=JSON.parse(JSON.parse(f.calls.at(-1).opts.body).input[1].content);assert.ok(payload.reference_material.some(x=>x.workId===workId),workId);assert.ok(payload.reference_material.every(x=>x.profile===profile));if(profile==='maximus')assert.ok((await r.json()).sources.includes('working English rendering'));
  }
 });
+
+test('apostolic Scripture selections are scoped, labeled, and retrieved by exact verse or topic',async()=>{
+ const rows=require(path.join(dir,'scripture-selections.json'));
+ assert.equal(rows.length,11);assert.equal(new Set(rows.map(x=>x.profile)).size,4);
+ for(const row of rows){
+  const f=fixture(),r=await f.request({profile:row.profile,messages:[{role:'user',content:'Explain '+row.reference}]});
+  assert.equal(r.status,200,row.reference);
+  const sent=JSON.parse(f.calls.at(-1).opts.body),evidence=JSON.parse(sent.input[1].content).reference_material;
+  assert.equal(evidence.length,1,row.reference);assert.equal(evidence[0].reference,row.reference);assert.equal(evidence[0].excerpt,row.excerpt);assert.equal(evidence[0].profile,row.profile);assert.equal(evidence[0].kind,'scripture');assert.ok((await r.json()).sources.includes('American Standard Version (1901)'));
+  assert.match(row.source,/^https:\/\/ebible\.org\/asv\//);assert.ok(row.context&&row.keywords.length>0);
+  if(row.profile==='mary'){assert.match(sent.input[0].content,/No primary writing excerpt from Mary survives/);assert.match(sent.input[0].content,/never simulated first-person speech/);assert.match(row.label,/biblical witness about Mary/);}
+ }
+ for(const [profile,question,ref] of [['paul','What is sonship and adoption?','Romans 8:15'],['john','Explain abiding and union','John 15:5'],['peter','What is theosis and participation?','2 Peter 1:4'],['mary','Explain the annunciation','Luke 1:38']]){
+  const f=fixture(),r=await f.request({profile,messages:[{role:'user',content:question}]});assert.equal(r.status,200);
+  const evidence=JSON.parse(JSON.parse(f.calls.at(-1).opts.body).input[1].content).reference_material;assert.ok(evidence.some(x=>x.reference===ref),ref);assert.ok(evidence.every(x=>x.profile===profile));
+ }
+ for(const [profile,question] of [['paul','Explain Romans 8:999 and adoption'],['john','Explain 1 John 15:5 and abiding'],['peter','Explain 2 Peter 2:4 and participation'],['mary','Explain Romans 8:15 and obedience']]){
+  const f=fixture(),r=await f.request({profile,messages:[{role:'user',content:question}]});assert.equal(r.status,200);
+  const evidence=JSON.parse(JSON.parse(f.calls.at(-1).opts.body).input[1].content).reference_material;assert.equal(evidence.length,0,question);assert.ok((await r.json()).sources.includes('No matching biblical reference excerpt'));
+ }
+});
