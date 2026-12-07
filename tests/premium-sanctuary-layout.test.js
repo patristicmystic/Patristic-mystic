@@ -10,8 +10,8 @@ test('ebook presentation adapts to tablet and large text without replacing the o
  assert.ok(s.includes('wide=actualWidth>=470&&fontScale<=1.2')&&s.includes('maxWidth:readingWidth')&&s.includes('source={{uri:installed.coverUri}}'));
  assert.ok(h.includes('window.pmTurn=function(d)')&&s.includes('if(!positionRestored.current)return;'));
 });
-test('sanctuary priority tiles use semantic accents and large text can reflow into one column',()=>{
+test('sanctuary menu uses a single readable column and preserves optional collection access',()=>{
  const s=read('src/components/SanctuaryDrawer.tsx'),h=read('src/screens/TodayDashboard.tsx');
- assert.ok(s.includes('sectionColor(c,item.route).wash')&&s.includes("flexBasis:largeText?'100%':'47%'")&&s.includes('minHeight:58'));
+ assert.ok(s.includes('primary.map(item=>menuRow(item))')&&s.includes('{more&&additionalGroups.map')&&s.includes('minHeight:54')&&!s.includes('flexBasis:'));
  assert.ok(h.includes('maxWidth:680')&&h.includes('WORD OF THE DAY · DAILY BREAD')&&h.includes('<DailyBreadBackdrop/>'));
 });
