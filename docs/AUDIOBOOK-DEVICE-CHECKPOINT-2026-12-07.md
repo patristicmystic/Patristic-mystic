@@ -31,3 +31,7 @@
 ## Offline playback acceptance
 - Owner confirms audiobook playback and chapter selection work with Airplane Mode enabled and Wi-Fi disabled in the already loaded iPhone preview. This validates local-media playback without network, not cold-launch offline of a standalone app.
 - Scrubber regression initially failed because an existing source assertion still searched for the previous seek function name; commit 361c33f updates the selector while preserving the seek-persistence assertions. Real-device scrubber verification remains outstanding.
+
+## Scrubber physical-device refinement
+- Owner reports the new draggable scrubber works, but the progress line is slightly glitchy. Navigation-priority and seek functionality passed; smoothness remains to verify.
+- Commit 0a7fc24 coalesces drag updates by frame, maintains the selected display position during asynchronous seek until native status catches up (bounded fallback), and keeps the gold thumb inside the track. New regression assertions added; confirm CI and retest on iPhone/iPad. No audio files modified.
