@@ -3,7 +3,7 @@ const {execFileSync}=require('node:child_process'),path=require('node:path');
 function forbidden(name){
  const n=name.replace(/\\/g,'/').toLowerCase();
  return /(^|\/)\.env(?:\.[^/]+)?$/.test(n)&&!n.endsWith('/.env.example')&&n!=='.env.example'||
- /^(?:src\/data\/generated\/|private-scripture\/|private-book-audio\/|private-scripture-audio\/)/.test(n)||
+ /^(?:src\/data\/generated\/|private-scripture\/|private-book-audio\/|private-manuscript\/|private-scripture-audio\/)/.test(n)||
  /^(?:patristic_mystic_(?:private_library|complete_book|private_content)|tvt-nt).*\.(?:json|zip|sqlite|csv|epub|pdf)(?:\.pending)?$/.test(n)||
  /(^|\/)(?:service[-_]?role|service[-_]?account|credentials)\.json$/.test(n)||
  /\.(?:p12|pfx|jks|keystore|mobileprovision|p8)$/.test(n);

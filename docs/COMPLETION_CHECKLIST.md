@@ -1,12 +1,12 @@
 # Patristic Mystic — completion checklist
 
 Private development only. No App Store or Google Play submission without explicit approval.
-Do not commit unpublished TVT, manuscript or private recordings. Book/TVT device installation is deferred by the author, not marked complete.
+Keep unpublished TVT, manuscripts and private recordings out of Git. Earlier private device previews provide partial acceptance only.
 A code change is not a device test. Check off each item only after its acceptance criteria are met.
 
 | Priority | Workstream | Acceptance criteria | Status |
 |---|---|---|---|
-| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | Playback coordination CI passed (47596364303); device speech initially failed, repair committed 043b688; user confirms voice playback works; studio/quality checks pending |
+| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | All 46 originals reconciled to 35 tracks. Earlier iPhone preview passed speed, saved position, foreground auto-next and in-session offline playback. Screen lock failed. Native retest and spoken-text review are open. |
 | 2 | Navigation/layout | Left-edge back in readers and modals; safe areas; large text; keyboard; no clipping on small iPhone and iPad | Sacred Spaces swipe passed on device; user reports incomplete coverage elsewhere; expanded gesture coverage committed; retest pending |
 | 3 | Fathers | New answers start at top; relevant Scripture; distinguish selected author's writings from related authors; accurate citations; offline and optional live AI | User confirms Fathers response starts at top; research/editorial review pending |
 | 4 | Journey | Offline completion survives relaunch; sync after reconnect; account isolation | User confirms progress persists after closing and reopening; account sync and offline/reconnect still need testing |
@@ -15,13 +15,13 @@ A code change is not a device test. Check off each item only after its acceptanc
 | 7 | Visual polish | Consistent gold/ivory and dark themes; readable type; smooth door arrival/opening; no obstructive overlays | Device review needed |
 | 8 | Shop/teachings | Correct store links and product presentation; working video and playback; no broken links | Device review needed |
 | 9 | Security/performance | Dependency audit; auth, recovery and account deletion; private preview only; error handling | Review needed |
-| 10 | Complete book and TVT | All 36 manuscript sections and cover; 27 books/260 chapters/7953 verses; offline reader and narration | Deferred: device import not confirmed |
+| 10 | Complete book and TVT | All 36 manuscript sections and cover; 27 books/260 chapters/7953 verses; offline reader and narration | 35-track device import confirmed on iPhone/iPad. Restore the approved manuscript privately. Full fidelity, original cover, and built-in offline distribution remain open. |
 | 11 | Release QA | iPhone/iPad/Android tests; airplane mode; accessibility; author approval | Not started |
 
 ## Test record
 - Record commit, platform, device, test and result.
 - Automated typechecking and bundle builds do not prove physical-device behavior.
-- Studio recordings and photorealistic environments require separate asset production; do not label device speech or illustrative models as those deliverables.
+- Review the existing professional recordings against the approved manuscript. Sacred Spaces models remain illustrative.
 - NASB offline use requires appropriate authorization; do not substitute another edition under the NASB label.
 
 ## Listening implementation pass

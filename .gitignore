@@ -12,6 +12,7 @@ dist/
 /src/data/generated/
 /Patristic_Mystic_Complete_Book.json
 /private-book-audio/
+/private-manuscript/
 
 # Unpublished translation, private local preview only
 /private-scripture/
@@ -27,3 +28,7 @@ dist/
 /TVT-NT*.json
 
 /Patristic_Mystic_Complete_Book.json.pending
+
+# Original private ebook and Python audit cache
+*.epub
+__pycache__/

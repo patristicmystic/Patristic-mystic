@@ -19,5 +19,7 @@ test('manuscript appearance controls reflow and audiobook uses original cover wi
  assert.ok(s.includes('listeningCoverWidth=Math.min(224,width*.48)'));
  assert.ok(s.includes('source={{uri:epub.installed.coverUri}}')&&s.includes('width={listeningCoverWidth}'));
  assert.ok(s.includes("flexBasis:stackedReader?'100%':'45%'")&&s.includes("flexBasis:stackedReader?'100%':'28%'"));
- assert.ok(s.includes("active={focused&&mode==='Listen'}")&&s.includes("source?'Recorded audiobook':'Device narration'"));
+ assert.ok(s.includes("active={focused&&mode==='Listen'}"));
+ assert.ok(s.includes("source!==undefined?'Recorded audiobook'"));
+ assert.ok(s.includes("deviceNarrationAllowed?'Device narration · optional':'Recording unavailable'"));
 });
