@@ -14,11 +14,12 @@ A code change is not a device test. Check off each item only after its acceptanc
 | 6 | Prayer | Modern-English offline morning prayers, traditional option, sources and permission audit; narration | Adaptation exists; official OCA wording not licensed/verified |
 | 7 | Visual polish | Consistent gold/ivory and dark themes; readable type; smooth door arrival/opening; no obstructive overlays | Device review needed |
 | 8 | Shop/teachings | Correct store links and product presentation; working video and playback; no broken links | Device review needed |
-| 9 | Security/performance | Dependency audit; auth, recovery and account deletion; private preview only; error handling | Review needed |
+| 9 | Security/performance | Dependency audit; auth, recovery and account deletion; private preview only; error handling | Staged private-path and credential-pattern checks passed. Dependency gate reported no high or critical advisories and three moderate findings. Broader account and device QA remains open. |
 | 10 | Complete book and TVT | All 36 manuscript sections and cover; 27 books/260 chapters/7953 verses; offline reader and narration | 35-track device import confirmed on iPhone/iPad. Restore the approved manuscript privately. Full fidelity, original cover, and built-in offline distribution remain open. |
 | 11 | Release QA | iPhone/iPad/Android tests; airplane mode; accessibility; author approval | Not started |
 
 ## Test record
+- Feature candidate `a442020` passed [CI run 47858654195](https://github.com/patristicmystic/Patristic-mystic/actions/runs/47858654195), including all 324 regressions and iOS JavaScript and asset export. The manuscript upload and native screen-lock test remain open.
 - Record commit, platform, device, test and result.
 - Automated typechecking and bundle builds do not prove physical-device behavior.
 - Review the existing professional recordings against the approved manuscript. Sacred Spaces models remain illustrative.

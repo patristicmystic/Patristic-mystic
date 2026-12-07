@@ -24,7 +24,7 @@ On an authorized native iPhone/iPad candidate, verify cold launch offline, scree
 
 ## Automated verification
 
-- Local TypeScript and all 324 regression tests passed. The branch's observed remote run 47843552037 failed on an obsolete assertion expecting automatic device narration. The working-tree test now checks explicit fallback. The updated branch has no new remote run.
+- Local TypeScript and all 324 regression tests passed. The branch's observed remote run 47843552037 failed on an obsolete assertion expecting automatic device narration. The working-tree test now checks explicit fallback. That failure is superseded by the successful candidate run below.
 - Expo Audio config introspection produced iOS `UIBackgroundModes` with `audio` and the Android media playback foreground service. The check evaluated the configured plugin without generating a build or launching a device.
 - The production dependency gate found no high or critical advisories. It reported three moderate findings in Expo's transitive fingerprint/minimatch dependency chain. No dependency changes were applied.
 - A synthetic 36-section comparison passed. The private book install still fails at the missing source. That remains the blocker for the real manuscript audit and final packaging.
@@ -34,3 +34,10 @@ On an authorized native iPhone/iPad candidate, verify cold launch offline, scree
 - The existing authenticated Codespace has a Git-ignored `private-manuscript/` folder with owner-only directory permissions. Use the browser editor's Files Explorer to upload `Patristic_Mystic_Complete_Book(5).json` directly to this folder. No upload server or forwarded port is required.
 - On iPad, open the existing Codespace in Safari while signed into GitHub. Switch to Request Desktop Website if needed. In the editor's Files Explorer, touch and hold or secondary-click `private-manuscript`, select Upload, and select the JSON from Files or iCloud Drive. Wait for it to appear in the folder. Leave the original filename and tell the developer the upload is complete.
 - Once present, verify the file is ignored and validate it before changing the canonical input. Install and audit using the explicit file path. After confirming the approved edition, retain the uploaded original and place a validated copy at the canonical ignored root path for the default release checks. Continue with artwork, spoken-text and coverage review.
+
+
+## Reviewed branch result
+
+- Runtime commit `a442020d772ee58909c433732f6681cf3ca594ca` was pushed to `feature/navigation-security-candidate`. GitHub Actions [run 47858654195](https://github.com/patristicmystic/Patristic-mystic/actions/runs/47858654195) passed the private-path guard, typecheck, all 324 regressions, navigation behavior, iOS JavaScript and asset export, and the high/critical dependency gate. Local typecheck and all 324 regressions also passed.
+- The staged file allowlist, tracked-path guard and added-line credential-pattern scan passed. The intake directory is ignored and owner-only. The requested iPad JSON has not arrived.
+- Confirmed archive reconciliation remains 35 prepared tracks and 46 originals. The complete 36-section manuscript audit and native lock-screen behavior remain open. No assets were regenerated, distributed or submitted.
