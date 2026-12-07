@@ -24,7 +24,7 @@ if(require.main===module){
  try{
   const [kind,id,...flags]=process.argv.slice(2);
   if(!['book','tvt'].includes(kind)||!id||!(/^[A-Za-z0-9-]+$/.test(id)))throw Error('Usage: npm run audio:review -- book chapter-1');
-  const track=readTracks(root,kind).find(t=>t.id===id);if(!track)throw Error('Unknown source track.');
+  const track=readTracks(root,kind,kind==='book').find(t=>t.id===id);if(!track)throw Error('Unknown source track.');
   const dir=path.join(root,kind==='book'?'private-book-audio':'private-scripture-audio'),file=path.join(dir,id+'.mp3');
   if(!fs.existsSync(file))throw Error('Place the licensed recording in '+path.relative(root,file)+' first.');
   if(!flags.includes('--confirm-listened')||!flags.includes('--confirm-rights')){console.log('Dry run: '+kind+' / '+id+'. Listen to the entire recording against the exact local source and verify distribution rights. Then repeat with --confirm-listened --confirm-rights. No approval written.');}
