@@ -10,12 +10,12 @@ function inventory(tracks,dir){
  }
  return {...result,passed:result.expected>0&&result.reviewed===result.expected};
 }
-function readTracks(root,kind){
+function readTracks(root,kind,full=false){
  const generated=path.join(root,'src/data/generated');
  if(kind==='book'){
   const b=JSON.parse(fs.readFileSync(path.join(generated,'book.json'),'utf8'));
   if(!b||!Array.isArray(b.tracks)||!Array.isArray(b.narrationTrackIds)||b.narrationTrackIds.length!==29)throw Error('Complete book required');
-  return b.narrationTrackIds.map(id=>b.tracks.find(t=>t.id===id));
+  return full?b.tracks:b.narrationTrackIds.map(id=>b.tracks.find(t=>t.id===id));
  }
  const tvt=JSON.parse(fs.readFileSync(path.join(generated,'tvt.json'),'utf8'));
  if(!tvt||Object.keys(tvt).length!==27)throw Error('Complete TVT required');
@@ -26,7 +26,7 @@ function readTracks(root,kind){
 if(require.main===module){
  try{
   const kind=process.argv[2]||'book';if(!['book','tvt'].includes(kind))throw Error('Invalid kind');
-  const result=inventory(readTracks(root,kind),path.join(root,kind==='book'?'private-book-audio':'private-scripture-audio'));
+  const result=inventory(readTracks(root,kind,process.argv.includes('--full-book')),path.join(root,kind==='book'?'private-book-audio':'private-scripture-audio'));
   console.log(JSON.stringify({kind,...result,scope:'Text stamps and explicit review records bound to audio bytes; does not independently listen, decode or certify narration.'},null,2));
   if(!result.passed)process.exitCode=1;
  }catch{console.error('Narration audit failed: complete local source or review inventory unavailable. No private content printed.');process.exitCode=1;}
