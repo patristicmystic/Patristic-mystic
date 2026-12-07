@@ -92,3 +92,7 @@ A code change is not a device test. Check off each item only after its acceptanc
 ### Audiobook and ebook Pass 1
 
 - See [Pass 1 checkpoint](AUDIOBOOK-EBOOK-PASS-1-2026-12-07.md) for the verified manuscript, original cover, archive and release-gate results.
+
+### Native audiobook playlist
+
+- Follow the [native playlist checkpoint](AUDIOBOOK-NATIVE-PLAYLIST-CHECKPOINT-2026-12-07.md). Native queue advancement and lock-screen transport are implemented in the candidate. Device acceptance for screen lock, interruptions, sleep expiry and position restoration remains open.

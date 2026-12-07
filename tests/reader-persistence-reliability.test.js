@@ -21,6 +21,9 @@ test('reader theme and text size wait for restoration and serialize preference w
 test('all listening section changes use one ordered persistence path',()=>{
  assert.equal((source.match(/AsyncStorage\.setItem\(listenKey,/g)||[]).length,1);
  assert.ok(source.includes('listenWrites.current=listenWrites.current.catch'));
- for(const id of ['request.trackId','id','readId','n'])assert.ok(source.includes('saveListeningSection('+id+');'));
+ for(const id of ['request.trackId','id','readId'])assert.ok(source.includes('selectListeningSection('+id+');'));
+ assert.ok(source.includes('function selectListeningSection(id:string){saveListeningSection(id);restartListeningRun();}'));
+ assert.ok(source.includes('if(selectionEpoch.current===playRequest)saveListeningSection(id);'));
+ assert.ok(source.includes('saveListeningSection(n);'));
  assert.ok(source.includes("listenKey='pm.book.audio.v2.'+owner"));
 });

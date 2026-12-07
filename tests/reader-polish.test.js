@@ -18,5 +18,5 @@ test('both readers use motion-aware transitions without replacing swipe handlers
  for(const s of [book,print])assert.ok(s.includes('<ChapterSwipeRow')&&s.includes('<ReadingPageTransition'));
  assert.ok(book.includes("link('Focus'")&&book.includes("link('Tools'"));
  assert.ok(book.includes("link('Listen to section',listenToCurrentSection)")&&book.includes("link('Read this section',readListeningSection)"));
- assert.ok(book.includes("'pm.book.speech.v2.'+owner+'.'+audioIdentity")&&book.includes("'pm.book.recording.v3.'+owner+'.'+audioIdentity"));
+ assert.ok(book.includes("'pm.book.speech.v2.'+owner+'.'+audioIdentity")&&book.includes("bookRecordingKey(owner,audioIdentity,localSource)")&&read("src/data/bookPlaybackQueue.ts").includes("'pm.book.recording.v3.' + owner + '.' + identity"));
 });
