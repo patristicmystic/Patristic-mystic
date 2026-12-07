@@ -37,6 +37,7 @@
     "book:audit": "node scripts/audit-private-book.cjs",
     "audio:audit": "node scripts/audit-local-narration.cjs",
     "audio:review": "node scripts/review-narration.cjs",
+    "eas-build-post-install": "node scripts/check-eas-production.cjs",
     "audio:release-check": "node scripts/prepare-book.cjs --require-book --require-epub && node scripts/check-release-audiobook.cjs"
   },
   "dependencies": {

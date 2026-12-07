@@ -2,7 +2,7 @@ name: Navigation security candidate
 on:
   push:
     branches: ['feature/navigation-security-candidate']
-    paths: ['.github/workflows/navigation-security-candidate.yml', 'package.json', 'package-lock.json', 'src/**', 'tests/**', 'scripts/**', '.gitignore', 'app.json', 'eas.json']
+    paths: ['.github/workflows/navigation-security-candidate.yml', 'package.json', 'package-lock.json', 'src/**', 'tests/**', 'scripts/**', 'supabase/functions/**', 'supabase/migrations/**', '.gitignore', 'app.json', 'eas.json']
   workflow_dispatch:
 permissions:
   contents: read

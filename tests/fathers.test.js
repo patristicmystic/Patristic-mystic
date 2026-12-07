@@ -6,7 +6,7 @@ const profiles=require(path.join(dir,'profiles.json'));
 const source=ts.transpileModule(fs.readFileSync(path.join(dir,'index.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
 function fixture(options={}){
  let handler;const calls=[];const env={SUPABASE_URL:'https://test.invalid',SUPABASE_ANON_KEY:'anon-test',SUPABASE_SERVICE_ROLE_KEY:'service-test',OPENAI_API_KEY:'secret-test',OPENAI_MODEL:'mock-model',...options.env};
- const sandbox={exports:{},require:(file)=>require(path.resolve(dir,file)),Deno:{serve:fn=>{handler=fn},env:{get:key=>env[key]}},Response,Request,AbortSignal,console:{error(){}},fetch:async(url,opts)=>{
+ const sandbox={exports:{},require:(file)=>require(path.resolve(dir,file)),Deno:{serve:fn=>{handler=fn},env:{get:key=>env[key]}},Response,Request,AbortSignal,TextDecoder,console:{error(){}},fetch:async(url,opts)=>{
   calls.push({url,opts});
   if(url.endsWith('/auth/v1/user'))return Response.json({id:'test-user'},{status:options.authFail?401:200});
   if(url.endsWith('/rpc/pm_consume_ai_quota'))return Response.json(!options.overQuota,{status:options.quotaFail?500:200});
@@ -60,4 +60,12 @@ test('apostolic Scripture selections are scoped, labeled, and retrieved by exact
   const f=fixture(),r=await f.request({profile,messages:[{role:'user',content:question}]});assert.equal(r.status,200);
   const evidence=JSON.parse(JSON.parse(f.calls.at(-1).opts.body).input[1].content).reference_material;assert.equal(evidence.length,0,question);assert.ok((await r.json()).sources.includes('No matching biblical reference excerpt'));
  }
+});
+
+
+test('oversized study bodies stop before quota consumption or provider use',async()=>{
+ const f=fixture();
+ const r=await f.request({}, {raw:'x'.repeat(50001)});
+ assert.equal(r.status,400);
+ assert.deepEqual(f.calls.map(call=>new URL(call.url).pathname),['/auth/v1/user']);
 });

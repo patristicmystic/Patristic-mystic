@@ -139,3 +139,11 @@ A code change is not a device test. Check off each item only after its acceptanc
 - See [consolidated checkpoint](CONSOLIDATED-CANDIDATE-CHECKPOINT-2026-12-07.md) for software fixes, private asset verification and remaining acceptance.
 - Owner preview aliases bind to localhost. Prepare the test checkout separately from the populated private checkout and use the [private device acceptance protocol](DEVELOPMENT-ONLY.md).
 - Candidate `7bd41e3` passed 343 regressions, TypeScript, private library audits and a separate tracked-only iOS JavaScript and asset export. Native device acceptance remains open.
+
+### Master device and release readiness
+
+- See the [device and release readiness report](MASTER-DEVICE-AND-RELEASE-READINESS-2026-12-07.md) for the isolated preview, acceptance matrix, current security findings, App Store preparation and approval gates.
+- Expo Go served the clean candidate on loopback. The current protocol rules out a public tunnel, so remote iPhone and iPad acceptance is still open. No private inputs or copied credentials entered the running checkout.
+- Direct EAS production now calls the existing audiobook gate. The Fathers endpoint bounds request input before quota or provider use. Backend functions and migrations now trigger feature-branch CI. These source changes have not been deployed.
+- Local TypeScript, private-path checks and all 345 source regressions passed. The existing three moderate advisory entries remain, with zero high or critical entries. Previous TVT, EPUB, cover and recordings verification stands.
+- Tracked-only JavaScript and asset exports passed on iOS and Android. Expo Go host verification, source regressions and exports do not certify native execution on a physical device.

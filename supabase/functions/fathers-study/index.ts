@@ -23,6 +23,30 @@ const PERSONA_GUIDES:Record<string,string>={
 };
 const cors={'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type','content-type':'application/json','cache-control':'no-store'};
 const send=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:cors});
+const maxStudyCharacters=50000;
+const maxStudyBytes=maxStudyCharacters*4;
+async function readStudyBody(req:Request){
+ if(Number(req.headers.get('content-length'))>maxStudyBytes)return null;
+ if(!req.body)return '';
+ const reader=req.body.getReader(),decoder=new TextDecoder();
+ let raw='',bytes=0;
+ try{
+  for(;;){
+   const {value,done}=await reader.read();
+   if(done)return raw+decoder.decode();
+   bytes+=value.byteLength;
+   if(bytes>maxStudyBytes){
+    void reader.cancel().catch(()=>{});
+    return null;
+   }
+   raw+=decoder.decode(value,{stream:true});
+   if(raw.length>maxStudyCharacters){
+    void reader.cancel().catch(()=>{});
+    return null;
+   }
+  }
+ }finally{reader.releaseLock();}
+}
 Deno.serve(async(req)=>{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
@@ -37,8 +61,8 @@ Deno.serve(async(req)=>{
   if(!userRes.ok)return send(401,{error:'Your session expired. Sign out and sign in again.'});
   const user=await userRes.json();
   if(typeof user.id!=='string')return send(401,{error:'Invalid session.'});
-  const raw=await req.text();
-  if(raw.length>50000)return send(400,{error:'Please shorten your question or start a new conversation.'});
+  const raw=await readStudyBody(req);
+  if(raw===null||raw.length>maxStudyCharacters)return send(400,{error:'Please shorten your question or start a new conversation.'});
   let body;try{body=JSON.parse(raw)}catch{return send(400,{error:'Invalid request.'})}
   const profile=profiles.find((p:{id:string})=>p.id===body?.profile);
   if(!profile||!Array.isArray(body?.messages))return send(400,{error:'Invalid study perspective.'});
