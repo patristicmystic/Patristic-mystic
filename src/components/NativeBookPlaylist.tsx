@@ -180,6 +180,12 @@ export default function NativeBookPlaylist(props:Props){
     if(!ready)return;
     const snapshot=player.currentStatus;
     if(snapshot.currentIndex!==status.currentIndex)return;
+    // A delayed OS interruption resume must still respect navigation and audio handoff.
+    if(snapshot.playing&&(!config.current.active||!speechOwnership.owns(stop)
+      ||(!config.current.background&&AppState.currentState!=='active'))){
+      stop();
+      return;
+    }
     const track=tracks[snapshot.currentIndex];
     if(!track)return;
     const previous=previousStatus.current;
@@ -207,7 +213,7 @@ export default function NativeBookPlaylist(props:Props){
       finishSleep();
     }
     checkSleep();
-  },[checkSleep,finishSleep,persist,player,ready,status,tracks]);
+  },[checkSleep,finishSleep,persist,player,ready,status,stop,tracks]);
 
   useEffect(()=>{
     if(pendingSeek&&(pendingSeek.index!==status.currentIndex||Math.abs(status.currentTime-pendingSeek.seconds)<=1)){
