@@ -65,9 +65,9 @@ export default function DoorLaunch({ready,onDone,onArtworkReady}:{ready:boolean;
   if(!ready||motion===null||completed.current)return;
   if(motion){finish();return;}
   if(animationStarted.current)return;animationStarted.current=true;
-  const animation=Animated.sequence([
+  const animation=Animated.parallel([
    Animated.timing(value,{toValue:1,duration:620,easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false}),
-   Animated.timing(travel,{toValue:1,duration:280,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false})
+   Animated.timing(travel,{toValue:1,delay:445,duration:280,easing:Easing.out(Easing.cubic),useNativeDriver:true,isInteraction:false})
   ]);
   animation.start(({finished})=>{if(finished)finish()});
   const deadline=setTimeout(finish,1600);

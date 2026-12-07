@@ -17,9 +17,9 @@ test('tab swipe rejects vertical, short, slow-start, stale, reserved-edge, cance
 test('main page swipe shares bar order, respects reduced motion, navigation events, chapter priority and native scroll collections',()=>{
  const root=read('src/navigation/RootNavigator.tsx'),surface=read('src/navigation/TabSwipeSurface.tsx'),chapter=read('src/components/ChapterSwipeRow.tsx'),bar=read('src/navigation/GlassTabBar.tsx');
  assert.equal((root.match(/<TabSwipeSurface tab=/g)||[]).length,6);
- assert.ok(root.includes("animation:reduceMotion?'none':'fade'")&&root.includes('backBehavior="fullHistory"'));
+ assert.ok(root.includes("animation:'none'")&&root.includes('backBehavior="fullHistory"'));
  assert.ok(root.includes('name="HomeTab" component={SanctuaryHome} layout='));
- assert.ok(bar.includes('const names=MAIN_TABS'));
+ assert.ok(bar.includes('routes=MAIN_TABS.map'));
  assert.ok(surface.includes('hitSlop:{left:-48}')&&surface.includes('Keyboard.isVisible()')&&surface.includes('current?.key!==g.key')&&surface.includes("if(event?.defaultPrevented)return;")&&surface.includes('TabActions.jumpTo(target)'));
  assert.ok(chapter.includes('block:parent??undefined')&&surface.includes('useNativeGesture({block:parent??undefined'));
  for(const p of ['src/components/SanctuaryCarousel.tsx','src/components/FathersGallery.tsx','src/screens/LiturgyScreen.tsx','src/screens/TodayDashboard.tsx'])assert.ok(read(p).includes('<LocalHorizontalScroll'));

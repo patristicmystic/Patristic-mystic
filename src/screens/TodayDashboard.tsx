@@ -13,7 +13,7 @@ import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useFocusEffect,useIsFocused} from '@react-navigation/native';
 import {useEdgeBack} from '../components/EdgeBack';
-import {canPopTab,popTab} from '../navigation/tabBack';
+import {popTab} from '../navigation/tabBack';
 import {sectionColor} from '../theme/earlyChurchPalette';
 import PatristicWordModal from '../components/PatristicWordModal';
 import DailyEncounter from '../components/DailyEncounter';
@@ -151,19 +151,26 @@ function Dashboard({navigation}:any){
  // Keep menu opening exclusive to Today's left edge. Native recognition
  // avoids fighting the vertical ScrollView or its horizontal carousels.
  const drawerEnabled=focused&&page==='Today'&&!drawerOpen&&!wordOpen&&!audio;
- const drawerState=useRef({enabled:drawerEnabled,left:insets.left});
- drawerState.current={enabled:drawerEnabled,left:insets.left};
- const drawerGesture=useRef({startX:0,multiTouch:false});
+ const drawerState=useRef({enabled:drawerEnabled,left:insets.left,tabNavigation:navigation.getParent()});
+ drawerState.current={enabled:drawerEnabled,left:insets.left,tabNavigation:navigation.getParent()};
+ const drawerGesture=useRef({startX:0,multiTouch:false,routeKey:undefined as string|undefined});
  const drawerEdge=usePanGesture({
   enabled:drawerEnabled,runOnJS:true,hitSlop:{left:0,width:40},activeOffsetX:14,failOffsetX:-12,failOffsetY:[-12,12],minPointers:1,maxPointers:1,cancelsTouchesInView:true,
-  onBegin:e=>{drawerGesture.current={startX:e.absoluteX,multiTouch:e.numberOfPointers>1};},
+  onBegin:e=>{
+   const state=drawerState.current.tabNavigation?.getState();
+   drawerGesture.current={startX:e.absoluteX,multiTouch:e.numberOfPointers>1,routeKey:state?.routes[state.index]?.key};
+  },
   onTouchesDown:e=>{if(e.allTouches.length>1)drawerGesture.current.multiTouch=true;},
   onUpdate:e=>{if(e.numberOfPointers>1)drawerGesture.current.multiTouch=true;},
   onDeactivate:e=>{
    const a=drawerState.current,g=drawerGesture.current;
    if(e.canceled||g.multiTouch||!a.enabled)return;
    const movement={x0:g.startX,dx:e.translationX,dy:e.translationY,vx:e.velocityX/1000,numberActiveTouches:1};
-   if(canStartEdgeBack(movement,a.left+8)&&shouldFinishEdgeBack(movement))setDrawerOpen(true);
+   const state=a.tabNavigation?.getState();
+   if(state?.routes[state.index]?.key!==g.routeKey)return;
+   if(canStartEdgeBack(movement,a.left+8)&&shouldFinishEdgeBack(movement)){
+    if(!popTab(a.tabNavigation))setDrawerOpen(true);
+   }
   }
  });
 

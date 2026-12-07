@@ -7,13 +7,13 @@ test('launch timing preserves first milestone, is monotonic-clock relative and r
 });
 test('startup preserves private library readiness and defers expensive historical verification until intro completes',()=>{
  const s=read('src/App.tsx'),h=read('src/screens/TodayDashboard.tsx'),door=read('src/components/DoorLaunch.tsx'),settings=read('src/screens/SettingsScreen.tsx');
- assert.ok(s.includes('!layoutReady||!artReady||!hydrated||!authReady||!libraryReady||splashHiding.current')&&s.includes('nativeReady&&hydrated&&authReady&&libraryReady'));
+ assert.ok(s.includes('!layoutReady||!artReady||splashHiding.current')&&s.includes('nativeReady&&hydrated&&authReady&&libraryReady'));
  assert.ok(h.includes('!focused||!launchReady||verifiedWords!==null')&&h.includes('[focused,launchReady,verifiedWords]'));
- assert.ok(door.includes('original-door.webp')&&!door.includes('Animated.timing(arrival')&&door.includes('useNativeDriver:true'));
+ assert.ok(door.includes('original-door.webp')&&!door.includes('Animated.timing(arrival')&&door.includes('useNativeDriver:true')&&door.includes('Animated.parallel')&&door.includes('delay:445'));
  assert.ok(settings.includes('Preview diagnostics')&&settings.includes('no personal data or analytics sent'));
 });
 test('gesture release protects against a changed route or layout before dispatch',()=>{
  const bar=read('src/navigation/GlassTabBar.tsx'),surface=read('src/navigation/TabSwipeSurface.tsx');
- assert.ok(bar.includes('started.key!==a.state.routes[a.state.index]?.key')&&bar.includes('started.width!==a.width')&&bar.includes('hoverRef.current!==index'));
+ assert.ok(bar.includes('started.key!==s.routes[s.index]?.key')&&bar.includes('started.width!==a.width')&&bar.includes('runOnJS:false')&&bar.includes('scheduleOnRN(finishDrag,valid')&&!bar.includes('onPanResponderMove'));
  assert.ok(surface.includes('after.routes[after.index]?.key!==g.key')&&surface.includes('!latest.current.enabled||Keyboard.isVisible()'));
 });

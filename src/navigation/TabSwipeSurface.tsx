@@ -33,7 +33,7 @@ export default function TabSwipeSurface({navigation,tab,children}:{navigation:Ta
  const start=useRef({key:'',time:0,x:0,multi:false,slow:false,active:false});
  useEffect(()=>{if(!enabled)start.current.active=false;},[enabled]);
  const pan=usePanGesture({
-  enabled,runOnJS:true,hitSlop:{left:-48},activeOffsetX:[-26,26],failOffsetY:[-18,18],minPointers:1,maxPointers:1,
+  enabled,runOnJS:true,hitSlop:{left:-48},activeOffsetX:[-20,20],failOffsetY:[-18,18],minPointers:1,maxPointers:1,
   cancelsTouchesInView:true,
   onBegin:e=>{const a=latest.current,s=a.navigation?.getState();start.current={key:s?.routes[s.index]?.key||'',time:Date.now(),x:e.absoluteX,multi:e.numberOfPointers>1,slow:false,active:false};},
   onTouchesDown:e=>{if(e.allTouches.length>1)start.current.multi=true;},

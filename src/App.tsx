@@ -59,12 +59,12 @@ function AppRoot(){
   return ()=>clearTimeout(timeout);
  },[layoutReady]);
  useEffect(()=>{
-  if(!layoutReady||!artReady||!hydrated||!authReady||!libraryReady||splashHiding.current)return;
+  if(!layoutReady||!artReady||splashHiding.current)return;
   splashHiding.current=true;
-  // The opening starts immediately after the native splash; never show a
-  // stationary app-owned door while account or private library restoration is in progress.
+  // Reveal the original door as soon as its artwork is ready. The opening
+  // itself still waits for the live app beneath it to be ready.
   void SplashScreen.hideAsync().catch(()=>{}).finally(()=>{launchTiming.mark('splashHidden');setNativeReady(true);});
- },[layoutReady,artReady,hydrated,authReady,libraryReady]);
+ },[layoutReady,artReady]);
  const onHydrated=useCallback(()=>{launchTiming.mark('redux');setHydrated(true);},[]);
  const accountReady=useCallback(()=>{launchTiming.mark('account');setAuthReady(true);},[]);
  const contentReady=useCallback(()=>{launchTiming.mark('library');setLibraryReady(true);},[]);

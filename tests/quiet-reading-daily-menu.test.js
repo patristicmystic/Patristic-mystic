@@ -9,11 +9,11 @@ test('daily Scripture uses installed TVT for every in-app daily reference, while
  m._compile(ts.transpileModule(read('src/data/dailyScripture.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,filename);
  const seen=new Set();for(let d=1;d<=60;d++){const date=new Date(2026,11,d),v=m.exports.dailyScripture(date),widget=m.exports.dailyScripture(date,true);assert.equal(v.edition,'TVT');assert.ok(v.text.startsWith('Synthetic TVT fixture'));assert.notEqual(widget.edition,'TVT');assert.ok(widget.text);seen.add(v.label);}assert.equal(seen.size,12);
 });
-test('drawer uses visible priority destinations and retains remaining routes without extra group taps',()=>{
+test('drawer keeps priority destinations and Settings visible and discloses remaining routes',()=>{
  const s=read('src/components/SanctuaryDrawer.tsx');
- assert.ok(s.includes('BEGIN HERE')&&s.includes('accessibilityLabel="Open Settings"')&&s.includes("title:'Wisdom',route:'PatristicWisdom'"));
+ assert.ok(s.includes('primary.map(')&&s.includes("menuRow({title:'Settings',route:'Settings'})")&&s.includes("title:'Patristic Wisdom',route:'PatristicWisdom'"));
  for(const route of ['BibleTab','Liturgy','Journey','ChatWithFathers','SacredSpaces','PersonalSanctuary','Teachings','Shop','AncientLibrary','Psalter','Admin','ResearchLibrary'])assert.ok(s.includes("route:'"+route+"'"),route);
- assert.ok(!s.includes('toggleGroup(')&&s.includes("flexBasis:largeText?'100%':'47%'"));
+ assert.ok(s.includes('More collections')&&s.includes('accessibilityState={{expanded:more}}')&&s.includes('more&&additionalGroups.map('));
 });
 test('quiet Scripture reading retains chapter swipe and gives footnotes direct entry',()=>{
  const s=read('src/screens/BibleLibraryScreen.tsx');

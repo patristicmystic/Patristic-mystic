@@ -17,9 +17,10 @@ test('a long offline search yields between batches and can discard stale work',a
 });
 test('approved UI keeps stable animation objects and defers full book excerpt matching',()=>{
  const tab=read('src/navigation/GlassTabBar.tsx'),home=read('src/screens/TodayDashboard.tsx'),bible=read('src/screens/BibleLibraryScreen.tsx');
- assert.match(tab,/const \[lens\]=useState\(\(\)=>new Animated\.Value/);
- assert.match(tab,/const \[pan\]=useState\(\(\)=>PanResponder\.create/);
- assert.match(tab,/useMemo\(\(\)=>Animated\.multiply\(lens,slot\)/);
+ assert.match(tab,/const lens=useSharedValue\(/);
+ assert.match(tab,/usePanGesture\(\{[\s\S]*?runOnJS:false/);
+ assert.match(tab,/useAnimatedStyle\(\(\)=>\(\{transform:\[\{translateX:lens\.get\(\)\*slot/);
+ assert.doesNotMatch(tab,/PanResponder|setHover/);
  assert.match(home,/wordOpen\?findDailyWordTrack\(activeBook,activeWord\):undefined/);
  assert.match(bible,/searchGeneration\.current\+\+/);assert.match(bible,/await searchEditionText\(edition,metadata\(edition\),input,cancelled\)/);
 });

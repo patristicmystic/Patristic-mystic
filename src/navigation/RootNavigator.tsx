@@ -145,8 +145,6 @@ export const RootNavigator = () => {
   const {colors:palette}=useAppearance();
   const {width,height,fontScale}=useWindowDimensions();
   const insets=useSafeAreaInsets();
-  const [reduceMotion,setReduceMotion]=React.useState(true);
-  React.useEffect(()=>{let live=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(live)setReduceMotion(v);}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{live=false;sub.remove();};},[]);
   const availableWidth=Math.max(0,width-insets.left-insets.right);
   const wide=availableWidth>=760;
   const compact=availableWidth<375;
@@ -160,7 +158,7 @@ export const RootNavigator = () => {
       screenOptions={{
         headerShown: false,
         sceneStyle:{backgroundColor:palette.background,overflow:'hidden'},
-        animation:reduceMotion?'none':'fade',
+        animation:'none',
         tabBarActiveTintColor: palette.gold,
         tabBarInactiveTintColor: palette.muted,
         tabBarHideOnKeyboard: true,
@@ -188,7 +186,7 @@ export const RootNavigator = () => {
         tabBarActiveBackgroundColor:palette.raised,
         tabBarAllowFontScaling:true,
         tabBarLabelStyle: {
-          fontSize:Math.max(8,(wide?12:compact?9:10)/Math.max(1,fontScale/1.3)),
+          fontSize:wide?12:compact?10:11,
           fontWeight:'600',
           marginBottom: 2,
         },
