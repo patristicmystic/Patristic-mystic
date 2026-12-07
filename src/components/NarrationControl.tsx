@@ -27,7 +27,7 @@ export default function NarrationControl({text,language='en-US',active=true,labe
  useEffect(()=>{if(!focused)return;let alive=true;setPrefsReady(false);AsyncStorage.getItem(prefKey).then(raw=>{if(!alive)return;const p=raw?JSON.parse(raw):{};setVoiceId(typeof p.voice==='string'?p.voice:'');setRate(typeof p.rate==='number'&&Number.isFinite(p.rate)&&p.rate>=.8&&p.rate<=1.2?p.rate:defaultRate(voiceProfile));}).catch(()=>{if(alive){setVoiceId('');setRate(defaultRate(voiceProfile))}}).finally(()=>{if(alive)setPrefsReady(true)});return()=>{alive=false}},[prefKey,focused]);
  const preferenceWrites=useRef(Promise.resolve());
  function savePrefs(voice:string,r:number){rateRef.current=r;setVoiceId(voice);setRate(r);preferenceWrites.current=preferenceWrites.current.catch(()=>{}).then(()=>AsyncStorage.setItem(prefKey,JSON.stringify({voice,rate:r}))).catch(()=>{if(alive.current)setNotice('Unable to save narration preferences.');});}
- useEffect(()=>{if(!focused||!active)return;let live=true;let revision=0;const refresh=()=>{const id=++revision;setVoicesReady(false);Speech.getAvailableVoicesAsync().then(v=>{if(live&&id===revision)setVoices(rankNarrators(v,language))}).catch(()=>{if(live&&id===revision)setVoices([]);}).finally(()=>{if(live&&id===revision)setVoicesReady(true);});};refresh();const sub=AppState.addEventListener('change',s=>{if(s==='active')refresh();});return()=>{live=false;sub.remove();};},[language,focused,active]);const [notice,setNotice]=useState('');
+ useEffect(()=>{if(!focused||!active)return;let live=true;let revision=0;let timeout:ReturnType<typeof setTimeout>|undefined;const refresh=()=>{const id=++revision;if(timeout)clearTimeout(timeout);setVoicesReady(false);timeout=setTimeout(()=>{if(live&&id===revision){revision++;setVoices([]);setVoicesReady(true);setNotice('Voice list unavailable. System narration is still available.');}},4500);Speech.getAvailableVoicesAsync().then(v=>{if(live&&id===revision)setVoices(rankNarrators(v,language))}).catch(()=>{if(live&&id===revision)setVoices([]);}).finally(()=>{if(live&&id===revision){if(timeout)clearTimeout(timeout);setVoicesReady(true);}});};refresh();const sub=AppState.addEventListener('change',s=>{if(s==='active')refresh();});return()=>{live=false;if(timeout)clearTimeout(timeout);sub.remove();};},[language,focused,active]);const [notice,setNotice]=useState('');
  const startupTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [starting,setStarting]=useState(false);
  const clearStartup=()=>{if(startupTimer.current)clearTimeout(startupTimer.current);startupTimer.current=null;};
@@ -52,10 +52,11 @@ export default function NarrationControl({text,language='en-US',active=true,labe
    startupTimer.current=setTimeout(()=>{if(valid(id)){stop();setNotice('Audio initialization timed out. Try again.');}},8000);
    await Speech.stop();
    if(!valid(id))return;
+   let applicationSession=true;
    if(Platform.OS==='ios'){
-    await setAudioModeAsync({playsInSilentMode:true,allowsRecording:false,shouldPlayInBackground:false,interruptionMode:'duckOthers'});
+    try{await setAudioModeAsync({playsInSilentMode:true,allowsRecording:false,shouldPlayInBackground:false,interruptionMode:'duckOthers'});
     if(!valid(id))return;
-    await setIsAudioActiveAsync(true);
+    await setIsAudioActiveAsync(true);}catch{if(!valid(id))return;applicationSession=false;setNotice('Using system speech audio session. Turn off Silent Mode if needed.');}
    }
    if(!valid(id))return;
    clearStartup();
@@ -73,17 +74,17 @@ export default function NarrationControl({text,language='en-US',active=true,labe
     function failed(){
      if(!current())return;
      clearStartup();attempt++;
-     if(!began&&!defaultVoice){
+     if(!began&&!defaultVoice&&!requestedVoice){
       defaultVoice=true;setNotice('Selected voice could not start. Trying the system voice.');
       void Speech.stop().then(()=>{if(valid(id))speakNext()}).catch(()=>{if(valid(id)){stop();setNotice('Unable to restart speech.');}});
-     }else{stop();setNotice('Speech did not start or was interrupted. Turn off Silent Mode, raise media volume, and check audio output in Control Center.');}
+     }else{stop();setNotice(requestedVoice?'This voice could not be auditioned. Try a different installed voice.':'Speech did not start or was interrupted. Turn off Silent Mode, raise media volume, and check audio output in Control Center.');}
     }
     setStarting(true);
     startupTimer.current=setTimeout(failed,7000);
     try{Speech.speak(parts[index],{
      language,...(!defaultVoice&&preferred?{voice:preferred}:{}),rate:rateRef.current,pitch:1,volume:1,
-     ...(Platform.OS==='ios'?{useApplicationAudioSession:true}:{}),
-     onStart:()=>{if(current()){began=true;clearStartup();setStarting(false);}},
+     ...(Platform.OS==='ios'?{useApplicationAudioSession:applicationSession}:{}),
+     onStart:()=>{if(current()){began=true;clearStartup();setStarting(false);if(paused.current){setSpeaking(false);setIsPaused(true);}}},
      onDone:()=>{if(!current())return;clearStartup();attempt++;index++;if(!isPreview&&index<parts.length)savePosition(index);if(paused.current){resumePending.current=speakNext;}else speakNext();},
      onStopped:failed,onError:failed
     });}catch{failed();}
