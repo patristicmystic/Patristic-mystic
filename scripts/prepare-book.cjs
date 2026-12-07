@@ -17,7 +17,7 @@ if(fs.existsSync(source)){
 const b=JSON.parse(fs.readFileSync(out,'utf8'));
 const dir=path.join(root,'private-book-audio');
 const entries=[],reviews=readReviews(dir);
-for(const id of b?.narrationTrackIds||[]){
+for(const id of b?.tracks.map(t=>t.id)||[]){
  if(!/^[a-z0-9-]+$/.test(id))throw Error('Invalid audio section id');
  const file=path.join(dir,id+'.mp3');
  const track=b.tracks.find(t=>t.id===id),stamp=file+'.text.sha256';
@@ -25,6 +25,8 @@ for(const id of b?.narrationTrackIds||[]){
  if(hash&&inspectRecording(dir,id,track.text,reviews).status==='reviewed')entries.push(JSON.stringify(id)+':require('+JSON.stringify('../../../private-book-audio/'+id+'.mp3')+')');
 }
 fs.writeFileSync(audioIndex,'// Generated local media manifest. Never commit author content.\nexport const bookAudio: Record<string,number> = {'+entries.join(',')+'};\n');
-if(process.argv.includes('--require-audio')&&(!b||entries.length!==b.narrationTrackIds.length)){console.error('Complete narration required: '+entries.length+' of '+(b?.narrationTrackIds?.length||29)+' recordings bundled.');process.exitCode=1;}
+const includedIds=new Set(entries.map(entry=>JSON.parse(entry.slice(0,entry.indexOf(':require(')))));
+if(process.argv.includes('--require-audio')&&(!b||!b.narrationTrackIds.every(id=>includedIds.has(id)))){console.error('Core narration incomplete.');process.exitCode=1;}
+if(process.argv.includes('--require-full-audio')&&(!b||entries.length!==b.tracks.length)){console.error('Full narration required: '+entries.length+' of '+(b?.tracks.length||36)+' reviewed recordings bundled.');process.exitCode=1;}
 if(process.argv.includes('--require-book')&&!b){console.error('Complete book package missing. Upload Patristic_Mystic_Complete_Book.json to the project root.');process.exitCode=1;}
 console.log(b?'Complete book: '+b.tracks.length+' readable sections; '+entries.length+' recordings bundled.':'No author book file in this checkout. Reader will show an honest unavailable state.');
