@@ -6,6 +6,8 @@ import {File,Paths} from 'expo-file-system';
 import {readPickedJson} from '../services/read-picked-json';
 import {useEdgeBack} from './EdgeBack';
 import ChapterSwipeRow from './ChapterSwipeRow';
+import {GestureDetector,usePanGesture} from 'react-native-gesture-handler';
+import {useMainTabGesture} from '../navigation/TabSwipeSurface';
 import UnifiedLibrary from './UnifiedLibrary';
 import {EpubFeaturedBook,useEpubEdition,type EpubLibraryState} from './EpubLibrary';
 import PrintEditionReader from './PrintEditionReader';
@@ -224,11 +226,21 @@ export function RecordedPlayer({source,storageKey,autoPlay=false,onNext,active=t
  useEffect(()=>{if(ready&&Date.now()-last.current>=5000){last.current=Date.now();persist();}},[time,ready]);
  useEffect(()=>{if(ready&&status.didJustFinish&&focusRef.current&&!completed.current){completed.current=true;const timed=!!sleepTimer.current;if(timed){clearTimeout(sleepTimer.current!);sleepTimer.current=null;setSleep(0);}pause();if(!timed&&AppState.currentState==='active')onNext?.();}},[status.didJustFinish,ready]);
  function toggle(){if(!ready||!focused||!active||AppState.currentState!=='active')return;if(status.playing||speechOwnership.owns(pause)){pause();return;}completed.current=false;setError('');void start(time>=duration-.5);}
- async function seek(delta:number){if(!ready||!focused||!active||seeking.current)return;const target=Math.max(0,Math.min(duration,time+delta));if(!Number.isFinite(target))return;seeking.current=true;try{await player.seekTo(target);if(!alive.current)return;completed.current=false;latest.current={time:target,duration};last.current=Date.now();seeking.current=false;persist(target);}catch{if(alive.current)setError('Unable to seek.');}finally{seeking.current=false;}}
+ async function seekToTime(seconds:number){if(!ready||!focused||!active||seeking.current)return;const target=Math.max(0,Math.min(duration,seconds));if(!Number.isFinite(target))return;seeking.current=true;try{await player.seekTo(target);if(!alive.current)return;completed.current=false;latest.current={time:target,duration};last.current=Date.now();seeking.current=false;persist(target);}catch{if(alive.current)setError('Unable to seek.');}finally{seeking.current=false;}}
+ function seek(delta:number){void seekToTime(time+delta);}
+ const parentGesture=useMainTabGesture();
+ const [barWidth,setBarWidth]=useState(0),[scrubTime,setScrubTime]=useState<number|null>(null);
+ const canScrub=ready&&focused&&active&&duration>0&&barWidth>0;
+ const scrubSession=useRef(false);
+ const scrubTarget=(x:number)=>Math.max(0,Math.min(1,x/Math.max(1,barWidth)))*duration;
+ const scrub=usePanGesture({enabled:canScrub,block:parentGesture??undefined,runOnJS:true,activeOffsetX:[-3,3],failOffsetY:[-10,10],minPointers:1,maxPointers:1,cancelsTouchesInView:true,onActivate:e=>{scrubSession.current=true;setScrubTime(scrubTarget(e.x));},onUpdate:e=>{if(scrubSession.current)setScrubTime(scrubTarget(e.x));},onDeactivate:e=>{if(!scrubSession.current)return;scrubSession.current=false;setScrubTime(null);if(!e.canceled)void seekToTime(scrubTarget(e.x));}});
+ useEffect(()=>{if(!canScrub){scrubSession.current=false;setScrubTime(null);}},[canScrub]);
+ const displayTime=scrubTime??time;
+ const fraction=duration>0?Math.max(0,Math.min(1,displayTime/duration)):0;
  const small=(label:string,fn:()=>void)=><Pressable accessibilityRole="button" disabled={!ready||!active||!focused} onPress={fn} style={{minHeight:44,minWidth:60,alignItems:'center',justifyContent:'center'}}><Text style={[d.type.headline,{color:c.gold}]}>{label}</Text></Pressable>;
  return <View style={{gap:14,alignItems:'center'}}>
-  <View style={{width:'100%',height:5,backgroundColor:c.border,borderRadius:3,overflow:'hidden'}}><View style={{width:(duration>0?Math.min(1,time/duration)*100:0)+'%',height:5,backgroundColor:c.gold}}/></View>
-  <View style={{width:'100%',flexDirection:'row',justifyContent:'space-between'}}><Text style={{color:c.muted}}>{formatTime(time)}</Text><Text style={{color:c.muted}}>{formatTime(duration)}</Text></View>
+  <GestureDetector gesture={scrub}><Pressable collapsable={false} disabled={!canScrub} accessibilityRole="adjustable" accessibilityLabel="Listening position" accessibilityHint="Swipe up or down to move 15 seconds" accessibilityValue={{min:0,max:Math.max(0,Math.floor(duration)),now:Math.floor(displayTime),text:formatTime(displayTime)+' of '+formatTime(duration)}} accessibilityActions={[{name:'increment',label:'Forward 15 seconds'},{name:'decrement',label:'Back 15 seconds'}]} onAccessibilityAction={e=>{if(e.nativeEvent.actionName==='increment')seek(15);if(e.nativeEvent.actionName==='decrement')seek(-15);}} onLayout={e=>setBarWidth(e.nativeEvent.layout.width)} onPress={e=>{if(canScrub&&!scrubSession.current)void seekToTime(scrubTarget(e.nativeEvent.locationX));}} style={{width:'100%',height:44,justifyContent:'center'}}><View pointerEvents="none" style={{width:'100%',height:5,backgroundColor:c.border,borderRadius:3}}><View style={{width:(fraction*100)+'%',height:5,backgroundColor:c.gold,borderRadius:3}}/><View style={{position:'absolute',left:(fraction*100)+'%',top:-5.5,marginLeft:-8,width:16,height:16,borderRadius:8,backgroundColor:c.gold}}/></View></Pressable></GestureDetector>
+  <View style={{width:'100%',flexDirection:'row',justifyContent:'space-between'}}><Text style={{color:c.muted}}>{formatTime(displayTime)}</Text><Text style={{color:c.muted}}>{formatTime(duration)}</Text></View>
   <View style={{flexDirection:'row',alignItems:'center',gap:24}}>{small('−15s',()=>seek(-15))}<Pressable accessibilityRole="button" accessibilityLabel={(status.playing?'Pause ':'Play ')+label} disabled={!ready||!active||!focused} onPress={toggle} style={{width:80,height:80,borderRadius:40,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:ready?1:.4}}><Svg width={36} height={36} viewBox="0 0 24 24"><Path d={status.playing?'M8 4H11V20H8Z M14 4H17V20H14Z':'M8 4L20 12L8 20Z'} fill={c.inverse}/></Svg></Pressable>{small('+15s',()=>seek(15))}</View>
   <View style={{flexDirection:'row',justifyContent:'center',gap:22}}>{small(rate+'×',changeRate)}{small(sleep?'Sleep '+sleep+'m':'Sleep timer',cycleSleep)}</View>
   {Platform.OS!=='web'&&<Pressable accessibilityRole="switch" accessibilityState={{checked:background}} onPress={()=>{pause();setBackground(v=>!v);}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600',textAlign:'center'}}>{background?'Lock Screen listening · On':'Lock Screen listening · Off'}</Text><Text style={{color:c.muted,textAlign:'center'}}>Optional recorded-track playback. Start playback after changing this setting. Stops at the end of this track in the background.</Text></Pressable>}
