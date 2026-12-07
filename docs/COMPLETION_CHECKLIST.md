@@ -6,7 +6,7 @@ A code change is not a device test. Check off each item only after its acceptanc
 
 | Priority | Workstream | Acceptance criteria | Status |
 |---|---|---|---|
-| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | All 46 originals reconciled to 35 tracks. All 29 core narration IDs are present. Title page has no recording. Earlier iPhone foreground acceptance stands, and screen lock, full spoken-text review and release rights remain open. |
+| 1 | Listening | One active audio source; pause/resume; saved positions; quality voice selection; intelligible pronunciation; verify recorded audio | All 46 originals reconciled to 35 tracks. All 29 core narration IDs are present. Title page has no recording. All 93 offline speech samples matched their expected sections. Earlier iPhone foreground acceptance stands, and screen lock, full spoken-text review and release rights remain open. |
 | 2 | Navigation/layout | Left-edge back in readers and modals; safe areas; large text; keyboard; no clipping on small iPhone and iPad | Sacred Spaces swipe passed on device; user reports incomplete coverage elsewhere; expanded gesture coverage committed; retest pending |
 | 3 | Fathers | New answers start at top; relevant Scripture; distinguish selected author's writings from related authors; accurate citations; offline and optional live AI | User confirms Fathers response starts at top; research/editorial review pending |
 | 4 | Journey | Offline completion survives relaunch; sync after reconnect; account isolation | User confirms progress persists after closing and reopening; account sync and offline/reconnect still need testing |

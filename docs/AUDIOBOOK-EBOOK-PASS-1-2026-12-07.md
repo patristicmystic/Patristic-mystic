@@ -20,3 +20,17 @@ Development on `feature/navigation-security-candidate`, following the completion
 
 - The audiobook screen mounts a player per section and advances in JavaScript only while active. Expo Audio's installed iOS playlist implementation uses a native AVQueuePlayer and can advance the queue without foreground JavaScript. The app has not switched to that queue.
 - A queue integration must preserve chapter and offset restoration, track identity across bundles and device imports, sleep timer behavior, speed, remote controls, focus and interruption handling, and stop at missing media or when auto-next is disabled. Native iOS and Android config were previously verified by introspection. The prior iPhone screen-lock failure remains unresolved. A native device retest and a separate queue implementation remain open. No device acceptance or paid build occurred.
+
+## Independent offline narration samples
+
+- FFmpeg decoded all 35 prepared MP3s end to end with zero decode errors.
+
+- Local Faster Whisper base.en processed 93 windows across all 35 MP3s decoded locally to PCM. Tracks above 33 seconds were sampled near the start, middle and end. Short tracks were sampled from the beginning. Each window was up to 22 seconds. No manuscript, narration or transcript was sent to an external service.
+- All 93 samples met the same criterion. The expected section had the strongest evidence and at least two matching four-word sequences unique to that manuscript section. No sample was flagged for a wrong section. The private report contains section IDs, offsets and scores without transcripts.
+- This identifies the spoken section at the sampled points. It leaves the intervening words, exact omissions, pronunciation and rights for separate review. It does not satisfy the human-reviewed release gate.
+
+## Regression results
+
+- Local typecheck and all 324 regression tests passed. Runtime commit `cf3d7e3` passed [CI run 47865030559](https://github.com/patristicmystic/Patristic-mystic/actions/runs/47865030559), including tracked-path verification, typecheck, regressions, navigation, iOS JavaScript and asset export, and the high/critical dependency gate. The CI checkout has empty private inputs.
+- The local npm audit reported three moderate findings in the Expo fingerprint/minimatch dependency chain and no high or critical findings. Dependencies were left unchanged.
+- A separate local iOS JavaScript and asset export with the private inputs succeeded inside the ignored, owner-only intake directory. The complete original EPUB payload is present in the exported Hermes bundle, and the exported JPEG matches the EPUB cover byte for byte. No native build, device launch or external publication was involved.
