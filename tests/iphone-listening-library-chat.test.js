@@ -9,7 +9,7 @@ test('iOS device narration pauses and resumes without discarding the current utt
 });
 test('Fathers chat reserves measured keyboard overlap and avoids blank answer height',()=>{
  const s=read('src/screens/ChatWithFathersScreen.tsx');
- assert.ok(s.includes("Keyboard.addListener('keyboardWillChangeFrame'")&&s.includes("Dimensions.get('screen').height-e.endCoordinates.screenY"));
+ assert.ok(s.includes("Keyboard.addListener('keyboardWillChangeFrame'")&&s.includes('modalBody.current?.measureInWindow')&&s.includes('dockedKeyboardInset('));
  assert.ok(s.includes("paddingBottom:Platform.OS==='ios'?keyboardInset:0")&&s.includes('setKeyboardInset(0)')&&!s.includes('Math.max(0,viewportHeight-32)'));
  assert.ok(s.includes('onDismiss={deliverSource}'));
 });
