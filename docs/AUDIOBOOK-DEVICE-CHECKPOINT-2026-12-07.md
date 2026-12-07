@@ -14,7 +14,7 @@
 - Production charter commit 1c9426e requires recorded audiobook availability for all users without manual import; production packaging and distribution approval remain outstanding.
 
 ## Lock-screen acceptance failure
-- Owner reports lock-screen listening does not work on iPhone in Expo Go. Exact failure mode (audio stops vs missing/unresponsive media controls) still needs clarification.
+- Owner reports lock-screen listening does not work on iPhone in Expo Go. Owner confirms audio stops completely when the iPhone is locked (not merely missing controls). Root cause remains unconfirmed.
 - Reviewed app.json: expo-audio enableBackgroundPlayback is already true. RecordedPlayer configures shouldPlayInBackground and activates lock-screen metadata when enabled before playback. No source-code root cause established yet.
 - Expo SDK 58 documentation requires the native audio background mode; Expo Go is a fixed native host and cannot validate our own generated native configuration. See https://docs.expo.dev/versions/v58.0.0/sdk/audio/ and https://docs.expo.dev/develop/development-builds/faq/ . Verify generated native settings and perform physical-device tests in a separately authorized standalone development build. Do not assume this alone fixes the failure. No build or submission initiated.
 - Native acceptance must include screen lock, Control Center and lock-screen pause/resume, interruptions, foreground return, and cross-chapter background continuation (currently explicitly stops at track end in background). Preserve already imported files and do not remove Expo Go.
