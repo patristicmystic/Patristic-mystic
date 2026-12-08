@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import {File,FileMode,Paths} from 'expo-file-system';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {narrationStorageIdentity,type Audiobook} from '../data/audiobook';
-import {MAX_RECORDING_BYTES,pickedRecordingId,readLocalRecordings,type LocalRecording} from '../data/privateBookRecordings';
+import {MAX_RECORDING_BYTES,pickedRecordingId,readLocalRecordings,recordingInventory,recordingRevisionKey,type LocalRecording} from '../data/privateBookRecordings';
 
 // Private device imports are separate from the release-reviewed bundled manifest.
 // No network requests, cloud uploads, or changes to EPUB/TVT data.
@@ -18,8 +18,19 @@ function existingSources(rows:Record<string,LocalRecording>){
 export function usePrivateBookRecordings(book:Audiobook,owner:string){
  const key='pm.book.local.audio.v1.'+encodeURIComponent(owner);
  const [sources,setSources]=useState<Record<string,string>>({}),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ const [attempt,setAttempt]=useState(0),[registeredIds,setRegisteredIds]=useState<string[]>([]),[inventoryFailed,setInventoryFailed]=useState(false);
  const alive=useRef(true),epoch=useRef(0);
- useEffect(()=>{alive.current=true;setReady(false);setBusy(false);setSources({});setNotice('');let live=true;void AsyncStorage.getItem(key).then(raw=>{if(live)setSources(existingSources(readLocalRecordings(raw,book)));}).catch(()=>{if(live)setNotice('Saved audio inventory could not be read. No recordings were replaced.');}).finally(()=>{if(live)setReady(true);});return()=>{live=false;alive.current=false;epoch.current++;};},[key,book]);
+ useEffect(()=>{
+  alive.current=true;setReady(false);setBusy(false);setSources({});setNotice('');setRegisteredIds([]);setInventoryFailed(false);
+  let live=true;
+  void AsyncStorage.getItem(key).then(raw=>{
+   if(!live)return;
+   const rows=readLocalRecordings(raw,book),available=existingSources(rows);
+   setSources(available);setRegisteredIds(Object.keys(rows));
+  }).catch(()=>{if(live){setInventoryFailed(true);setNotice('Saved audio inventory could not be read. No recordings were replaced.');}}).finally(()=>{if(live)setReady(true);});
+  return()=>{live=false;alive.current=false;epoch.current++;};
+ },[key,book,attempt]);
+ function recheck(){if(ready&&!locks.has(key))setAttempt(value=>value+1);}
  async function install(){
   if(Platform.OS==='web'){Alert.alert('Private audiobook','Import recordings using the iPhone or iPad app.');return;}
   if(!ready||locks.has(key))return;locks.add(key);setBusy(true);setNotice('');
@@ -56,6 +67,7 @@ export function usePrivateBookRecordings(book:Audiobook,owner:string){
     const confirmed=await new Promise<boolean>(resolve=>Alert.alert('Replace selected recordings?','Only the selected audio sections will be replaced. Your ebook and reading progress stay unchanged.',[{text:'Cancel',style:'cancel',onPress:()=>resolve(false)},{text:'Replace',onPress:()=>resolve(true)}],{cancelable:false}));
     if(!confirmed||!active())return;
    }
+   const inventory=recordingInventory(raw);
    const next={...prior};
    let imported=0;
    for(const [id,{write,size}] of selected){
@@ -68,18 +80,24 @@ export function usePrivateBookRecordings(book:Audiobook,owner:string){
     if(!output.exists)throw Error('Audio copy could not be verified: '+id);
     const verification=output.open(FileMode.ReadOnly);let actual:number|null;try{actual=verification.size;}finally{verification.close();}
     if(actual!==size&&!(actual===null&&output.size===size))throw Error('Audio copy could not be verified: '+id+' (expected '+size+' bytes, found '+actual+').');
-    next[id]={identity:narrationStorageIdentity(book.edition,track),filename,size};
+    const identity=narrationStorageIdentity(book.edition,track);
+    next[id]={identity,filename,size};
+    inventory[recordingRevisionKey(identity)]=next[id];
     if(active())setNotice('Importing '+(++imported)+' of '+selected.size+' recordings…');
     await new Promise<void>(resolve=>setTimeout(resolve,0));
    }
    if(!active())throw Error('Import was interrupted.');
-   const snapshot=JSON.stringify(next);
+   const snapshot=JSON.stringify(inventory);
    await AsyncStorage.setItem(key,snapshot);committed=true;
-   if(active()){setSources(existingSources(next));setNotice(selected.size+' recording(s) imported. Listen to check chapter alignment and quality before distribution.');}
+   if(active()){
+    const available=existingSources(next);
+    setSources(available);setRegisteredIds(Object.keys(next));
+    setNotice(selected.size+' recording(s) imported. Listen to check chapter alignment and quality before distribution.');
+   }
    // Delete superseded files only after the replacement inventory is committed.
-   for(const id of selected.keys()){const old=prior[id];if(old&&old.filename!==next[id].filename&&!Object.values(next).some(row=>row.filename===old.filename)){try{const f=new File(Paths.document,old.filename);if(f.exists)f.delete();}catch{}}}
+   for(const id of selected.keys()){const old=prior[id];if(old&&old.filename!==next[id].filename&&!Object.values(inventory).some(row=>row&&typeof row==='object'&&'filename' in row&&row.filename===old.filename)){try{const f=new File(Paths.document,old.filename);if(f.exists)f.delete();}catch{}}}
   }catch(e){if(active())setNotice(e instanceof Error?e.message:'Unable to import recordings.');}
   finally{try{archive?.close();}catch{}if(!committed)for(const f of staged){try{if(f.exists)f.delete();}catch{}}locks.delete(key);if(active())setBusy(false);}
  }
- return {sources,ready,busy,notice,install};
+ return {sources,ready,busy,notice,registeredIds,inventoryFailed,install,recheck};
 }

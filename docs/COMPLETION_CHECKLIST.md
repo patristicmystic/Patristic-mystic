@@ -165,3 +165,9 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Introduced warm parchment in light mode, dark parchment in dark mode, serif chapter typography and a small decorative ornament. Kept passage navigation visible and placed the edition selector and gesture hint in reading tools. Chapter listening remains opt-in.
 - All 48 targeted tests and TypeScript passed. Body, verse number and red-letter contrast on both parchment palettes met 4.5:1 in the color check. The private TVT audit matched the installed verse and metadata outputs exactly for 27 books, 260 chapters and 7,953 verses. The npm production audit found three moderate dependency entries and no high or critical entries.
 - Owner device acceptance remains open for readability, VoiceOver, large type, iPhone and iPad orientation and Split View, chapter gestures, and access to verse study, bookmarks, notes and edition selection. The native audiobook and App Store release gates remain open.
+
+### Master production revision — Pass 1
+
+- Baseline `de660db` was saved as local recovery ref `recovery/master-production-baseline`. The latest physical-device experience is rated 5/10 and visual acceptance is open.
+- Preserve private audiobook imports across manuscript revisions. The original inventory is retained, known missing files keep their chapter position, and the book offers a recheck before a replacement import. Native and fallback playback supply the book, author and chapter metadata. Exact cover display on iOS lock screen remains open.
+- See the [Pass 1 checkpoint](MASTER-PRODUCTION-PASS-1-2026-12-08.md) for the protected feature inventory, secure local native device procedure, and eventual authorized content-delivery approach. Customer delivery, native playback acceptance and the audiobook release gate remain open.

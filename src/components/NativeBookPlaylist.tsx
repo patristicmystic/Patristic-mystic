@@ -1,7 +1,7 @@
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {AppState,Pressable,Text,View} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {setAudioModeAsync,useAudioPlaylist,useAudioPlaylistStatus,type AudioPlaylistStatus,type AudioSource} from 'expo-audio';
+import {setAudioModeAsync,useAudioPlaylist,useAudioPlaylistStatus,type AudioMetadata,type AudioPlaylistStatus,type AudioSource} from 'expo-audio';
 import * as Speech from 'expo-speech';
 import Svg,{Path} from 'react-native-svg';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
@@ -11,6 +11,7 @@ import PlaybackScrubber from './PlaybackScrubber';
 
 type Props={
   tracks:BookQueueTrack[];
+  metadata:AudioMetadata;
   active:boolean;
   autoPlay:boolean;
   continuous:boolean;
@@ -25,7 +26,6 @@ type Props={
 const rates=[.75,1,1.25,1.5,1.75,2];
 // A manual chapter selection can remount while the previous offset is still being written.
 let recordingWrites=Promise.resolve();
-const metadata=(title:string)=>({title,artist:'Torn Veil Ministries',albumTitle:'A House Not Made With Hands'});
 
 export default function NativeBookPlaylist(props:Props){
   const {colors:c}=useAppearance();
@@ -89,7 +89,7 @@ export default function NativeBookPlaylist(props:Props){
       }
       updateQueue();
       if(config.current.background){
-        player.setActiveForLockScreen(true,metadata(tracks[player.currentIndex]?.title??tracks[0].title),{
+        player.setActiveForLockScreen(true,{...config.current.metadata,title:tracks[player.currentIndex]?.title??tracks[0].title},{
           showSeekBackward:true,showSeekForward:true,
           seekBackwardIntervalSeconds:15,seekForwardIntervalSeconds:15,
         });
@@ -148,7 +148,7 @@ export default function NativeBookPlaylist(props:Props){
     seekRevision.current++;
     setPendingSeek(null);
     config.current.onTrackChange(track.id);
-    if(remote.current)player.updateLockScreenMetadata(metadata(track.title));
+    if(remote.current)player.updateLockScreenMetadata({...config.current.metadata,title:track.title});
     return true;
   },[persist,player,tracks]);
 

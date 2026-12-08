@@ -1,7 +1,12 @@
-# Private audiobook preview
-The public GitHub repository includes the audiobook player and companion excerpts, not the full copyrighted manuscript. The author can import a private pm-audiobook-v1 JSON file from the device Files app. Import is scoped to the current account on the device, not uploaded to the cloud. The player uses installed device speech, saves the segment position, supports chapter and segment navigation and automatic next chapter. It stops on blur/background. Background audio, true audio seeking, studio narration, and word-level synchronization require separately generated licensed audio and device testing.
-For Expo Go, use the feature/door-launch branch, npm ci, then npx expo start --tunnel --clear. Open the book companion and Import private book file. The source file is separate from the repository.
+# Private audiobook device testing
 
-The author's current private edition includes the actual JPEG cover from the supplied EPUB and the chapter text in original order. Import once from Files. The same cover appears in the player and Home book tile after import. No stock or generated artwork is used. The full manuscript and cover remain outside the public repository. Full-section reading is available in the player; the separate study companion remains clearly labeled. The local import is not a cloud distribution or entitlement system.
+Patristic Mystic supports the professional recordings through account-scoped, on-device imports and a separate release-reviewed bundling path. No prepared recording or complete manuscript belongs in Git. The private distribution gate is closed until the recording review, rights and coverage evidence is complete.
 
-The Book tab is now the direct entrance. Listen has one large Play/Pause button; Read shows the full current section; Study contains the separate chapter guide. Advanced voice and import controls are under Playback settings after the first import. Narration queues two segments natively and uses native pause/resume on iOS; actual speech timing must be tested on a device.
+## Use an existing installation
+
+1. Keep the current installation and app data. Open **Book**, then **My book**. Check the imported recording count before replacing anything.
+2. If the original ebook or TVT already opens, keep the installed copy. Otherwise use the app's private Files import and select the approved original source.
+3. If recordings are missing, choose **Recheck recordings**. If recovery is still needed, select the prepared ZIP from the device's Files picker using **Import audiobook ZIP or MP3 files**. Leave previously working files in place. The prepared ZIP is verified before its inventory is saved.
+4. Open **Listen**, choose a chapter and confirm playback uses the imported recording. Device narration is a separate, optional selection.
+
+Use the [master Pass 1 checkpoint](MASTER-PRODUCTION-PASS-1-2026-12-08.md) for the owner-only native device procedure and physical acceptance matrix. An Expo Go installation and a standalone build have separate app data. Keep both installations until the native candidate has passed and any required private assets are available on the device.
