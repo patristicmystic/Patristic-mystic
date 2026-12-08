@@ -11,7 +11,10 @@ function load(filename){
 const {parsePrivateLibrary,parseTVTExport}=load(path.join(root,'src/data/privateLibrary.ts'));
 const {parseAudiobook,isCompleteBook}=load(path.join(root,'src/data/audiobook.ts'));
 function checkSeparate(directory){
- const bookPath=path.join(directory,'Patristic_Mystic_Complete_Book.json'),tvtPath=path.join(directory,'private-scripture','TVT-NT.json');
+ const name='Patristic_Mystic_Complete_Book.json';
+ const canonical=path.join(directory,name);
+ const bookPath=fs.existsSync(canonical)?canonical:path.join(directory,'private-manuscript',name);
+ const tvtPath=path.join(directory,'private-scripture','TVT-NT.json');
  if(!fs.existsSync(bookPath)||!fs.existsSync(tvtPath))throw Error('Private content check requires both Patristic_Mystic_Complete_Book.json and private-scripture/TVT-NT.json, or a combined library.');
  const book=parseAudiobook(fs.readFileSync(bookPath,'utf8'));
  if(!isCompleteBook(book)||!book.narrationTrackIds.every(id=>/^[a-z0-9-]+$/.test(id)))throw Error('Incomplete manuscript package.');

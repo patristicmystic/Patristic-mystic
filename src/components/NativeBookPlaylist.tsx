@@ -6,7 +6,7 @@ import * as Speech from 'expo-speech';
 import Svg,{Path} from 'react-native-svg';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import {speechOwnership} from '../services/speechOwnership';
-import {savedBookSeconds,updateBookQueue,type BookQueueTrack} from '../data/bookPlaybackQueue';
+import {bookPlaybackRates,savedBookSeconds,updateBookQueue,type BookQueueTrack} from '../data/bookPlaybackQueue';
 import PlaybackScrubber from './PlaybackScrubber';
 
 type Props={
@@ -23,7 +23,7 @@ type Props={
   onAutoPlayHandled:()=>void;
 };
 
-const rates=[.75,1,1.25,1.5,1.75,2];
+const rates=bookPlaybackRates;
 // A manual chapter selection can remount while the previous offset is still being written.
 let recordingWrites=Promise.resolve();
 

@@ -15,5 +15,5 @@ test('startup preserves private library readiness and defers expensive historica
 test('gesture release protects against a changed route or layout before dispatch',()=>{
  const bar=read('src/navigation/GlassTabBar.tsx'),surface=read('src/navigation/TabSwipeSurface.tsx');
  assert.ok(bar.includes('started.key!==s.routes[s.index]?.key')&&bar.includes('started.width!==a.width')&&bar.includes('runOnJS:false')&&bar.includes('scheduleOnRN(finishDrag,valid')&&!bar.includes('onPanResponderMove'));
- assert.ok(surface.includes('after.routes[after.index]?.key!==g.key')&&surface.includes('!latest.current.enabled||Keyboard.isVisible()'));
+ assert.ok(surface.includes('after.routes[after.index]?.key!==g.key')&&surface.includes('!latest.current.enabled||Keyboard.isVisible()')&&surface.includes('g.layout!==a.layout')&&surface.includes('g.layout!==latest.current.layout'));
 });

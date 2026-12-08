@@ -1,0 +1,31 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {execFileSync}=require('node:child_process');
+const {prepareOwnerIosSource}=require('../scripts/prepare-owner-ios-source.cjs');
+
+test('owner iOS staging exports committed source and refuses committed private paths',t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'pm-owner-test-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const git=(...args)=>execFileSync('git',args,{cwd:root,stdio:['ignore','pipe','pipe']});
+ const write=(name,value)=>fs.writeFileSync(path.join(root,name),value);
+ const commit=()=>git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','fixture');
+ git('init','-q');
+ write('app.json','committed');
+ write('Patristic_Mystic_Independent_V9.zip','fixture');
+ git('add','.');
+ commit();
+ write('app.json','local edit');
+ write('.env.local','fixture');
+ const {commit:revision,directory}=prepareOwnerIosSource(root);
+ t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+ assert.equal(revision,git('rev-parse','HEAD').toString().trim());
+ assert.deepEqual(fs.readdirSync(directory),['app.json']);
+ assert.equal(fs.readFileSync(path.join(directory,'app.json'),'utf8'),'committed');
+ assert.equal(fs.statSync(directory).mode&0o777,0o700);
+ git('add','.env.local');
+ commit();
+ assert.throws(()=>prepareOwnerIosSource(root),/unsuitable/);
+});

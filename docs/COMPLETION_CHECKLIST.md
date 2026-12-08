@@ -195,3 +195,13 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Preserved Pass 4 at `dd4913f` with local ref `recovery/master-pass-5-baseline`. Refined the five illustrative walk-throughs with scene-specific surfaces, architectural detail, lighting, shadows and eased camera movement. Historical access restrictions remain in place.
 - First-person guided viewpoints offer opt-in narration and a direct return to their existing station studies. Photos, panoramas, diagrams, source links and saved progress remain available.
 - See the [Pass 5 checkpoint](MASTER-PRODUCTION-PASS-5-2026-12-08.md) for the RealityKit pilot recommendation and device acceptance matrix. Realism and device performance remain open for physical acceptance.
+
+### Master production revision — Pass 6
+
+- [x] Preserve the five-pass baseline at `9ce104a` with local recovery ref `recovery/master-pass-6-baseline`.
+- [x] Fix saved audiobook playback preferences, stale tab swipe dispatch after a layout change, and the private content checker’s intake path.
+- [x] Recheck the original EPUB and exact cover, 36 readable sections, 19 chapters, the full TVT corpus, 46 source recordings and all 35 prepared track byte matches.
+- [x] Document and implement source-only staging for the [private native iOS acceptance plan](OWNER-NATIVE-IOS-TEST-PLAN.md).
+- [ ] Obtain owner authorization and validate EAS project, quota, signing team and both device registrations before building.
+- [ ] Complete native iPhone and iPad acceptance with the actual private library. Verify lock-screen playback, interruptions and artwork, plus visual and gesture acceptance.
+- [ ] Validate deployed account isolation with authorized staging accounts. Resolve human narration review and rights, and approve a RealityKit pilot if needed before investing in detail beyond the existing illustrative scenes.

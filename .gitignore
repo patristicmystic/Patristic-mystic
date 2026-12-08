@@ -32,3 +32,19 @@ dist/
 # Original private ebook and Python audit cache
 *.epub
 __pycache__/
+
+# Local status and signing material
+/CODEX-STATUS.md
+credentials.json
+service-role.json
+service_role.json
+service-account.json
+service_account.json
+*.p12
+*.pfx
+*.p8
+*.pem
+*.key
+*.jks
+*.keystore
+*.mobileprovision

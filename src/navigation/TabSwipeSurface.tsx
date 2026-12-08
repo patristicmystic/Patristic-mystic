@@ -1,5 +1,5 @@
 import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
-import {View,Keyboard,Platform,ScrollView,type ScrollViewProps} from 'react-native';
+import {View,Keyboard,Platform,ScrollView,useWindowDimensions,type ScrollViewProps} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {GestureDetector,useNativeGesture,usePanGesture,GestureStateManager} from 'react-native-gesture-handler';
 import {TabActions,useIsFocused} from '@react-navigation/native';
@@ -19,7 +19,9 @@ export const LocalHorizontalScroll=React.forwardRef<React.ComponentRef<typeof Sc
 });
 
 export default function TabSwipeSurface({navigation,tab,children}:{navigation:TabNavigation|undefined;tab:MainTab;children:React.ReactNode}){
- const focused=useIsFocused(),{left}=useSafeAreaInsets();
+ const focused=useIsFocused(),{left,right}=useSafeAreaInsets();
+ const {width,height}=useWindowDimensions();
+ const layout=width+':'+height+':'+left+':'+right;
  const [keyboard,setKeyboard]=useState(()=>Keyboard.isVisible());
  useEffect(()=>{
   if(!focused)return;
@@ -29,13 +31,13 @@ export default function TabSwipeSurface({navigation,tab,children}:{navigation:Ta
   return()=>{show.remove();hide.remove();willShow?.remove();};
  },[focused]);
  const enabled=focused&&!!navigation&&!keyboard;
- const latest=useRef({navigation,tab,enabled,left});latest.current={navigation,tab,enabled,left};
- const start=useRef({key:'',time:0,x:0,multi:false,slow:false,active:false});
+ const latest=useRef({navigation,tab,enabled,left,layout});latest.current={navigation,tab,enabled,left,layout};
+ const start=useRef({key:'',layout:'',time:0,x:0,multi:false,slow:false,active:false});
  useEffect(()=>{if(!enabled)start.current.active=false;},[enabled]);
  const pan=usePanGesture({
   enabled,runOnJS:true,activeOffsetX:[-22,22],failOffsetY:[-12,12],minPointers:1,maxPointers:1,
   cancelsTouchesInView:true,
-  onBegin:e=>{const a=latest.current,s=a.navigation?.getState();start.current={key:s?.routes[s.index]?.key||'',time:Date.now(),x:e.absoluteX,multi:e.numberOfPointers>1,slow:false,active:false};},
+  onBegin:e=>{const a=latest.current,s=a.navigation?.getState();start.current={key:s?.routes[s.index]?.key||'',layout:a.layout,time:Date.now(),x:e.absoluteX,multi:e.numberOfPointers>1,slow:false,active:false};},
   onTouchesDown:e=>{
    const g=start.current;
    if(e.allTouches.length>1)g.multi=true;
@@ -48,14 +50,14 @@ export default function TabSwipeSurface({navigation,tab,children}:{navigation:Ta
    const a=latest.current,g=start.current,n=a.navigation;
    if(!g.active)return;
    g.active=false; // Consume the gesture before any navigation event can re-enter.
-   if(!a.enabled||!n||Keyboard.isVisible())return;
+   if(!a.enabled||!n||g.layout!==a.layout||Keyboard.isVisible())return;
    const state=n.getState(),current=state.routes[state.index];
    const target=neighboringTab(a.tab,e.translationX,e.translationY,e.velocityX,{canceled:e.canceled,multiTouch:g.multi,slowStart:g.slow,stale:current?.key!==g.key||current?.name!==a.tab,leftEdge:g.x<=Math.max(40,a.left+40)});
    if(!target)return;
    const route=state.routes.find(r=>r.name===target);if(!route||!MAIN_TABS.includes(target))return;
    const event=n.emit?.({type:'tabPress',target:route.key,canPreventDefault:true});
    if(event?.defaultPrevented)return;
-   const after=n.getState();if(after.key!==state.key||after.routes[after.index]?.key!==g.key||!latest.current.enabled||Keyboard.isVisible())return;
+   const after=n.getState();if(after.key!==state.key||after.routes[after.index]?.key!==g.key||!latest.current.enabled||Keyboard.isVisible()||g.layout!==latest.current.layout)return;
    if(Platform.OS!=='web')void Haptics.selectionAsync().catch(()=>{});
    n.dispatch({...TabActions.jumpTo(target),target:state.key});
   }

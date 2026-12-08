@@ -8,7 +8,7 @@ const ts=require('typescript');
 const filename=path.resolve(__dirname,'../src/data/bookPlaybackQueue.ts');
 const script=new Module(filename,module);
 script._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,filename);
-const {bookPlaybackQueue,bookRecordingKey,savedBookSeconds,updateBookQueue}=script.exports;
+const {bookPlaybackQueue,bookRecordingKey,readBookPlaybackPreferences,savedBookSeconds,updateBookQueue}=script.exports;
 
 test('native book queue mixes bundled and imported recordings in order and stops at an unavailable section',()=>{
  const track=(id,source)=>({id,title:id,source,storageKey:bookRecordingKey('reader','edition.'+id,typeof source==='string'?source:undefined)});
@@ -39,4 +39,12 @@ test('Auto-next and the sleep boundary change upcoming native items without touc
 test('native resume validates previous single-track saved offsets',()=>{
  assert.equal(savedBookSeconds('26.25',70),26.25);
  for(const raw of [null,'x','-1','Infinity','70','69.75'])assert.equal(savedBookSeconds(raw,70),0);
+});
+
+test('saved audiobook preferences restore only supported rates and explicit background consent',()=>{
+ assert.deepEqual(readBookPlaybackPreferences('{"rate":1.5,"background":true}'),{rate:1.5,background:true});
+ assert.deepEqual(readBookPlaybackPreferences('{"rate":8,"background":"true"}'),{rate:1,background:false});
+ for(const invalid of [null,'{','null','[]']){
+  assert.deepEqual(readBookPlaybackPreferences(invalid),{rate:1,background:false});
+ }
 });

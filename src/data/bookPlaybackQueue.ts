@@ -54,3 +54,15 @@ export function updateBookQueue(
   for(let index=trackCount-1;index>=limit;index--)player.remove(index);
   for(const source of additions)player.add(source);
 }
+
+export const bookPlaybackRates:readonly number[]=[.75,1,1.25,1.5,1.75,2];
+export type BookPlaybackPreferences={background:boolean;rate:number};
+
+export function readBookPlaybackPreferences(raw:string|null):BookPlaybackPreferences{
+  try{
+    const value=raw===null?null:JSON.parse(raw);
+    return {background:value?.background===true,rate:bookPlaybackRates.includes(value?.rate)?value.rate:1};
+  }catch{
+    return {background:false,rate:1};
+  }
+}

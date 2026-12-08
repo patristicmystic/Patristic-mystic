@@ -15,7 +15,7 @@ import {bookReadingPages,clampBookPage} from '../data/bookReadingPages';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {AudioModule,useAudioPlayer,useAudioPlayerStatus,setAudioModeAsync,type AudioMetadata} from 'expo-audio';
 import NativeBookPlaylist from './NativeBookPlaylist';
-import {bookPlaybackQueue,bookRecordingKey} from '../data/bookPlaybackQueue';
+import {bookPlaybackQueue,bookRecordingKey,bookPlaybackRates,readBookPlaybackPreferences,type BookPlaybackPreferences} from '../data/bookPlaybackQueue';
 import {useAuth} from '../auth/Auth';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import ActualBookCover,{deviceBookCoverKey,BookCoverImport} from './ActualBookCover';
@@ -89,7 +89,31 @@ function CompleteBook({epub,book,owner,study,request,onReaderJump,registerBack,o
  const ids=useMemo(()=>orderedRecordedSections(book.tracks,narrativeIds(book),localAudio.registeredIds),[book,localAudio.registeredIds]);const first=ids[0]||book.tracks[0].id;
  const [mode,setMode]=useState<Mode>(request?.mode||'Library'),[readId,setReadId]=useState(book.tracks[0].id),[listenId,setListenId]=useState(first),[ready,setReady]=useState(false),[contents,setContents]=useState(false),[size,setSize]=useState(19),[autoPlay,setAutoPlay]=useState(false),[playRequest,setPlayRequest]=useState(0);
  const [readPage,setReadPage]=useState(0),[readerSettings,setReaderSettings]=useState(false);const [continuousAudio,setContinuousAudio]=useState(true);const [audioPrefsReady,setAudioPrefsReady]=useState(false);const continuousKey='pm.book.continuous.v1.'+owner;const audioPrefWrites=useRef(Promise.resolve());
- useEffect(()=>{let live=true;AsyncStorage.getItem(continuousKey).then(raw=>{if(live)setContinuousAudio(raw!=='off');}).catch(()=>{}).finally(()=>{if(live)setAudioPrefsReady(true);});return()=>{live=false;};},[continuousKey]);
+ const playbackKey='pm.book.playback.preferences.v1.'+encodeURIComponent(owner);
+ const [playbackPreferences,setPlaybackPreferences]=useState(()=>readBookPlaybackPreferences(null));
+ const playbackPrefsRef=useRef(playbackPreferences),playbackPrefWrites=useRef(Promise.resolve());
+ const {background:backgroundListening,rate:listeningRate}=playbackPreferences;
+ useEffect(()=>{
+  let live=true;
+  void Promise.allSettled([AsyncStorage.getItem(continuousKey),AsyncStorage.getItem(playbackKey)]).then(([continuous,playback])=>{
+   if(!live)return;
+   if(continuous.status==='fulfilled')setContinuousAudio(continuous.value!=='off');
+   if(playback.status==='fulfilled'){
+    const next=readBookPlaybackPreferences(playback.value);
+    playbackPrefsRef.current=next;setPlaybackPreferences(next);
+   }
+   setAudioPrefsReady(true);
+  });
+  return()=>{live=false;};
+ },[continuousKey,playbackKey]);
+ function savePlaybackPreference(change:Partial<BookPlaybackPreferences>){
+  if(!audioPrefsReady)return;
+  const next={...playbackPrefsRef.current,...change};
+  playbackPrefsRef.current=next;setPlaybackPreferences(next);
+  playbackPrefWrites.current=playbackPrefWrites.current
+   .then(()=>AsyncStorage.setItem(playbackKey,JSON.stringify(next)))
+   .catch(()=>Alert.alert('Audiobook','Unable to save listening preferences.'));
+ }
  function toggleContinuousAudio(){if(!audioPrefsReady)return;const next=!continuousAudio;setContinuousAudio(next);audioPrefWrites.current=audioPrefWrites.current.catch(()=>{}).then(()=>AsyncStorage.setItem(continuousKey,next?'on':'off')).catch(()=>Alert.alert('Audiobook','Unable to save continuous listening preference.'));}
  const [pageDirection,setPageDirection]=useState<-1|0|1>(0),[quietReading,setQuietReading]=useState(false);const [listenOptions,setListenOptions]=useState(false);
  const [readingTheme,setReadingTheme]=useState<ReadingTheme>('app');
@@ -144,8 +168,6 @@ const [savedOnly,setSavedOnly]=useState(false);const [searchOpen,setSearchOpen]=
  const progress=useMemo(()=>{const i=book.tracks.findIndex(t=>t.id===readId);if(i<0)return 0;const total=book.tracks.reduce((sum,t)=>sum+t.text.length,0);const prior=book.tracks.slice(0,i).reduce((sum,t)=>sum+t.text.length,0);const current=bookReadingPages(book.tracks[i].text).slice(0,Math.max(0,readPage)).reduce((sum,p)=>sum+p.length,0);return total?Math.min(100,Math.floor((prior+current)/total*100)):0;},[book,readId,readPage]);
  const paragraphs=useMemo(()=>mode==='Read'?pages[pageIndex].split(/\n\s*\n/).filter(p=>p.trim()):[],[mode,pages,pageIndex]);
  React.useLayoutEffect(()=>{if(!ready||!focused||mode!=='Read'||contents||searchOpen||!onReadPosition)return;return onReadPosition(encodeURIComponent(book.edition)+'.'+track.id+'.'+track.text.length+'.'+size+'.'+Math.round(width)+'.'+String(wideText)+'.'+readingFont+'.'+spacing+'.'+readingTheme+'.'+String(quietReading)+'.'+fontScale+'.page-'+pageIndex);},[ready,focused,mode,contents,searchOpen,onReadPosition,book.edition,track.id,track.text.length,size,width,wideText,readingFont,spacing,readingTheme,quietReading,fontScale,pageIndex]);
- const [backgroundListening,setBackgroundListening]=useState(false);
- const [listeningRate,setListeningRate]=useState(1);
  const audioIdentity=useMemo(()=>mode==='Listen'?narrationStorageIdentity(book.edition,track):'',[mode,book.edition,track]);
  useFocusEffect(useCallback(()=>()=>{setAutoPlay(false);},[]));
  const localSource=localAudio.sources[listenId];
@@ -229,7 +251,7 @@ const [savedOnly,setSavedOnly]=useState(false);const [searchOpen,setSearchOpen]=
      <View style={{alignItems:'center',gap:6,width:'100%'}}><Text accessibilityRole="header" style={{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:25,lineHeight:33,color:c.onHero,textAlign:'center'}}>{track.title}</Text><Text style={{fontSize:14,color:'#D1C4A8',textAlign:'center'}}>Alberto Carlesimo</Text><Text style={{fontSize:12,color:'#E5C78C',textAlign:'center'}}>{localSource?'Imported audiobook · private copy':source!==undefined?'Recorded audiobook':!localAudio.ready?'Checking recordings…':deviceNarrationAllowed?'Device narration · optional':'Recording unavailable'}</Text></View>
     </View>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>{link('Read this section',readListeningSection)}{link(listenOptions?'Hide options':'Listening options',()=>setListenOptions(v=>!v))}</View>{listenOptions&&<View style={{gap:8}}><Pressable accessibilityRole="switch" accessibilityState={{checked:continuousAudio,disabled:!audioPrefsReady}} disabled={!audioPrefsReady} onPress={toggleContinuousAudio} style={{minHeight:44,justifyContent:'center',paddingHorizontal:10}}><Text style={{color:c.gold,fontWeight:'600'}}>Auto-next {continuousAudio?'on':'off'}</Text></Pressable></View>}
-    {source===undefined&&!localAudio.ready?<Text accessibilityLiveRegion="polite" style={{color:c.muted,textAlign:'center'}}>Checking saved recordings…</Text>:nativeQueue.length>0&&audioPrefsReady?<NativeBookPlaylist key={playRequest} tracks={nativeQueue} metadata={recordedMetadata} active={focused&&mode==='Listen'} autoPlay={autoPlay} continuous={continuousAudio} background={backgroundListening} onBackgroundChange={setBackgroundListening} rate={listeningRate} onRateChange={setListeningRate} onTrackChange={id=>{if(selectionEpoch.current===playRequest)saveListeningSection(id);}} onAutoPlayHandled={()=>setAutoPlay(false)}/>:source!==undefined&&nativeQueueAvailable&&(!localAudio.ready||!audioPrefsReady)?<Text accessibilityLiveRegion="polite" style={{color:c.muted,textAlign:'center'}}>Checking listening preferences…</Text>:source!==undefined?<RecordedPlayer key={listenId+':'+playRequest+':'+String(source)} source={source} metadata={recordedMetadata} storageKey={bookRecordingKey(owner,audioIdentity,localSource)} active={focused&&mode==='Listen'} autoPlay={autoPlay} onNext={nextAudio} backgroundListening={backgroundListening} onBackgroundListeningChange={setBackgroundListening} listeningRate={listeningRate} onListeningRateChange={setListeningRate}/>:deviceNarrationAllowed?<View style={{gap:12,paddingVertical:8}}><NarrationControl key={listenId+':'+playRequest} text={track.text} active={focused&&mode==='Listen'} autoPlay={false} voiceProfile="book" progressKey={'pm.book.speech.v2.'+owner+'.'+audioIdentity} large label="Play section" onComplete={()=>setAutoPlay(false)}/>{link('Return to recorded audiobook',()=>setDeviceNarrationId(null))}</View>:<View style={{gap:8,alignItems:'center'}}><Text style={{color:c.muted,textAlign:'center'}}>The original recording for this section is not available. You can read the section instead.</Text>{link('Recheck recordings',localAudio.recheck,localAudio.busy)}{link('Read this section',readListeningSection)}{link('Use device narration instead',()=>{setAutoPlay(false);setDeviceNarrationId(listenId);})}</View>}
+    {source===undefined&&!localAudio.ready?<Text accessibilityLiveRegion="polite" style={{color:c.muted,textAlign:'center'}}>Checking saved recordings…</Text>:nativeQueue.length>0&&audioPrefsReady?<NativeBookPlaylist key={playRequest} tracks={nativeQueue} metadata={recordedMetadata} active={focused&&mode==='Listen'} autoPlay={autoPlay} continuous={continuousAudio} background={backgroundListening} onBackgroundChange={background=>savePlaybackPreference({background})} rate={listeningRate} onRateChange={rate=>savePlaybackPreference({rate})} onTrackChange={id=>{if(selectionEpoch.current===playRequest)saveListeningSection(id);}} onAutoPlayHandled={()=>setAutoPlay(false)}/>:source!==undefined&&(!audioPrefsReady||(nativeQueueAvailable&&!localAudio.ready))?<Text accessibilityLiveRegion="polite" style={{color:c.muted,textAlign:'center'}}>Checking listening preferences…</Text>:source!==undefined?<RecordedPlayer key={listenId+':'+playRequest+':'+String(source)} source={source} metadata={recordedMetadata} storageKey={bookRecordingKey(owner,audioIdentity,localSource)} active={focused&&mode==='Listen'} autoPlay={autoPlay} onNext={nextAudio} backgroundListening={backgroundListening} onBackgroundListeningChange={background=>savePlaybackPreference({background})} listeningRate={listeningRate} onListeningRateChange={rate=>savePlaybackPreference({rate})}/>:deviceNarrationAllowed?<View style={{gap:12,paddingVertical:8}}><NarrationControl key={listenId+':'+playRequest} text={track.text} active={focused&&mode==='Listen'} autoPlay={false} voiceProfile="book" progressKey={'pm.book.speech.v2.'+owner+'.'+audioIdentity} large label="Play section" onComplete={()=>setAutoPlay(false)}/>{link('Return to recorded audiobook',()=>setDeviceNarrationId(null))}</View>:<View style={{gap:8,alignItems:'center'}}><Text style={{color:c.muted,textAlign:'center'}}>The original recording for this section is not available. You can read the section instead.</Text>{link('Recheck recordings',localAudio.recheck,localAudio.busy)}{link('Read this section',readListeningSection)}{link('Use device narration instead',()=>{setAutoPlay(false);setDeviceNarrationId(listenId);})}</View>}
 
    </>}
    {!contents&&!searchOpen&&<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',borderTopWidth:1,borderColor:c.border}}>{mode==='Read'?<>{link('‹ Previous',()=>moveReadPage(-1),!canPrevious||pageJump)}<Text style={{color:c.muted,fontSize:12}}>{pageIndex+1} / {pages.length}</Text>{link('Next ›',()=>moveReadPage(1),!canNext||pageJump)}</>:<>{link('‹ Previous',()=>choose(list[index-1].id),index<=0)}{link('Next ›',()=>choose(list[index+1].id),index<0||index>=list.length-1)}</>}</View>}
@@ -242,7 +264,7 @@ export function RecordedPlayer({source,storageKey,metadata,autoPlay=false,onNext
  const [ready,setReady]=useState(false),[rate,setRate]=useState(listeningRate??1),[error,setError]=useState(''),[background,setBackground]=useState(false);
  const effectiveBackground=backgroundListening??background;
  const rateRef=useRef(listeningRate??1);
- function changeRate(){const rates=[.75,1,1.25,1.5,1.75,2];const next=rates[(rates.indexOf(rateRef.current)+1)%rates.length];try{player.setPlaybackRate(next,'high');rateRef.current=next;setRate(next);onListeningRateChange?.(next);setError('');}catch{setError('Playback speed could not be changed on this device.');}}
+ function changeRate(){const rates=bookPlaybackRates;const next=rates[(rates.indexOf(rateRef.current)+1)%rates.length];try{player.setPlaybackRate(next,'high');rateRef.current=next;setRate(next);onListeningRateChange?.(next);setError('');}catch{setError('Playback speed could not be changed on this device.');}}
  const backgroundRef=useRef(false);backgroundRef.current=effectiveBackground;const lockScreen=useRef(false);
  const focusRef=useRef(focused&&active);focusRef.current=focused&&active;const playRef=useRef(autoPlay);playRef.current=autoPlay;
  const restoring=useRef(false),restored=useRef(false),completed=useRef(false),last=useRef(0),alive=useRef(true),seeking=useRef(false);
