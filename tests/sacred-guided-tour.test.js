@@ -19,3 +19,11 @@ test('illustrative tabernacle includes distinguishable entrance and twelve bread
  assert.ok(s.includes('for(let i=0;i<12;i++)add(box(1.25+(i%6)*.09')&&s.includes('Math.floor(i/6)'));
  assert.ok(s.includes('illustrative, not surveyed or photorealistic'));
 });
+
+test('viewpoint narration uses existing study text and advances the saved station only on explicit study',()=>{
+ const s=read('src/screens/SacredSpacesScreen.tsx'),v=read('src/components/HolyPlaceViewer.tsx');
+ assert.ok(s.includes("[stop.name,stop.history,'Christian theological reflection',stop.theology]"));
+ assert.ok(v.includes('text={stationNarration[selectedTourStop.station]}')&&v.includes('label="Listen to viewpoint"')&&!v.includes('autoPlay'));
+ assert.ok(v.includes('onStudy(selectedTourStop.station)')&&s.includes('if(next>=0)setStation(next)'));
+ assert.ok(v.includes('if(retry&&selectedTourStop)control(selectedTourStop.action)'));
+});

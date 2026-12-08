@@ -1,4 +1,4 @@
-import React,{useMemo,useState,useRef} from 'react';
+import React,{useEffect,useMemo,useState,useRef} from 'react';
 import {View,Text,Pressable,PanResponder} from 'react-native';
 import Svg,{Polygon,Ellipse,Rect,Defs,LinearGradient,Stop,Path,Circle,Text as SvgText,G} from 'react-native-svg';
 import {useAppearance} from '../theme/Appearance';
@@ -89,7 +89,19 @@ export default function SacredSpaceModel({scene,title,station,onSelect,stationNa
  const centerX=target&&zoom>1?Math.max(viewWidth/2,Math.min(360-viewWidth/2,target[0])):180;
  const centerY=target&&zoom>1?Math.max(viewHeight/2,Math.min(280-viewHeight/2,target[1]-14)):140;
  const viewport=`${centerX-viewWidth/2} ${centerY-viewHeight/2} ${viewWidth} ${viewHeight}`;
- const drag=useMemo(()=>PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>g.x0>28&&Math.abs(g.dx)>12&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderGrant:()=>{start.current=current.current},onPanResponderMove:(_,g)=>setAngle(((Math.round((start.current+g.dx*.55)/3)*3)%360+360)%360)}),[]);
+ const frame=useRef<number|null>(null),desired=useRef(35);
+ useEffect(()=>()=>{if(frame.current!==null)cancelAnimationFrame(frame.current);},[]);
+ const drag=useMemo(()=>PanResponder.create({
+  onMoveShouldSetPanResponder:(_,g)=>g.numberActiveTouches===1&&g.x0>28&&Math.abs(g.dx)>12&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,
+  onPanResponderGrant:()=>{start.current=current.current;},
+  onPanResponderMove:(_,g)=>{
+   if(g.numberActiveTouches!==1)return;
+   desired.current=((Math.round((start.current+g.dx*.55)/2)*2)%360+360)%360;
+   if(frame.current===null)frame.current=requestAnimationFrame(()=>{frame.current=null;setAngle(desired.current);});
+  },
+  onPanResponderTerminate:()=>{if(frame.current!==null){cancelAnimationFrame(frame.current);frame.current=null;}},
+ }),[]);
+
  return <View style={{gap:10}}>
   <View accessibilityLabel={'Illustrative three-dimensional architectural model of '+title} style={{borderRadius:20,overflow:'hidden',borderWidth:1,borderColor:c.heroLine,backgroundColor:'#211913'}} {...drag.panHandlers}>
    <Svg width="100%" height={expanded?380:280} viewBox={viewport}>

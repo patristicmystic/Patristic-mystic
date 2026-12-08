@@ -189,3 +189,9 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Preserved `f5ae6cf` with local ref `recovery/master-pass-4-baseline`. Refined the Fathers directory and conversation, prayer and stillness controls, School of Sonship and related subcategories.
 - The Fathers source action reveals its section from a scrolled conversation, and floating keyboards retain the bottom safe area. The prayer timer catches up after delayed ticks, and malformed personal Psalter progress cannot be overwritten by the default plan.
 - See the [Pass 4 checkpoint](MASTER-PRODUCTION-PASS-4-2026-12-08.md) for the hardware checklist. Historical and devotional content and the private TVT, EPUB, cover and recordings were outside the change set.
+
+### Master production revision — Pass 5
+
+- Preserved Pass 4 at `dd4913f` with local ref `recovery/master-pass-5-baseline`. Refined the five illustrative walk-throughs with scene-specific surfaces, architectural detail, lighting, shadows and eased camera movement. Historical access restrictions remain in place.
+- First-person guided viewpoints offer opt-in narration and a direct return to their existing station studies. Photos, panoramas, diagrams, source links and saved progress remain available.
+- See the [Pass 5 checkpoint](MASTER-PRODUCTION-PASS-5-2026-12-08.md) for the RealityKit pilot recommendation and device acceptance matrix. Realism and device performance remain open for physical acceptance.
