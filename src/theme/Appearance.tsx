@@ -16,6 +16,8 @@ import {earlyChurchPalettes as palettes} from './earlyChurchPalette';
 export const sanctuaryDesign={
  space:{xs:4,sm:8,md:12,base:16,edge:18,lg:22,xl:30,xxl:36},
  radius:{control:12,panel:18,hero:24,pill:999},
+ surface:{contentWidth:800,readingMeasure:680,rowHeight:54,tabRadius:30,tabLensRadius:24,touchSize:44},
+ featureInk:{gold:palettes.dark.gold,ivory:palettes.dark.text,muted:palettes.dark.muted},
  type:{
   display:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:36,lineHeight:44,fontWeight:'400' as const},
   title:{fontFamily:RN.Platform.OS==='ios'?'Georgia':'serif',fontSize:29,lineHeight:36,fontWeight:'400' as const},
@@ -392,7 +394,3 @@ function ScopedDashboardWidgets({navigation}:any){
   </RN.View>
  </RN.View>;
 }
-
-
-
-export function NavigationGlassBackdrop(){return <GlassBackdrop radius={30}/>;}

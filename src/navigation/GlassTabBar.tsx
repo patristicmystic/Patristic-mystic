@@ -6,7 +6,7 @@ import {GestureDetector,usePanGesture} from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import {TabActions} from '@react-navigation/native';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
-import {GlassBackdrop,useAppearance} from '../theme/Appearance';
+import {GlassBackdrop,useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 import {MAIN_TABS} from './mainTabSwipe';
 
 const labels=['Today','Bible','Book','Prayer','Fathers','Account'];
@@ -110,14 +110,14 @@ export default function GlassTabBar({state,descriptors,navigation}:BottomTabBarP
  const size=slot<58?20:22;
  const labelStyle=StyleSheet.flatten(options.tabBarLabelStyle)||{};
  return <NativeAnimated.View style={[style,{height:barHeight,overflow:'visible',paddingHorizontal:4,paddingVertical:4,position:'relative'}]}>
-  <StableGlassBackdrop radius={30}/>
+  <StableGlassBackdrop radius={d.surface.tabRadius}/>
   <GestureDetector gesture={pan}><View collapsable={false} onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{flex:1,flexDirection:'row',position:'relative'}}>
-   {current>=0&&slot>0&&<Animated.View pointerEvents="none" style={[{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:26,backgroundColor:c.raised,borderWidth:1,borderColor:c.heroLine},lensStyle]}/>}
+   {current>=0&&slot>0&&<Animated.View pointerEvents="none" style={[{position:'absolute',top:0,bottom:0,left:2,width:Math.max(1,slot-4),borderRadius:d.surface.tabLensRadius,backgroundColor:c.raised,borderWidth:StyleSheet.hairlineWidth,borderColor:c.heroLine},lensStyle]}/>}
    {routes.map((route,index)=>{
     const selected=route.key===state.routes[state.index].key,color=selected?c.gold:c.muted;
     return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{selected}} accessibilityLabel={labels[index]} onPress={()=>select(index)} onLongPress={()=>navigation.emit({type:'tabLongPress',target:route.key})} style={{flex:1,minWidth:0,justifyContent:'center',alignItems:'center',gap:3}}>
      <View style={{width:size+6,height:size+6,alignItems:'center',justifyContent:'center'}}>{descriptors[route.key].options.tabBarIcon?.({focused:selected,color,size})}</View>
-     <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{color,fontWeight:selected?'700':'500',fontSize:typeof labelStyle.fontSize==='number'?labelStyle.fontSize:11,textAlign:'center'}}>{labels[index]}</Text>
+     <Text numberOfLines={2} maxFontSizeMultiplier={1.45} style={{color,fontWeight:selected?'700':'500',fontSize:typeof labelStyle.fontSize==='number'?labelStyle.fontSize:11,textAlign:'center'}}>{labels[index]}</Text>
     </Pressable>;
    })}
   </View></GestureDetector>

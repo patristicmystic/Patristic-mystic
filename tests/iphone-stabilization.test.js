@@ -9,7 +9,7 @@ test('missing TVT has a direct visible importer that preserves the book',()=>{
 });
 test('Today keeps secondary content collapsed while retaining direct Scripture and menu access',()=>{
  const s=read('src/screens/TodayDashboard.tsx'),body=s.slice(s.indexOf('return <GestureDetector'));
- assert.ok(body.includes('Explore your sanctuary')&&body.includes('Continue Scripture reading'));
+ assert.ok(body.includes('accessibilityLabel="Open sanctuary menu"')&&body.includes('title="Scripture" detail={last?.label||readingLabel}')&&body.includes('studyReference:readingParams'));
  assert.ok(body.indexOf('More from your sanctuary')<body.indexOf('{moreToday&&<>'));
  assert.ok(body.indexOf('{moreToday&&<>')<body.indexOf("heading('Listen & grow')"));
 });

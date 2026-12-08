@@ -171,3 +171,9 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Baseline `de660db` was saved as local recovery ref `recovery/master-production-baseline`. The latest physical-device experience is rated 5/10 and visual acceptance is open.
 - Preserve private audiobook imports across manuscript revisions. The original inventory is retained, known missing files keep their chapter position, and the book offers a recheck before a replacement import. Native and fallback playback supply the book, author and chapter metadata. Exact cover display on iOS lock screen remains open.
 - See the [Pass 1 checkpoint](MASTER-PRODUCTION-PASS-1-2026-12-08.md) for the protected feature inventory, secure local native device procedure, and eventual authorized content-delivery approach. Customer delivery, native playback acceptance and the audiobook release gate remain open.
+
+### Master production revision — Pass 2
+
+- Preserved audiobook recovery at `1d5b0e5` with local ref `recovery/master-pass-2-baseline`. Today now keeps a single reading and listening continuation, direct prayer and formation, and secondary collections under one disclosure. The Sanctuary menu shares its row sizing, icon treatment and spacing with Today.
+- Main-tab and chapter gestures yield early at the reserved edge. The audiobook scrubber cancels multi-touch and stale layout seeks while preserving the native playback path. The original door, Glass lens and chronological tab history remain in place.
+- See the [Pass 2 checkpoint](MASTER-PRODUCTION-PASS-2-2026-12-08.md) for gesture priority and the physical test matrix. Visual approval and device gesture acceptance are open.

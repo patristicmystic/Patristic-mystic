@@ -1,14 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 test('daily bread retains full Scripture at accessibility sizes and provides accessible text',()=>{
- const s=read('src/screens/TodayDashboard.tsx'),a=s.indexOf("accessibilityLabel={'Daily Bread: "),b=s.indexOf('Open your streak',a),hero=s.slice(a,b);
+ const s=read('src/screens/TodayDashboard.tsx'),a=s.indexOf("accessibilityLabel={'Daily Bread: "),b=s.indexOf("accessibilityLabel=\"Share today's Scripture\"",a),hero=s.slice(a,b);
  assert.ok(a>=0&&b>a&&hero.includes('verse.text||verse.label'));
  assert.ok(!hero.includes('numberOfLines')&&hero.includes("verse.text?'. '+verse.text:''"));
  assert.ok(hero.includes('Open the full Scripture passage'));
 });
 test('dashboard uses adaptive controls for narrow and large-text layouts',()=>{
  const s=read('src/screens/TodayDashboard.tsx'),theme=read('src/theme/Appearance.tsx');
- assert.ok(s.includes('stackedControls=fontScale>=1.4||width<360')&&s.includes("width:stackedControls?'100%'"));
+ assert.ok(s.includes('stackedControls=fontScale>=1.4||width<360')&&s.includes('maxWidth:d.surface.contentWidth')&&s.includes("flexWrap:'wrap',columnGap:d.space.base"));
  assert.ok(s.includes("flexDirection:stackedControls?'column':'row'"));
  assert.ok(theme.includes("fontScale>=1.4||availableWidth<320?'100%'"));
 });

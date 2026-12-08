@@ -1,6 +1,5 @@
 import BibleSvg,{Path as BiblePath} from 'react-native-svg';
-import {NavigationGlassBackdrop} from '../theme/Appearance';
-import {useAppearance,GlassBackdrop} from '../theme/Appearance';
+import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 // src/navigation/RootNavigator.tsx
 
 import React from 'react';
@@ -163,11 +162,10 @@ export const RootNavigator = () => {
         tabBarInactiveTintColor: palette.muted,
         tabBarHideOnKeyboard: true,
         tabBarLabelPosition:'below-icon',
-        tabBarBackground:()=> <NavigationGlassBackdrop/>,
         tabBarStyle: {
           marginHorizontal:horizontalMargin,
           marginBottom: Math.max(insets.bottom,height<450?4:10),
-          borderRadius: 30,
+          borderRadius: d.surface.tabRadius,
           borderCurve:'continuous',
           borderWidth: 1,
           borderColor: palette.border,
