@@ -177,3 +177,9 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Preserved audiobook recovery at `1d5b0e5` with local ref `recovery/master-pass-2-baseline`. Today now keeps a single reading and listening continuation, direct prayer and formation, and secondary collections under one disclosure. The Sanctuary menu shares its row sizing, icon treatment and spacing with Today.
 - Main-tab and chapter gestures yield early at the reserved edge. The audiobook scrubber cancels multi-touch and stale layout seeks while preserving the native playback path. The original door, Glass lens and chronological tab history remain in place.
 - See the [Pass 2 checkpoint](MASTER-PRODUCTION-PASS-2-2026-12-08.md) for gesture priority and the physical test matrix. Visual approval and device gesture acceptance are open.
+
+### Master production revision — Pass 3
+
+- Preserved the Pass 2 checkpoint `6507c5b` with local ref `recovery/master-pass-3-baseline`. Refined chapter openings, EPUB reading controls and Ancient Library presentation. EPUB continuous-reading offsets now survive reopen and resize without snapping to a whole screen.
+- Locally verified the exact installed TVT text and annotations, complete EPUB bytes and exact embedded cover. Pass 1 audiobook recovery and existing private installations remain in place.
+- See the [Pass 3 checkpoint](MASTER-PRODUCTION-PASS-3-2026-12-08.md) for the reader verification and iPhone/iPad acceptance matrix. Visual and physical gesture acceptance remain open.

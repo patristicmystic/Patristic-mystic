@@ -26,6 +26,7 @@ import {useWindowDimensions,Linking,Alert,Share,Modal,ScrollView,KeyboardAvoidin
 import Svg,{Path} from 'react-native-svg';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import SacredDivider from '../components/SacredDivider';
+import ManuscriptHeading from '../components/ManuscriptHeading';
 import {Page,S} from './MinistryScreens';
 import {scriptureCorpus as library,preferredNT,hasTVT,TVT,tvtDetail,nasbCredit,usesImportedTVT} from '../data/scriptureCorpus';
 const metadata=(ed:string)=>library[ed]||{};
@@ -229,7 +230,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  function moveChapter(direction:number){const target=chapters[index+direction];if(!target||activeVerse||selecting||authorStudio||plansOpen)return;readerTouched.current=true;setAutoChapter(null);setFocusVerse(undefined);readerScroll.current?.scrollTo({y:0,animated:false});setChapter(target);setNotice('');}
  const readingInk=dark
   ?{page:'#30291F',text:'#F5E6C9',muted:'#CDBB9F',line:'#6B5539',gold:'#E5C387',focus:'#453821'}
-  :{page:'#F5E5C6',text:'#342519',muted:'#6C5238',line:'#BF9E68',gold:'#765023',focus:'#E8D3AC'};
+  :{page:'#F5E5C6',text:'#342519',muted:'#62482F',line:'#BF9E68',gold:'#765023',focus:'#E8D3AC'};
  const manuscriptFont=ReadingPlatform.OS==='ios'?'Georgia':'serif';
  const chapterSwipeEnabled=focused&&!activeVerse&&!selecting&&!authorStudio&&!plansOpen&&!editionsOpen&&!parallel&&!toolsOpen&&!readingSettings&&!searching;
 
@@ -287,7 +288,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  return <NativeView {...readerEdge} style={{flex:1,minHeight:0,backgroundColor:c.background}}><Page scrollRef={readerScroll} onContentSizeChange={positionVerse} key={targetKey}>
   <View style={{gap:12}}>
 {!hasTVT&&<View style={{gap:6,padding:12,borderWidth:1,borderColor:c.border,borderRadius:16,backgroundColor:c.panel}}><Text style={{color:c.text,fontWeight:'600'}}>TVT is not installed on this device</Text><Text style={{color:c.muted,fontSize:13}}>Install your original TVT export from Files. Your book and journal stay unchanged.</Text><PrivateLibraryImport compact tvtOnly/></View>}
-   <NativeView style={{flexDirection:'row',alignItems:'center',gap:4,flexWrap:'wrap'}}>
+   <NativeView style={{width:'100%',maxWidth:d.surface.readingMeasure,alignSelf:'center',flexDirection:'row',alignItems:'center',gap:4,flexWrap:'wrap'}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0||plansOpen} onPress={()=>moveChapter(-1)} style={{width:44,minHeight:44,alignItems:'center',justifyContent:'center',opacity:(index<=0||plansOpen)?.3:1}}><Text style={{color:c.gold,fontSize:25}}>‹</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={'Choose passage, '+title(book)+' '+chapter} accessibilityState={{expanded:selecting}} onPress={()=>setSelecting(v=>!v)} style={{flexGrow:1,flexShrink:1,minWidth:80,minHeight:48,justifyContent:'center',paddingHorizontal:8}}><Text style={[d.type.section,{color:c.text}]}>{title(book)} {chapter} <Text style={{color:c.gold}}>⌄</Text></Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Reading tools and appearance" accessibilityState={{expanded:readingSettings||!focusReading}} onPress={()=>{if(!focusReading){changeMode('Read');setReadingSettings(false);setShowSaved(false);setSearched(false);}else setReadingSettings(v=>!v);}} style={{minWidth:44,minHeight:44,paddingHorizontal:8,alignItems:'center',justifyContent:'center'}}>
@@ -329,7 +330,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
  </NativeView>
  {!!notice&&<NativeText accessibilityLiveRegion="polite" style={{...d.type.supporting,color:c.muted}}>{notice}</NativeText>}
  </ScrollView></NativeView></KeyboardAvoidingView></Modal>}
-  <Pressable accessibilityRole="button" accessibilityState={{expanded:listeningOpen}} onPress={()=>{if(listeningOpen)setAutoChapter(null);setListeningOpen(v=>!v);}} style={{minHeight:44,alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:8}}><Svg width={19} height={19} viewBox="0 0 24 24"><Path d="M7 4L20 12L7 20Z" stroke={c.gold} fill="none" strokeWidth={1.7} strokeLinejoin="round"/></Svg><Text style={{color:c.gold,fontWeight:'600'}}>{listeningOpen?'Close listening controls':'Listen to this chapter'}</Text></Pressable>
+  {(readingSettings||listeningOpen)&&<Pressable accessibilityRole="button" accessibilityState={{expanded:listeningOpen}} onPress={()=>{if(listeningOpen)setAutoChapter(null);setListeningOpen(v=>!v);}} style={{minHeight:44,alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:8}}><Svg width={19} height={19} viewBox="0 0 24 24"><Path d="M7 4L20 12L7 20Z" stroke={c.gold} fill="none" strokeWidth={1.7} strokeLinejoin="round"/></Svg><Text style={{color:c.gold,fontWeight:'600'}}>{listeningOpen?'Close listening controls':'Listen to this chapter'}</Text></Pressable>}
   {listeningOpen&&<><Pressable accessibilityRole="switch" accessibilityState={{checked:continuous}} onPress={()=>{setContinuous(v=>!v);setAutoChapter(null);}} style={[S.chip,{borderColor:continuous?c.gold:c.border}]}><Text style={S.body}>{continuous?'Continuous listening · On':'Continuous listening · Off'}</Text><Text style={S.muted}>Advance to the next chapter in this book while the reader is open.</Text></Pressable>
   {recording?<View style={[S.card,{gap:10}]}><Text style={S.eyebrow}>TVT · RECORDED CHAPTER</Text><RecordedPlayer key={book+':'+chapter} source={recording} storageKey={scoped('pm.tvt.audio.v1.'+book+'.'+chapter,owner)} active={focused&&!authorStudio&&!selecting&&!activeVerse&&!plansOpen} autoPlay={continuous&&autoChapter===chapterKey} onNext={finishChapter} label="Scripture"/></View>:<NarrationControl key={edition+':'+book+':'+chapter} text={verses.map(([,t])=>t).join('\n')} language={edition.startsWith('Greek')?'el-GR':'en-US'} active={focused&&!authorStudio&&!selecting&&!activeVerse&&!plansOpen} autoPlay={continuous&&autoChapter===chapterKey} onComplete={finishChapter} large label="Listen to chapter" progressKey={scoped('pm.scripture.speech.v1.'+edition+'.'+book+'.'+chapter,owner)}/>}
   </>}
@@ -396,18 +397,11 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
    divisions may differ between editions.
   </Text>}
   <ChapterSwipeRow enabled={chapterSwipeEnabled} chapterKey={chapterKey} onChapter={moveChapter} onLayout={focusVerse?e=>recordVerseLayout('outer',e.nativeEvent.layout.y):undefined} style={{flexDirection:parallel&&width>=760&&!stackedReader?'row':'column',gap:16,width:'100%',maxWidth:parallel?1100:Math.max(540,Math.min(700,size*29)),alignSelf:'center'}}>
-   <View onLayout={focusVerse?e=>recordVerseLayout('column',e.nativeEvent.layout.y):undefined} style={[parallel&&S.card,{flex:1,minWidth:0,gap:12,paddingHorizontal:stackedReader?6:22},!parallel&&{backgroundColor:readingInk.page,borderTopWidth:2,borderBottomWidth:2,borderColor:readingInk.line,borderRadius:8,paddingVertical:28}]}>
-    <NativeView style={{alignItems:'center',gap:8,paddingBottom:14}}>
-     <NativeText style={{...d.type.eyebrow,color:parallel?c.muted:readingInk.muted,textAlign:'center'}}>{edition==='KJV Reference'?'King James Version · Reference':edition}</NativeText>
-     {!parallel&&<>
-      <NativeText accessibilityRole="header" style={{fontFamily:manuscriptFont,fontSize:Math.max(28,size+8),color:readingInk.text,textAlign:'center'}}>{title(book)} {chapter}</NativeText>
-      <NativeView accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{flexDirection:'row',alignItems:'center',gap:9,marginVertical:7}}>
-       <NativeView style={{width:34,height:1,backgroundColor:readingInk.line}}/>
-       <NativeView style={{width:9,height:9,borderWidth:1,borderColor:readingInk.gold,transform:[{rotate:'45deg'}]}}/>
-       <NativeView style={{width:34,height:1,backgroundColor:readingInk.line}}/>
-      </NativeView>
-     </>}
-    </NativeView>
+   <View onLayout={focusVerse?e=>recordVerseLayout('column',e.nativeEvent.layout.y):undefined} style={[parallel&&S.card,{flex:1,minWidth:0,gap:d.space.sm,paddingHorizontal:stackedReader?4:16},!parallel&&{backgroundColor:readingInk.page,borderRadius:6,paddingBottom:d.space.xl}]}>
+    {parallel?<NativeText style={[d.type.supporting,{color:c.muted}]}>{edition}</NativeText>:<>
+     <ManuscriptHeading title={title(book)+' '+chapter} edition={edition==='KJV Reference'?'King James Version · Reference':edition} ink={readingInk} font={manuscriptFont} size={size} dark={dark}/>
+     <NativeView pointerEvents="none" accessible={false} style={{alignSelf:'center',width:'86%',height:1,backgroundColor:readingInk.line,opacity:.52,marginBottom:d.space.md}}/>
+    </>}
     {parallel&&<Text style={S.heading}>{title(book)} {chapter}</Text>}
     {focusReading&&readingSettings&&<Text style={[d.type.supporting,{color:c.muted}]}>Tap a verse number to explore it.</Text>}
     {verses.map(([number,text],i)=>{
@@ -416,7 +410,7 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
      const detail=edition===TVT?tvtDetail(book,chapter,String(number)):undefined;
      return <React.Fragment key={String(number)+':'+i}>{detail?.heading&&<Text accessibilityRole="header" style={[S.heading,{fontFamily:manuscriptFont,color:parallel?c.gold:readingInk.gold,marginTop:14}]}>{detail.heading}</Text>}{detail?.passage_note&&<Text style={[S.muted,{color:parallel?c.muted:readingInk.muted,lineHeight:22}]}>{detail.passage_note}</Text>}<NativeView onLayout={focusVerse===String(number)?e=>recordVerseLayout('verse',e.nativeEvent.layout.y):undefined}
       style={{flexDirection:'row',gap:4,alignItems:'flex-start',borderRadius:10,paddingVertical:5,backgroundColor:annotations[refKey(r)]?.highlight?(highlightColors.find(h=>h.name===annotations[refKey(r)]?.highlightColor)?.[dark?'dark':'light']||c.raised):focusVerse===String(number)?(parallel?c.raised:readingInk.focus):'transparent',borderLeftWidth:focusVerse===String(number)?2:0,borderLeftColor:c.gold}}>
-      <NativePressable accessibilityRole="button" accessibilityLabel={'Open verse '+number} onPress={()=>selectVerse(r)} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'flex-start',paddingTop:7}}><NativeText style={{color:parallel?c.gold:readingInk.gold,fontSize:13,fontWeight:'500'}}>{number}</NativeText></NativePressable>
+      <NativePressable accessibilityRole="button" accessibilityLabel={'Open verse '+number} onPress={()=>selectVerse(r)} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'flex-start',paddingTop:7}}><NativeText style={{color:parallel?c.gold:readingInk.gold,fontSize:13,fontVariant:['tabular-nums'],fontWeight:'500'}}>{number}</NativeText></NativePressable>
       <GreekStudyVerse TextComponent={NativeText} text={text} edition={edition} book={book} chapter={chapter} verseNumber={number} showVerseNumber={false} selectable={!chapterSwipeEnabled} onPress={!edition.includes('Greek')&&chapterSwipeEnabled?()=>selectVerse(r):undefined} style={{flex:1,fontFamily:manuscriptFont,
        color:parallel?c.text:readingInk.text,fontSize:size,lineHeight:Math.round(size*1.7),letterSpacing:.12}}>
        {detail?.segments?.length?detail.segments.map((seg,j)=>seg.note?<NativeText key={j} accessibilityRole="button" onPress={()=>selectVerse(r,'translation')} style={{fontSize:13,color:parallel?c.gold:readingInk.gold,fontWeight:'600'}}> [{seg.note}]</NativeText>:<NativeText key={j} style={{color:seg.red?(dark?'#FFA9A0':'#A12620'):(parallel?c.text:readingInk.text),fontStyle:seg.italic?'italic':'normal',fontWeight:seg.ot_quote?'600':'normal'}}>{seg.text}</NativeText>):text}
@@ -446,12 +440,12 @@ const ed=typeof requested.edition==='string'&&Object.prototype.hasOwnProperty.ca
   </ChapterSwipeRow>
 
   <ChapterSwipeRow enabled={chapterSwipeEnabled} chapterKey={chapterKey} onChapter={moveChapter} style={{flexDirection:stackedReader?'column':'row',justifyContent:'space-between',gap:8,alignItems:'center'}}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={[S.card,{opacity:index<=0?.4:1}]}
+   <Pressable accessibilityRole="button" accessibilityLabel="Previous chapter" disabled={index<=0} style={{minHeight:44,justifyContent:'center',paddingHorizontal:d.space.sm,opacity:index<=0?.4:1}}
     onPress={()=>moveChapter(-1)}>
     <Text style={S.body}>‹ Previous</Text>
    </Pressable>
    <NativeText style={{color:c.muted,fontSize:12,flex:1,textAlign:'center'}}>Swipe to change chapter</NativeText><Pressable accessibilityRole="button" accessibilityLabel="Next chapter" disabled={index>=chapters.length-1}
-    style={[S.card,{opacity:index>=chapters.length-1?.4:1}]}
+    style={{minHeight:44,justifyContent:'center',paddingHorizontal:d.space.sm,opacity:index>=chapters.length-1?.4:1}}
     onPress={()=>moveChapter(1)}>
     <Text style={S.body}>Next ›</Text>
    </Pressable>

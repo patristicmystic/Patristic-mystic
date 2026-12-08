@@ -5,6 +5,7 @@ import catalog from '../data/libraryCatalog.json';
 const selectedPassages=new Set(catalog.filter(w=>w.selection).map(w=>w.id));
 import NarrationControl from '../components/NarrationControl';
 import ChapterSwipeRow from '../components/ChapterSwipeRow';
+import ReadingPageTransition from '../components/ReadingPageTransition';
 import {Alert as SourceAlert} from 'react-native';
 import {useWindowDimensions} from 'react-native';
 
@@ -15,7 +16,7 @@ import {useAuth} from '../auth/Auth';
 import {useIsFocused} from '@react-navigation/native';
 import {
  View,Text,TextInput,Pressable,
- ScrollView,Platform,Linking,BackHandler,Share
+ ScrollView,Platform,Linking,BackHandler,Share,StyleSheet
 } from 'react-native';
 import {useAppearance,sanctuaryDesign as d} from '../theme/Appearance';
 
@@ -38,6 +39,8 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
  const {colors:c}=useAppearance();const focused=useIsFocused();
  const {width,fontScale}=useWindowDimensions();
 
+ const scrollReader=useRef<React.ComponentRef<typeof ScrollView>>(null);
+ const [pageDirection,setPageDirection]=useState<-1|0|1>(0);
  const [shelfWidth,setShelfWidth]=useState(0);
  const usableWidth=shelfWidth||Math.max(1,Math.min(width,1050)-48);
 
@@ -208,13 +211,20 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
  function open(work:Work,index?:number){
   setAutoPage(null);
   if(index===undefined&&!loaded){setNotice('Reading history is not available yet. Please try again.');return;}
-  setSelected(work);
+  setSelected(work);setPageDirection(0);
   setPage(index??positions[work.id]??0);setNotice('');
  }
 
+ React.useLayoutEffect(()=>{scrollReader.current?.scrollTo({y:0,animated:false});},[selected?.id,page]);
+ function turnReadingPage(direction:-1|1){
+  if(!selected)return;
+  const next=page+direction;
+  if(next<0||next>=selected.pages.length)return;
+  setAutoPage(null);setPageDirection(direction);setPage(next);
+ }
  if(selected){
-  return <ScrollView {...edgeBack}
-   key={selected.id+'-'+page}
+  return <ScrollView {...edgeBack} ref={scrollReader}
+   key={selected.id}
    style={{
     flex:1,backgroundColor:c.background
    }}
@@ -262,21 +272,21 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{button(saved.some(x=>x.id===selected.id&&x.page===page)?'Remove bookmark':'Bookmark page',()=>void toggleSaved())}{button('Share citation',()=>void Share.share({message:historicalCitation(selected,page)}).catch(()=>{}))}</View>
    {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
    <Pressable accessibilityRole="switch" accessibilityState={{checked:continuous}} onPress={()=>{setContinuous(v=>!v);setAutoPage(null)}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:c.gold,fontWeight:'600'}}>{continuous?'Continuous listening · On':'Continuous listening · Off'}</Text><Text style={{color:c.muted}}>Continue through this work while the reader is open.</Text></Pressable>
-   <NarrationControl key={selected.id+':'+page} text={selected.pages[page]} label="Listen to this reading" voiceProfile="study" active={focused} autoPlay={continuous&&autoPage===selected.id+':'+page} onComplete={()=>{if(continuous&&focused&&page+1<selected.pages.length){setAutoPage(selected.id+':'+(page+1));setPage(page+1);}else setAutoPage(null);}}/>
-   <ChapterSwipeRow enabled={focused} chapterKey={selected.id+':'+page} onChapter={direction=>{setAutoPage(null);setPage(v=>Math.max(0,Math.min(selected.pages.length-1,v+direction)));}} style={{minHeight:160}}><Text selectable style={{
+   <NarrationControl key={selected.id+':'+page} text={selected.pages[page]} label="Listen to this reading" voiceProfile="study" active={focused} autoPlay={continuous&&autoPage===selected.id+':'+page} onComplete={()=>{if(continuous&&focused&&page+1<selected.pages.length){setAutoPage(selected.id+':'+(page+1));setPageDirection(1);setPage(page+1);}else setAutoPage(null);}}/>
+   <ChapterSwipeRow enabled={focused} chapterKey={selected.id+':'+page} onChapter={turnReadingPage} style={{minHeight:160}}><ReadingPageTransition pageKey={selected.id+':'+page} direction={pageDirection}><Text selectable style={{
     color:c.text,fontSize:font,
     lineHeight:font*1.65,fontFamily:serif
-   }}>{selected.pages[page]}</Text></ChapterSwipeRow>
+   }}>{selected.pages[page]}</Text></ReadingPageTransition></ChapterSwipeRow>
 
    <View style={{
     flexDirection:'row',
     justifyContent:'space-between'
    }}>
     {page>0&&button('‹ Previous',()=>
-     {setAutoPage(null);setPage(page-1)}
+     turnReadingPage(-1)
     )}
     {page<selected.pages.length-1&&
-     button('Next ›',()=>{setAutoPage(null);setPage(page+1)})
+     button('Next ›',()=>turnReadingPage(1))
     }
    </View>
 
@@ -420,7 +430,7 @@ function AncientLibrary({owner,route,navigation}:{owner:string;route:any;navigat
      style={[
       surface,{
        width:columns===1?'100%':cardWidth,minWidth:0,
-       minHeight:100,borderWidth:1,borderColor:c.border,borderRadius:12,padding:12,flexDirection:columns===1?'row':'column',alignItems:columns===1?'center':'stretch'
+       minHeight:100,borderBottomWidth:columns===1?StyleSheet.hairlineWidth:0,borderColor:c.border,padding:columns===1?d.space.sm:d.space.md,backgroundColor:'transparent',flexDirection:columns===1?'row':'column',alignItems:columns===1?'center':'stretch'
       }
      ]}>
      <View style={{alignItems:'center'}}><LibraryBookCover author={work.author} title={work.title} collection={work.collection} selection={selectedPassages.has(work.id)} width={columns===1?62:Math.min(190,Math.max(90,cardWidth-26))} compact={columns===1}/></View><View style={{flex:columns===1?1:undefined,gap:5}}><Text style={{

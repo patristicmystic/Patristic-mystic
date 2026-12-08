@@ -32,3 +32,32 @@ test('original ebook is private, verified before activation and uses its embedde
  assert.ok(s.includes('source={{uri:installed.coverUri}}')&&s.includes('allowFileAccess={false}')&&s.includes("onShouldStartLoadWithRequest={r=>r.url==='about:blank'}"));
  assert.ok(b.includes('shelfTab===')&&b.includes('<EpubFeaturedBook library={epub}'));
 });
+test('continuous EPUB resumes a partial screen and keeps its fraction after viewport resize',()=>{
+ const book=parser.parseAuthorEpub(fixture());
+ const html=ebookHtml(book.sections[7],'paper',19,true,{section:7,fraction:.37,anchor:''});
+ const script=html.match(/<script nonce="pm-reader">([\s\S]+)<\/script>/)[1];
+ const callbacks={},reports=[];
+ const viewport={
+  clientHeight:500,scrollHeight:2500,scrollTop:0,
+  addEventListener(){},
+  scrollTo({top}){this.scrollTop=top;},
+ };
+ let resize;
+ const window={
+  addEventListener(event,callback){callbacks[event]=callback;},
+  ReactNativeWebView:{postMessage(raw){reports.push(JSON.parse(raw));}},
+ };
+ require('node:vm').runInNewContext(script,{
+  window,document:{readyState:'complete',getElementById:id=>id==='viewport'?viewport:{},addEventListener(){}},
+  requestAnimationFrame:fn=>fn(),
+  setTimeout:fn=>{resize=fn;return 1;},clearTimeout(){},
+ });
+ assert.equal(viewport.scrollTop,740);
+ assert.equal(reports.at(-1).fraction,.37);
+ viewport.clientHeight=600;
+ viewport.scrollHeight=3600;
+ callbacks.resize();
+ resize();
+ assert.equal(viewport.scrollTop,1110);
+ assert.equal(reports.at(-1).fraction,.37);
+});
