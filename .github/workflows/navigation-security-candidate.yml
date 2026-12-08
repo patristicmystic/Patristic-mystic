@@ -1,14 +1,14 @@
 name: Navigation security candidate
 on:
   push:
-    branches: ['feature/navigation-security-candidate']
+    branches: ['feature/navigation-security-candidate', 'feature/premium-reader-recovery']
     paths: ['.github/workflows/navigation-security-candidate.yml', 'package.json', 'package-lock.json', 'src/**', 'tests/**', 'scripts/**', 'supabase/functions/**', 'supabase/migrations/**', '.gitignore', 'app.json', 'eas.json']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   candidate:
-    if: github.ref == 'refs/heads/feature/navigation-security-candidate'
+    if: github.ref == 'refs/heads/feature/navigation-security-candidate' || github.ref == 'refs/heads/feature/premium-reader-recovery'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
