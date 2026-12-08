@@ -12,3 +12,13 @@ test('keyboard overlap handles docked, floating, split-window and outside-window
 test('door preserves original pixels and caches animated leaf layers',()=>{const s=read('src/components/DoorLaunch.tsx');assert.ok(s.includes('original-door.webp')&&s.includes('shouldRasterizeIOS renderToHardwareTextureAndroid')&&s.includes('animationStarted.current')&&s.includes('Skip opening animation'));});
 test('narration enumeration cannot indefinitely block playback and explicit auditions never silently substitute voice',()=>{const s=read('src/components/NarrationControl.tsx');assert.ok(s.includes('Voice list unavailable. System narration is still available.')&&s.includes('4500')&&s.includes('applicationSession=false')&&s.includes('useApplicationAudioSession:applicationSession')&&s.includes('!began&&!defaultVoice&&!requestedVoice'));});
 test('sacred spaces retain credited photographic fallback and isolate look-around gestures',()=>{const s=read('src/screens/SacredSpacesScreen.tsx');assert.ok(s.includes('immersive&&!insideHolyPlace')&&s.includes('Explore illustrative model')&&s.includes('Explore station photograph in full screen')&&s.includes('Retry photograph or artwork')&&s.includes('Image source and license'));});
+
+test('Fathers retains safe areas for non-docked keyboards and reveals sources from a scrolled thread',()=>{
+ const s=read('src/screens/ChatWithFathersScreen.tsx');
+ assert.ok(s.includes('if(!conversationVisible.current)return;'));
+ assert.ok(s.includes("edges={keyboardInset>0?['top','left','right']:['top','bottom','left','right']}"));
+ const open=s.slice(s.indexOf('function togglePrimarySources'),s.indexOf('const openAccount='));
+ assert.ok(open.includes('Keyboard.dismiss()')&&open.includes('nextAnswer.current=null'));
+ assert.ok(open.includes('if(!details)scrollViewRef.current?.scrollTo({y:0,animated:false})'));
+ assert.ok(s.includes('onPress={togglePrimarySources}')&&s.includes('keyboardShouldPersistTaps="handled"'));
+});

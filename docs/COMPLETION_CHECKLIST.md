@@ -183,3 +183,9 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Preserved the Pass 2 checkpoint `6507c5b` with local ref `recovery/master-pass-3-baseline`. Refined chapter openings, EPUB reading controls and Ancient Library presentation. EPUB continuous-reading offsets now survive reopen and resize without snapping to a whole screen.
 - Locally verified the exact installed TVT text and annotations, complete EPUB bytes and exact embedded cover. Pass 1 audiobook recovery and existing private installations remain in place.
 - See the [Pass 3 checkpoint](MASTER-PRODUCTION-PASS-3-2026-12-08.md) for the reader verification and iPhone/iPad acceptance matrix. Visual and physical gesture acceptance remain open.
+
+### Master production revision — Pass 4
+
+- Preserved `f5ae6cf` with local ref `recovery/master-pass-4-baseline`. Refined the Fathers directory and conversation, prayer and stillness controls, School of Sonship and related subcategories.
+- The Fathers source action reveals its section from a scrolled conversation, and floating keyboards retain the bottom safe area. The prayer timer catches up after delayed ticks, and malformed personal Psalter progress cannot be overwritten by the default plan.
+- See the [Pass 4 checkpoint](MASTER-PRODUCTION-PASS-4-2026-12-08.md) for the hardware checklist. Historical and devotional content and the private TVT, EPUB, cover and recordings were outside the change set.

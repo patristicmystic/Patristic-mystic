@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg,{Path} from 'react-native-svg';
 import {
  View,Text,Image,TextInput,Pressable,
- ScrollView,Platform,useWindowDimensions
+ ScrollView,Platform,StyleSheet
 } from 'react-native';
 
 import {SafeAreaView} from
@@ -57,7 +57,7 @@ export default function FathersGallery(props:any){
 }
 function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
 
- const {colors:c}=useAppearance();const {fontScale}=useWindowDimensions();const [available,setAvailable]=useState(0);const columns=available>=700&&fontScale<=1.2?2:1;
+ const {colors:c}=useAppearance();
 
  const [query,setQuery]=useState('');
  const [favorites,setFavorites]=useState<string[]>([]);
@@ -101,7 +101,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
    contentContainerStyle={{
     padding:d.space.edge,paddingBottom:54,
     gap:14,width:'100%',
-    maxWidth:1100,alignSelf:'center'
+    maxWidth:d.surface.contentWidth,alignSelf:'center'
    }}>
 
    <View style={{gap:6,paddingTop:4}}>
@@ -123,14 +123,14 @@ function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
 
    <LocalHorizontalScroll horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled contentContainerStyle={{gap:7}}>{['All','Apostles','Early Church','Later Fathers','Biblical witness','Favorites'].map(item=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:filter===item}} onPress={()=>setFilter(item)} style={{minHeight:44,paddingHorizontal:14,borderRadius:22,borderWidth:1,borderColor:filter===item?c.gold:c.border,backgroundColor:filter===item?c.gold:c.panel,justifyContent:'center'}}><Text style={{fontSize:14,color:filter===item?c.inverse:c.text,fontWeight:'600'}}>{item==='Favorites'?'Favorites ('+favorites.filter(id=>people.some(p=>p.id===id)).length+')':item}</Text></Pressable>)}</LocalHorizontalScroll>
    {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:c.muted}}>{notice}</Text>}
-   <View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:8}}><Text style={{...d.type.section,color:c.text}}>The witnesses</Text><Text style={{...d.type.supporting,color:c.muted}}>{visible.length} profiles</Text></View>
+   <Text style={{...d.type.supporting,color:c.muted}}>{visible.length} profiles</Text>
 
-   <View onLayout={e=>setAvailable(e.nativeEvent.layout.width)} style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
+   <View style={{gap:d.space.xs}}>
     {visible.map(p=>{
      const image=resolveFatherPortrait(p.id,p.name,portraits),marked=favorites.includes(p.id);
-     return <View key={p.id} style={{width:columns===2?Math.floor((available-12)/2):'100%',flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.panel,padding:12}}>
-      <Pressable accessibilityRole="button" accessibilityLabel={'Open profile of '+p.name} onPress={()=>onSelect(p.id)} style={({pressed})=>({flex:1,flexDirection:'row',alignItems:'center',gap:15,minHeight:90,opacity:pressed?.65:1})}>
-       <View style={{width:72,height:94,borderRadius:8,borderWidth:1,borderColor:c.heroLine,overflow:'hidden',backgroundColor:c.quiet,alignItems:'center',justifyContent:'center'}}>{image?<Image source={image} resizeMode="contain" style={{width:'100%',height:'100%'}}/>:<Text style={{fontFamily:serif,fontSize:32,color:c.gold}}>{p.name.charAt(0)}</Text>}</View>
+     return <View key={p.id} style={{width:'100%',flexDirection:'row',alignItems:'center',gap:d.space.sm,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:c.border,paddingVertical:d.space.sm}}>
+      <Pressable accessibilityRole="button" accessibilityLabel={'Open profile of '+p.name} onPress={()=>onSelect(p.id)} style={({pressed})=>({flex:1,flexDirection:'row',alignItems:'center',gap:d.space.base,minHeight:74,opacity:pressed?.65:1})}>
+       <View style={{width:58,height:70,borderRadius:8,borderWidth:1,borderColor:c.heroLine,overflow:'hidden',backgroundColor:c.quiet,alignItems:'center',justifyContent:'center'}}>{image?<Image source={image} resizeMode="contain" style={{width:'100%',height:'100%'}}/>:<Text style={{fontFamily:serif,fontSize:32,color:c.gold}}>{p.name.charAt(0)}</Text>}</View>
        <View style={{flex:1,gap:5}}><Text style={{fontFamily:serif,fontSize:21,lineHeight:27,color:c.text}}>{p.name}</Text><Text style={{fontSize:12,color:c.gold}}>{roles[p.id]||'Ancient witness'}</Text><Text style={{...d.type.supporting,color:c.muted}}>{themes[p.id]||'Ancient Christian wisdom'}</Text></View>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={(marked?'Remove ':'Save ')+p.name+(marked?' from favorites':' to favorites')} accessibilityState={{selected:marked,disabled:!loaded||saving}} disabled={!loaded||saving} onPress={()=>void toggleFavorite(p.id)} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Svg width={18} height={20} viewBox="0 0 24 24"><Path d="M6 3H18V21L12 17L6 21Z" stroke={c.gold} strokeWidth={1.5} strokeLinejoin="round" fill={marked?c.gold:'none'}/></Svg></Pressable>
@@ -148,9 +148,7 @@ function ScopedGallery({profiles,portraits,onSelect,owner,favoriteRequest}:any){
     color:c.muted,fontSize:12,
     lineHeight:19
    }}>
-    Traditional religious portraits are
-    artistic representations, not verified
-    photographic likenesses.
+    Traditional religious portraits are artistic representations.
    </Text>
 
   </ScrollView>

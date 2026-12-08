@@ -32,7 +32,7 @@ export default function ApostolicTimelineScreen({navigation,route}:any){
    <View style={{position:'absolute',top:39,right:-12,width:12,height:1,backgroundColor:c.gold,opacity:.55}}/>
   </View>
   <View style={{flex:1,paddingBottom:20}}>
-   <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={e.title+', '+e.period} onPress={()=>setSelected(expanded?null:e.id)} style={({pressed})=>({paddingVertical:9,paddingHorizontal:12,gap:5,borderRadius:16,backgroundColor:expanded?c.panel:c.background,opacity:pressed?.65:1})}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={e.title+', '+e.period} onPress={()=>setSelected(expanded?null:e.id)} style={({pressed})=>({paddingVertical:9,paddingHorizontal:12,gap:5,borderRadius:16,backgroundColor:expanded?c.amberWash:c.background,opacity:pressed?.65:1})}>
     <Text style={{fontSize:12,color:c.gold,fontWeight:'600'}}>{e.period}</Text>
     <View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Text style={{fontFamily:serif,fontSize:22,lineHeight:29,color:c.text,flex:1}}>{e.title}</Text><Text style={{color:c.gold,fontSize:19}}>{expanded?'−':'+'}</Text></View>
     <Text style={{...d.type.supporting,color:c.muted}}>{e.theme}</Text>

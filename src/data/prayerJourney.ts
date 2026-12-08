@@ -19,3 +19,12 @@ export function restoreGuidedPrayer(raw:string|null,today:Date):GuidedPrayerPosi
 export function hasUsablePsalmText(rows:unknown):boolean{
  return Array.isArray(rows)&&rows.length>0&&rows.every(row=>Array.isArray(row)&&row.length>=2&&((typeof row[0]==='string'&&row[0].trim().length>0)||(typeof row[0]==='number'&&Number.isFinite(row[0])))&&typeof row[1]==='string'&&row[1].trim().length>0);
 }
+
+export function restorePsalterPlan(raw:string|null):{days:number;progress:number}{
+ if(raw===null)return {days:20,progress:0};
+ const plan=JSON.parse(raw);
+ if(![7,20,30].includes(plan?.days)||!Number.isInteger(plan?.progress)||plan.progress<0||plan.progress>plan.days){
+  throw Error('Invalid saved Psalter plan');
+ }
+ return {days:plan.days,progress:plan.progress};
+}

@@ -1,5 +1,6 @@
 import ReadingSyncPanel from '../components/ReadingSyncPanel';
 import {BrandSignature} from '../components/BrandIdentity';
+import SanctuaryRow from '../components/SanctuaryRow';
 import TodayDashboard from './TodayDashboard';
 import TeachingPlayer from '../components/TeachingPlayer';
 import EarlyTeachings from '../components/EarlyTeachings';
@@ -44,15 +45,17 @@ export function Card({title,body,onPress}:{title:string;body:string;onPress?:()=
 const lessons=[{title:'Sonship',description:'Adoption, inheritance and identity in Christ.',reading:'Romans 8:14–17; Galatians 4:4–7; John 1:12–13',reflection:'Christ is Son by nature; we receive adoption by grace. How does the Spirit bear witness to our adoption?'},{title:'Union with God',description:'Communion with the Father through the Son in the Holy Spirit.',reading:'John 17:20–26; 2 Peter 1:3–4; 2 Corinthians 3:18',reflection:'Participation in God’s life does not erase the Creator–creature distinction. What does transformation in Christ mean in practice?'},{title:'Church Fathers',description:'Read the ancient Christian witnesses in context.',reading:'Irenaeus, Against Heresies III.19.1; Athanasius, On the Incarnation 54.3; Ignatius, Ephesians 9',reflection:'Compare each author’s argument in context. How does incarnation shape Christian salvation?'},{title:'Living Spirit',description:'Prayer, spiritual gifts, hearing God and discernment.',reading:'1 Corinthians 12–14; 1 Thessalonians 5:19–22; 1 John 4:1',reflection:'Practice prayer and humility. Test impressions rather than treating them as automatically divine; seek wise counsel.'},{title:'Living Temple',description:'Humanity as dwelling place, priest and son.',reading:'Exodus 25:8; John 2:19–21; 1 Corinthians 3:16–17; 6:19–20',reflection:'Distinguish Christ as temple, the corporate Church as temple, and the body as temple in their respective contexts.'}];
 export function SanctuaryHome({navigation}:any){return <TodayDashboard navigation={navigation}/>;}
 export function Academy({route,navigation}:any){
+ const {colors:c}=useAppearance();
  const pillar=route.params?.pillar;
+ const lessonIcon=<Svg width={21} height={21} viewBox="0 0 24 24" accessible={false}><Path d="M12 5C8 2 5 3 3 4v15c4-1 7-1 9 2 2-3 5-3 9-2V4c-2-1-5-2-9 1Zm0 0v16" fill="none" stroke={c.emerald} strokeWidth={1.5} strokeLinejoin="round"/></Svg>;
  return <Page>
-  <Text style={S.eyebrow}>GUIDED FORMATION</Text>
-  <Text style={S.title}>{pillar||'Mystic Academy'}</Text>
-  <Text style={S.muted}>Introductory reflections and guided lessons. Completion is tracked in The Journey, not in your private journal.</Text>
+  <View style={{gap:d.space.sm}}><Text style={[S.eyebrow,{color:c.emerald}]}>GUIDED FORMATION</Text>
+  <Text accessibilityRole="header" style={[d.type.display,{color:c.text}]}>{pillar||'Mystic Academy'}</Text>
+  <Text style={S.muted}>Completion is tracked in The Journey.</Text></View>
   {!pillar&&<Button label="Begin the Path of Sonship" onPress={()=>navigation.navigate('Journey')}/>}
-  {lessons.filter(x=>!pillar||x.title===pillar).map(x=><View key={x.title} style={S.card}>
+  {lessons.filter(x=>!pillar||x.title===pillar).map(x=><View key={x.title} style={{gap:d.space.md,paddingTop:d.space.base,borderTopWidth:StyleSheet.hairlineWidth,borderColor:c.border}}>
    <Text style={S.heading}>{x.title}</Text><Text style={S.body}>{x.description}</Text><Text style={S.muted}>{x.reading}</Text><Text style={S.body}>{x.reflection}</Text>
-   {studyPaths.filter(p=>p.pillar===x.title).map(p=><Button key={p.id} label={p.title+' ›'} onPress={()=>navigation.push('Journey',{id:p.id})}/>)}
+   {studyPaths.filter(p=>p.pillar===x.title).map(p=><SanctuaryRow key={p.id} title={p.title} icon={lessonIcon} onPress={()=>navigation.push('Journey',{id:p.id})}/>)}
   </View>)}
   <Button label="View all guided study" onPress={()=>navigation.navigate('Journey')}/>
  </Page>;
@@ -67,6 +70,7 @@ const shopHighlights=[
 export function Shop({navigation}:any){
  const {colors:c}=useAppearance();const {width,fontScale}=useWindowDimensions();
  const [opening,setOpening]=useState(false),[notice,setNotice]=useState(''),[failed,setFailed]=useState<string[]>([]);
+ const narrowShop=width<560||fontScale>1.35;
  const openingRef=useRef(false);
  async function visit(path=''){
   if(openingRef.current)return;
@@ -84,9 +88,9 @@ export function Shop({navigation}:any){
   {!!notice&&<NativeView style={{gap:8}}><NativeText accessibilityLiveRegion="polite" style={[d.type.supporting,{color:c.text}]}>{notice}</NativeText><NativeText selectable style={{color:c.gold}}>{ministry.shop}</NativeText><NativePressable accessibilityRole="link" onPress={()=>void visit()} style={{minHeight:44,justifyContent:'center'}}><NativeText style={{color:c.gold}}>Retry storefront ›</NativeText></NativePressable></NativeView>}
   <NativeText accessibilityRole="header" style={[d.type.section,{color:c.text}]}>Featured from the shop</NativeText>
   <NativeView style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:14}}>
-   {shopHighlights.map(p=><NativePressable key={p.handle} accessibilityRole="link" accessibilityLabel={'View '+p.title+' in Shopify'} disabled={opening} onPress={()=>void visit('/products/'+p.handle)} style={({pressed})=>({width:fontScale>1.35?'100%':width>=900?'48.8%':'48%',backgroundColor:c.panel,borderWidth:1,borderColor:c.border,borderRadius:d.radius.panel,overflow:'hidden',opacity:pressed?.75:1})}>
-    {failed.includes(p.handle)?<NativeView style={{height:160,backgroundColor:c.raised,alignItems:'center',justifyContent:'center'}}><Svg width={42} height={42} viewBox="0 0 24 24"><Path d="M5 8H19L21 22H3Z M8 8V5A4 4 0 0 1 16 5V8" fill="none" stroke={c.gold} strokeWidth={1.5}/></Svg></NativeView>:<Image source={{uri:p.image}} onError={()=>setFailed(old=>[...old,p.handle])} resizeMode="contain" style={{width:'100%',aspectRatio:1,backgroundColor:'#F7F3EB'}}/>}
-    <NativeView style={{padding:12,gap:6}}><NativeText style={[d.type.headline,{color:c.text}]}>{p.title}</NativeText><NativeText style={[d.type.supporting,{color:c.muted}]}>{p.detail}</NativeText><NativeText style={{color:c.gold,fontWeight:'600',fontSize:14}}>View product ›</NativeText></NativeView>
+   {shopHighlights.map(p=><NativePressable key={p.handle} accessibilityRole="link" accessibilityLabel={'View '+p.title+' in Shopify'} disabled={opening} onPress={()=>void visit('/products/'+p.handle)} style={({pressed})=>({width:narrowShop?'100%':'48.5%',flexDirection:narrowShop?'row':'column',alignItems:narrowShop?'center':'stretch',backgroundColor:c.quiet,borderRadius:d.radius.panel,overflow:'hidden',opacity:pressed?.75:1})}>
+    {failed.includes(p.handle)?<NativeView style={{width:narrowShop?104:'100%',height:narrowShop?116:160,backgroundColor:c.raised,alignItems:'center',justifyContent:'center'}}><Svg width={42} height={42} viewBox="0 0 24 24"><Path d="M5 8H19L21 22H3Z M8 8V5A4 4 0 0 1 16 5V8" fill="none" stroke={c.gold} strokeWidth={1.5}/></Svg></NativeView>:<Image source={{uri:p.image}} onError={()=>setFailed(old=>[...old,p.handle])} resizeMode="contain" style={{width:narrowShop?104:'100%',height:narrowShop?116:undefined,aspectRatio:narrowShop?undefined:1,backgroundColor:'#F7F3EB'}}/>}
+    <NativeView style={{flex:narrowShop?1:undefined,minWidth:0,padding:d.space.md,gap:d.space.xs}}><NativeText style={[d.type.headline,{color:c.text}]}>{p.title}</NativeText><NativeText style={[d.type.supporting,{color:c.muted}]}>{p.detail}</NativeText><NativeText style={{color:c.gold,fontWeight:'600',fontSize:14}}>View product ›</NativeText></NativeView>
    </NativePressable>)}
   </NativeView>
   <NativeText style={[d.type.supporting,{color:c.muted}]}>Featured selections are a curated snapshot. Current prices, availability, delivery and secure checkout are shown on Shopify.</NativeText>
@@ -182,7 +186,7 @@ function TeachingVault({navigation,owner,route}:{navigation:any;owner:string;rou
     <Image source={logo} accessibilityLabel="Original Torn Veil Ministries logo" style={{width:44,height:44,borderRadius:12}}/>
     <Text style={S.eyebrow}>TORN VEIL MINISTRIES</Text>
    </View>
-   <Text style={{...d.type.display,color:c.text}}>Teaching Vault</Text>
+   <Text accessibilityRole="header" style={{...d.type.display,color:c.text}}>Teaching Vault</Text>
    <Text style={S.muted}>Discover, watch and study the ancient faith.</Text>{!!catalogNotice&&<Text style={S.muted}>{catalogNotice}</Text>}
   </View>
   {hero&&<NativeView><TeachingVideo item={hero} featured onPlay={()=>setPlaying(hero)}/>{saveButton(hero)}</NativeView>}

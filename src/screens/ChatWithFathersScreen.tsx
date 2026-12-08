@@ -3,7 +3,6 @@ import {openFatherWork} from '../data/FatherReading';
 import {useState as useGalleryState} from 'react';
 import FathersGallery,{findAuthor} from '../components/FathersGallery';
 import {BrandMark} from '../components/BrandIdentity';
-import SacredDivider from '../components/SacredDivider';
 import {useAppearance,GlassBackdrop,sanctuaryDesign as d} from '../theme/Appearance';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import Svg,{Path} from 'react-native-svg';
@@ -13,6 +12,7 @@ import {useEdgeBack} from '../components/EdgeBack';
 import {dockedKeyboardInset} from '../services/keyboardOverlap';
 import {canPopTab,popTab} from '../navigation/tabBack';
 import {useIsFocused} from '@react-navigation/native';
+import {StyleSheet} from 'react-native';
 import React, { useState, useRef, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {View,Text,TextInput,ScrollView,Pressable,Keyboard,Dimensions,Modal,ActivityIndicator,Platform,Image,useWindowDimensions,AccessibilityInfo} from 'react-native';
@@ -118,6 +118,8 @@ function FathersStudy({navigation,route}:any) {
  const focused=useIsFocused();
  const {colors:c,dark}=useAppearance();
  const [details,setDetails]=useState(false);
+ const conversationVisible=useRef(false);
+ conversationVisible.current=focused&&!showFatherGallery;
  const [favoriteRequest,setFavoriteRequest]=useState(0);
  useEffect(()=>{if(route?.params?.favoritesOnly){setShowFatherGallery(true);setDetails(false);setFavoriteRequest(v=>v+1);navigation.setParams({favoritesOnly:undefined});}},[route?.params?.favoritesOnly,navigation]);
  const [readingSize,setReadingSize]=useState(17);
@@ -135,14 +137,15 @@ function FathersStudy({navigation,route}:any) {
  const composerRef=useRef<React.ComponentRef<typeof TextInput>>(null);const pendingSource=useRef<(()=>void)|null>(null);
  useEffect(()=>{
   const update=(e:import('react-native').KeyboardEvent)=>{
+   if(!conversationVisible.current)return;
    keyboardOpenRef.current=true;setKeyboardOpen(true);
    if(Platform.OS!=='ios')return;
    Keyboard.scheduleLayoutAnimation(e);const id=++keyboardRevision.current,k=e.endCoordinates;
-   modalBody.current?.measureInWindow((x,y,width,height)=>{if(id!==keyboardRevision.current)return;setKeyboardInset(dockedKeyboardInset({x,y,width,height},{x:k.screenX,y:k.screenY,width:k.width,height:k.height}));});
+   modalBody.current?.measureInWindow((x,y,width,height)=>{if(id!==keyboardRevision.current||!conversationVisible.current)return;setKeyboardInset(dockedKeyboardInset({x,y,width,height},{x:k.screenX,y:k.screenY,width:k.width,height:k.height}));});
   };
   const show=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillShow':'keyboardDidShow',update);
   const frame=Platform.OS==='ios'?Keyboard.addListener('keyboardWillChangeFrame',update):undefined;
-  const hide=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillHide':'keyboardDidHide',e=>{keyboardRevision.current++;if(Platform.OS==='ios')Keyboard.scheduleLayoutAnimation(e);keyboardOpenRef.current=false;setKeyboardOpen(false);setKeyboardInset(0);});
+  const hide=Keyboard.addListener(Platform.OS==='ios'?'keyboardWillHide':'keyboardDidHide',e=>{if(!conversationVisible.current)return;keyboardRevision.current++;if(Platform.OS==='ios')Keyboard.scheduleLayoutAnimation(e);keyboardOpenRef.current=false;setKeyboardOpen(false);setKeyboardInset(0);});
   return ()=>{keyboardRevision.current++;show.remove();hide.remove();frame?.remove();};
  },[]);
 
@@ -236,6 +239,13 @@ function FathersStudy({navigation,route}:any) {
   const deliverSource=()=>{const action=pendingSource.current;pendingSource.current=null;action?.();};
   const leaveForSource=(action:()=>void)=>{if(pendingSource.current)return;suspend();pendingSource.current=action;setShowFatherGallery(true);if(Platform.OS!=='ios')requestAnimationFrame(deliverSource);};
   const read=(title:string,url:string)=>leaveForSource(()=>{void openStudyReading(navigation,title,url);});
+  function togglePrimarySources(){
+   Keyboard.dismiss();
+   setMenuOpen(false);
+   nextAnswer.current=null;
+   setDetails(!details);
+   if(!details)scrollViewRef.current?.scrollTo({y:0,animated:false});
+  }
   const openAccount=()=>leaveForSource(()=>navigation.navigate('AccountTab'));
   const swipeBack=useEdgeBack(focused&&!showFatherGallery,()=>{if(keyboardOpen){Keyboard.dismiss();return;}if(menuOpen){setMenuOpen(false);return;}if(details){setDetails(false);return;}close();});
   const galleryBack=useEdgeBack(()=>showFatherGallery&&navigation.isFocused()&&canPopTab(navigation),()=>{popTab(navigation);});
@@ -250,27 +260,27 @@ function FathersStudy({navigation,route}:any) {
    <Modal visible={focused&&!showFatherGallery} presentationStyle="fullScreen" animationType={reduceMotion?'none':'fade'} onRequestClose={close} onDismiss={deliverSource}>
     <SafeAreaProvider style={{flex:1,backgroundColor:c.background}}>
      <View ref={modalBody} collapsable={false} style={{flex:1,minHeight:0,backgroundColor:c.background,paddingBottom:Platform.OS==='ios'?keyboardInset:0}}>
-      <SafeAreaView {...swipeBack} edges={keyboardOpen?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
+      <SafeAreaView {...swipeBack} edges={keyboardInset>0?['top','left','right']:['top','bottom','left','right']} style={{flex:1,minHeight:0}}>
        <View style={{flex:1,minHeight:0,width:'100%',maxWidth:850,alignSelf:'center'}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:7,borderBottomWidth:1,borderColor:c.border,overflow:'hidden'}}>
          <GlassBackdrop radius={0}/><Pressable accessibilityRole="button" accessibilityLabel="Back to Fathers" onPress={close} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M15 5L8 12L15 19" stroke={c.gold} strokeWidth={2} strokeLinecap="round" fill="none"/></Svg></Pressable>
          {portrait?<Image source={portrait} resizeMode="contain" style={{width:44,height:44,borderRadius:22,backgroundColor:c.quiet,borderWidth:2,borderColor:c.gold}}/>:<BrandMark size={40}/>}
          <View style={{flex:1,minWidth:0,gap:2}}>
-          <Text numberOfLines={2} style={{fontSize:16,lineHeight:21,fontWeight:'600',color:c.text}}>{person?.name}</Text>
+          <Text accessibilityRole="header" numberOfLines={2} style={{fontSize:16,lineHeight:21,fontWeight:'600',color:c.text}}>{person?.name}</Text>
           <Text numberOfLines={1} style={{fontSize:11,color:c.muted}}>{mode==='library'?'Source-based study':'Historical dialogue · AI'}</Text>
          </View>
-         <Pressable accessibilityRole="button" accessibilityLabel="Show or hide primary sources" accessibilityState={{expanded:details}} onPress={()=>{Keyboard.dismiss();setDetails(v=>!v)}} style={{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}>
+         <Pressable accessibilityRole="button" accessibilityLabel="Show or hide primary sources" accessibilityState={{expanded:details}} onPress={togglePrimarySources} style={{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}>
           <Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M12 5V21 M12 5C8 2 5 3 2 4V19C6 18 9 18 12 21C15 18 18 18 22 19V4C19 3 16 2 12 5Z" stroke={c.gold} fill="none" strokeWidth={1.5} strokeLinejoin="round"/></Svg>
          </Pressable>
          <Pressable accessibilityRole="button" accessibilityLabel="Conversation options" accessibilityState={{expanded:menuOpen}} onPress={()=>{Keyboard.dismiss();setMenuOpen(v=>!v)}} style={{minHeight:44,minWidth:36,alignItems:'center',justifyContent:'center'}}><Text style={{color:c.gold,fontSize:23,letterSpacing:1}}>···</Text></Pressable>
         </View>
-        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:16,paddingVertical:4,borderBottomWidth:1,borderColor:c.border}}>
-         <Text style={{flex:1,color:c.muted,fontSize:11,lineHeight:16}}>{mode==='live'?'AI historical reconstruction':'Scripture and primary-source research · offline'}</Text>
-         <Pressable disabled={loading} accessibilityRole="button" accessibilityLabel={mode==='live'?'Open offline research':'Optional live AI (activation required)'} onPress={()=>{setMode(mode==='live'?'library':'live');setErrorText('');setDetails(false)}} style={{minHeight:44,justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'600',color:c.gold}}>{mode==='live'?'Study':'Live AI'}</Text></Pressable>
-        </View>
+        {!keyboardOpen&&<View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:d.space.sm,paddingHorizontal:d.space.base}}>
+         <Text style={{flex:1,...d.type.supporting,color:c.muted}}>{mode==='live'?'AI reconstruction':'Offline study'}</Text>
+         <Pressable disabled={loading} accessibilityRole="button" accessibilityLabel={mode==='live'?'Open offline research':'Optional live AI (activation required)'} onPress={()=>{Keyboard.dismiss();setMode(mode==='live'?'library':'live');setErrorText('');setDetails(false)}} style={{minHeight:44,justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'600',color:c.gold}}>{mode==='live'?'Study':'Live AI'}</Text></Pressable>
+        </View>}
         {menuOpen&&<View style={{margin:12,padding:12,gap:6,borderWidth:1,borderColor:c.border,borderRadius:18,backgroundColor:c.panel}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:c.text,fontWeight:'600'}}>Reading size</Text>{action('A−',()=>setReadingSize(v=>Math.max(15,v-1)))}{action('A+',()=>setReadingSize(v=>Math.min(25,v+1)))}</View>{mode==='library'&&action(showGreek?'Hide original Greek':'Show original Greek',()=>setShowGreek(v=>!v))}{session&&(consent||withdrawalFailed)&&!loading&&action(withdrawalFailed?'Retry consent withdrawal':'Withdraw AI consent',()=>Alert.alert('Withdraw AI consent?','Future questions will not be sent to the AI provider unless you consent again. Previously submitted requests cannot be recalled.',[{text:'Cancel',style:'cancel'},{text:'Withdraw',onPress:()=>void withdrawAI()}]))}{action('New conversation',()=>Alert.alert('Start a new conversation?','This clears the current session thread.',[{text:'Cancel',style:'cancel'},{text:'Start new',style:'destructive',onPress:()=>{if(!loading){handleClearChat();setMenuOpen(false);setErrorText('')}}}]))}</View>}
         <ScrollView ref={scrollViewRef} style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:18,paddingVertical:16,gap:16}} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'} contentInsetAdjustmentBehavior="never" onLayout={e=>setViewportHeight(e.nativeEvent.layout.height)} onScrollBeginDrag={()=>{nextAnswer.current=null;}} onContentSizeChange={positionNewAnswer}>
-         {details&&<View style={{gap:12,padding:16,borderRadius:d.radius.panel,borderWidth:1,borderColor:c.border,backgroundColor:c.panel}}>
+         {details&&<View style={{gap:d.space.md,padding:d.space.base,borderRadius:d.radius.panel,backgroundColor:c.porphyryWash}}>
           <Text style={{...d.type.eyebrow,color:c.gold}}>HISTORICAL BACKGROUND</Text>
           <Text style={{...d.type.section,color:c.text}}>{historicalBackground[profile]?.[0]}</Text>
           <Text style={{...d.type.body,color:c.text}}>{historicalBackground[profile]?.[1]}</Text>
@@ -282,23 +292,21 @@ function FathersStudy({navigation,route}:any) {
           {(readingLinks[profile]||[]).map(([title,url],i)=><Pressable key={i+':'+url} accessibilityRole="link" onPress={()=>read(title,url)} style={{minHeight:44,justifyContent:'center',borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.supporting,color:c.gold}}>{title} ↗</Text></Pressable>)}
          </View>}
          {!messages.length&&!pending&&!details&&<View style={{gap:18,paddingTop:8}}>
-          <View style={{alignItems:'center',gap:9,paddingVertical:12}}>
-           {portrait?<View style={{padding:4,borderRadius:22,borderWidth:1,borderColor:c.gold,backgroundColor:c.raised,shadowColor:dark?'#DAB879':'#2C2112',shadowOpacity:dark?.18:.12,shadowRadius:14,shadowOffset:{width:0,height:5}}}><Image source={portrait} resizeMode="contain" style={{width:128,height:140,borderRadius:17,backgroundColor:c.quiet}}/></View>:<BrandMark size={90}/>}
+          <View style={{alignItems:'center',gap:d.space.sm,paddingVertical:d.space.xs}}>
+           {portrait?<View style={{padding:4,borderRadius:22,borderWidth:1,borderColor:c.gold,backgroundColor:c.raised,shadowColor:dark?'#DAB879':'#2C2112',shadowOpacity:dark?.18:.12,shadowRadius:14,shadowOffset:{width:0,height:5}}}><Image source={portrait} resizeMode="contain" style={{width:94,height:112,borderRadius:17,backgroundColor:c.quiet}}/></View>:<BrandMark size={90}/>}
            <Text style={{...d.type.title,color:c.text,textAlign:'center'}}>{person?.name}</Text>
            <Text style={{...d.type.eyebrow,color:c.gold,textAlign:'center'}}>{historicalBackground[profile]?.[0]}</Text>
            <Text style={{...d.type.body,color:c.muted,textAlign:'center',maxWidth:500}}>{historicalBackground[profile]?.[1]}</Text>
            <Text style={{...d.type.supporting,color:c.gold,textAlign:'center'}}>{studyLibrary[profile]?.[0]}</Text>
-           <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8}}><Pressable accessibilityRole="button" onPress={()=>setDetails(true)} style={{minHeight:44,paddingHorizontal:15,justifyContent:'center',borderRadius:22,backgroundColor:c.gold}}><Text style={{color:c.inverse,fontWeight:'600'}}>Life & primary sources</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>{setInputText((starters[profile]||['What should I study?'])[0]);composerRef.current?.focus();}} style={{minHeight:44,paddingHorizontal:15,justifyContent:'center',borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.panel}}><Text style={{color:c.gold,fontWeight:'600'}}>Begin study</Text></Pressable></View>
+           <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8}}><Pressable accessibilityRole="button" onPress={togglePrimarySources} style={{minHeight:44,paddingHorizontal:15,justifyContent:'center',borderRadius:22,backgroundColor:c.gold}}><Text style={{color:c.inverse,fontWeight:'600'}}>Life & primary sources</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>{setInputText((starters[profile]||['What should I study?'])[0]);composerRef.current?.focus();}} style={{minHeight:44,paddingHorizontal:15,justifyContent:'center',borderRadius:22,borderWidth:1,borderColor:c.border,backgroundColor:c.panel}}><Text style={{color:c.gold,fontWeight:'600'}}>Begin study</Text></Pressable></View>
            <Text style={{...d.type.supporting,color:c.muted,textAlign:'center'}}>Study the historical sources, not imagined messages from the person.</Text>
           </View>
           <Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='live'?'BEGIN A CONVERSATION':'ASK A STUDY QUESTION'}</Text>
-          {(starters[profile]||['What is union with God?','What should I study?']).map(q=><Pressable key={q} accessibilityRole="button" disabled={loading||(mode==='live'&&(!session||!consentReady||!consent||consentChanging||consentLock.current))} onPress={()=>{setInputText(q);setDetails(false);composerRef.current?.focus()}} style={({pressed})=>({padding:13,minHeight:52,borderWidth:1,borderColor:c.border,borderRadius:14,backgroundColor:c.panel,opacity:pressed?.7:1,flexDirection:'row',alignItems:'center',gap:12})}><Text style={{...d.type.body,fontSize:15,lineHeight:22,color:c.text,flex:1}}>{q}</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></Pressable>)}
+          {(starters[profile]||['What is union with God?','What should I study?']).map(q=><Pressable key={q} accessibilityRole="button" disabled={loading||(mode==='live'&&(!session||!consentReady||!consent||consentChanging||consentLock.current))} onPress={()=>{setInputText(q);setDetails(false);composerRef.current?.focus()}} style={({pressed})=>({paddingVertical:d.space.sm,minHeight:48,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:c.border,opacity:pressed?.7:1,flexDirection:'row',alignItems:'center',gap:12})}><Text style={{...d.type.body,fontSize:15,lineHeight:22,color:c.text,flex:1}}>{q}</Text><Text style={{color:c.gold,fontSize:22}}>›</Text></Pressable>)}
          </View>}
          {messages.map(msg=><View key={msg.id} onLayout={e=>{if(msg.role==='father')showAnswer(msg.id,e.nativeEvent.layout.y)}} style={{alignSelf:msg.role==='user'?'flex-end':'flex-start',width:msg.role==='user'?'86%':'100%',maxWidth:700,gap:8,minHeight:undefined}}>
           {msg.role==='father'&&<Text style={{...d.type.eyebrow,color:c.gold}}>{mode==='library'?'SCRIPTURE & TRADITION':(person?.name||'Historical teacher')+' · AI'}</Text>}
-          <View style={{padding:msg.role==='user'?15:17,borderRadius:24,borderCurve:'continuous',overflow:'hidden',backgroundColor:msg.role==='user'?c.raised:c.panel,borderWidth:1,borderColor:msg.role==='user'?c.border:c.heroLine}}>
-           {msg.role==='father'&&<><View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:5}}>{portrait?<Image source={portrait} resizeMode="contain" style={{width:48,height:48,borderRadius:24,backgroundColor:c.quiet,borderWidth:1,borderColor:c.gold}}/>:<BrandMark size={44}/>}<Text style={[d.type.section,{color:c.gold,flex:1}]}>{mode==='library'?'A Patristic Study':'Historical dialogue'}</Text></View><SacredDivider/></>}
-           {msg.role==='user'&&<GlassBackdrop radius={24}/>}
+          <View style={{padding:msg.role==='user'?d.space.md:d.space.base,borderRadius:d.radius.panel,borderCurve:'continuous',overflow:'hidden',backgroundColor:msg.role==='user'?c.raised:c.quiet}}>
            <Text selectable style={{fontSize:readingSize,lineHeight:readingSize*1.56,color:c.text,fontFamily:msg.role==='father'&&Platform.OS==='ios'?'Georgia':undefined}}>{msg.role==='father'&&mode==='library'?displayAnswer(msg.content):msg.content}</Text>
            {msg.role==='father'&&mode==='library'&&<View style={{gap:4,marginTop:12,borderTopWidth:1,borderColor:c.border,paddingTop:10}}>
             <Pressable accessibilityRole="button" accessibilityState={{expanded:!!expandedSources[msg.id]}} onPress={()=>{nextAnswer.current=null;setExpandedSources(old=>({...old,[msg.id]:!old[msg.id]}));}} style={{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text style={{...d.type.headline,color:c.gold}}>Study sources {msg.links?.length?'('+msg.links.length+')':''}</Text><Text style={{color:c.gold,fontSize:19}}>{expandedSources[msg.id]?'−':'+'}</Text></Pressable>
@@ -321,9 +329,9 @@ function FathersStudy({navigation,route}:any) {
         </ScrollView>
         {messages.some(m=>m.role==='father')&&!keyboardOpen&&<View style={{flexDirection:'row',justifyContent:'space-between',paddingHorizontal:14,borderTopWidth:1,borderColor:c.border}}>{action('↑ Beginning',()=>{nextAnswer.current=null;scrollViewRef.current?.scrollTo({y:0,animated:!reduceMotion});})}{action('Latest answer ›',latestAnswer)}</View>}
         {!!errorText&&<View style={{paddingHorizontal:16,paddingVertical:6,gap:4}}><Text accessibilityLiveRegion="polite" style={{color:c.text,fontSize:13}}>{errorText}</Text>{(mode==='library'||(session&&consent))&&!!inputText.trim()&&action('Retry question',()=>void handleSendMessage())}</View>}
-        {mode==='live'&&session&&!consent?<View style={{padding:16,gap:8,borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.headline,color:c.text}}>AI study privacy</Text><Text style={{...d.type.supporting,color:c.muted}}>Your questions, recent conversation and relevant library passages are sent to OpenAI to generate a historically inspired dialogue. This is an educational simulation, not contact with the actual Father. Avoid confidential information. References may be incomplete or inaccurate.</Text><Pressable accessibilityRole="button" disabled={!consentReady||consentChanging||withdrawalFailed} onPress={()=>void allowAI()} style={{minHeight:44,backgroundColor:c.gold,borderRadius:12,justifyContent:'center',alignItems:'center',opacity:consentReady?1:.5}}><Text style={{color:c.inverse,fontWeight:'600'}}>Begin conversation</Text></Pressable></View>:mode==='library'||session?<View style={{flexShrink:0,paddingHorizontal:12,paddingTop:10,paddingBottom:keyboardOpen?14:10,borderTopWidth:1,borderColor:c.border,backgroundColor:c.background}}>
+        {mode==='live'&&session&&!consent?<ScrollView style={{flexGrow:0,maxHeight:'55%'}}><View style={{padding:16,gap:8,borderTopWidth:1,borderColor:c.border}}><Text style={{...d.type.headline,color:c.text}}>AI study privacy</Text><Text style={{...d.type.supporting,color:c.muted}}>Your questions, recent conversation and relevant library passages are sent to OpenAI to generate a historically inspired dialogue. This is an educational simulation, not contact with the actual Father. Avoid confidential information. References may be incomplete or inaccurate.</Text><Pressable accessibilityRole="button" disabled={!consentReady||consentChanging||withdrawalFailed} onPress={()=>void allowAI()} style={{minHeight:44,backgroundColor:c.gold,borderRadius:12,justifyContent:'center',alignItems:'center',opacity:consentReady?1:.5}}><Text style={{color:c.inverse,fontWeight:'600'}}>Begin conversation</Text></Pressable></View></ScrollView>:mode==='library'||session?<View style={{flexShrink:0,paddingHorizontal:12,paddingTop:10,paddingBottom:keyboardOpen?14:10,borderTopWidth:1,borderColor:c.border,backgroundColor:c.background}}>
          <View style={{flexDirection:'row',alignItems:'flex-end',gap:8,padding:7,borderWidth:1,borderColor:c.heroLine,borderRadius:26,overflow:'hidden',backgroundColor:c.panel}}>
-          <GlassBackdrop radius={26}/><TextInput ref={composerRef} accessibilityLabel="Your question" value={inputText} onChangeText={setInputText} placeholder={mode==='live'?'Continue the conversation…':'Ask about Scripture or the Fathers…'} placeholderTextColor={c.muted} multiline maxLength={2000} editable={!loading} style={{flex:1,minHeight:44,maxHeight:108,paddingHorizontal:10,paddingVertical:10,fontSize:16,lineHeight:22,color:c.text,textAlignVertical:'top'}}/>
+          <GlassBackdrop radius={26}/><TextInput ref={composerRef} accessibilityLabel="Your question" value={inputText} onChangeText={setInputText} placeholder={mode==='live'?'Continue the conversation…':'Ask about Scripture or the Fathers…'} placeholderTextColor={c.muted} multiline maxLength={2000} editable={!loading} style={{flex:1,minHeight:44,maxHeight:keyboardOpen?76:108,paddingHorizontal:10,paddingVertical:10,fontSize:16,lineHeight:22,color:c.text,textAlignVertical:'top'}}/>
           <Pressable accessibilityRole="button" accessibilityLabel="Send question" accessibilityState={{disabled:sendDisabled}} disabled={sendDisabled} onPress={handleSendMessage} style={{width:44,height:44,borderRadius:22,backgroundColor:c.gold,alignItems:'center',justifyContent:'center',opacity:sendDisabled?.45:1}}>
            <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M12 20V4 M5 11L12 4L19 11" stroke={c.inverse} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none"/></Svg>
           </Pressable>

@@ -34,3 +34,22 @@ test('selected Hours and Psalter disclose unavailable readings and do not mark t
  assert.ok(screen.includes("paragraphs.filter(x=>x!=='Psalm text unavailable in the installed Brenton edition.')"));
  assert.ok(journey.includes('hasUsablePsalmText(verses)')&&journey.includes('!completeText||saving')&&journey.includes('Psalms 1–150')&&journey.includes('Psalm text unavailable.'));
 });
+
+test('personal Psalter progress rejects malformed saved plans before allowing a write',()=>{
+ const {restorePsalterPlan}=m.exports;
+ assert.deepEqual(restorePsalterPlan(null),{days:20,progress:0});
+ assert.deepEqual(restorePsalterPlan('{"days":30,"progress":19}'),{days:30,progress:19});
+ for(const raw of ['','null','{}','{"days":7,"progress":8}','{"days":20,"progress":"4"}']){
+  assert.throws(()=>restorePsalterPlan(raw));
+ }
+});
+test('stillness countdown catches up after delayed updates and stops at zero',()=>{
+ const file=path.resolve(__dirname,'../src/services/prayerCountdown.ts');
+ const mod=new Module(file,module);
+ mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,file);
+ const {prayerSecondsRemaining}=mod.exports;
+ assert.equal(prayerSecondsRemaining(61000,1000),60);
+ assert.equal(prayerSecondsRemaining(61000,34001),27);
+ assert.equal(prayerSecondsRemaining(61000,60999),1);
+ assert.equal(prayerSecondsRemaining(61000,62000),0);
+});
