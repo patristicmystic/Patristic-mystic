@@ -158,3 +158,10 @@ A code change is not a device test. Check off each item only after its acceptanc
 - Give actual tab history priority over the Today drawer on a left-edge swipe. Keep drawer access from the top-left door and from Today at the root of history. Run Glass lens motion on the UI thread and choose the destination on release. Preserve tab order and local dismissal.
 - Keep the drawer header and Settings visible, with one scrollable Explore list and the remaining destinations under More collections. Keep the original branding, theme and reader interfaces.
 - Owner device acceptance remains open. Check cold and warm startup, Reduce Motion, two-way swipes across all six tabs, actual back order after jumping tabs, Glass drag and cancellation, drawer dismissal, and clipping on iPhone and on iPad in landscape and split view with larger text.
+
+### Sacred-scroll Bible reader
+
+- Retained the local navigation recovery at `25ac8cb`. Reviewed `feature/premium-reader-recovery` through `29caa44` and adapted its passage and edition accessibility states. The prior reader styling and branch-specific workflow were excluded.
+- Introduced warm parchment in light mode, dark parchment in dark mode, serif chapter typography and a small decorative ornament. Kept passage navigation visible and placed the edition selector and gesture hint in reading tools. Chapter listening remains opt-in.
+- All 48 targeted tests and TypeScript passed. Body, verse number and red-letter contrast on both parchment palettes met 4.5:1 in the color check. The private TVT audit matched the installed verse and metadata outputs exactly for 27 books, 260 chapters and 7,953 verses. The npm production audit found three moderate dependency entries and no high or critical entries.
+- Owner device acceptance remains open for readability, VoiceOver, large type, iPhone and iPad orientation and Split View, chapter gestures, and access to verse study, bookmarks, notes and edition selection. The native audiobook and App Store release gates remain open.
